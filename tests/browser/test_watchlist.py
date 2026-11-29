@@ -393,7 +393,16 @@ def test_the_abroad_switch_adds_films_your_services_have_in_other_countries(app_
     expect(page.locator("#result-meta")).to_contain_text("1 via VPN")
     assert "where=both" in page.url
     expect(page.locator("#filter-chips")).to_contain_text("Where: Here and abroad")
-    # "Only abroad" comes from a link (Tonight's row); the switch is the one control and turns it off.
+    expect(toggle).to_contain_text("Here + abroad")
+    # The second click shows only the films abroad, the third one turns it off.
+    toggle.click()
+    expect(page.locator("article.film")).to_have_count(1)
+    expect(toggle).to_contain_text("Only abroad")
+    assert "where=abroad" in page.url
+    toggle.click()
+    expect(page.locator("article.film")).to_have_count(here)
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    # A link (Tonight's row) opens "Only abroad" too.
     page.goto(app_server["url"] + "/watchlist?where=abroad")
     expect(page.locator("article.film")).to_have_count(1)
     expect(toggle).to_have_attribute("aria-pressed", "true")

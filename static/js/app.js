@@ -109,9 +109,14 @@ const state = createAppState();
       const toggle = document.getElementById('abroad-toggle');
       const on = where !== 'all';
       toggle.setAttribute('aria-pressed', String(on));
-      document.getElementById('abroad-count').textContent = count ? `+${count}` : '';
+      // Three steps per click: off → here and abroad → only abroad → off; the chip says which one is on.
+      document.getElementById('abroad-label').textContent = where === 'abroad' ? 'Only abroad' : where === 'both' ? 'Here + abroad' : 'Abroad';
+      document.getElementById('abroad-count').textContent = count && where !== 'abroad' ? `+${count}` : '';
       toggle.setAttribute('aria-disabled', String(!count && !on));
-      toggle.title = !count && !on ? 'No extra films abroad on your services' : 'Also show films available on your services in other countries (needs a VPN)';
+      toggle.title = !count && !on ? 'No extra films abroad on your services'
+        : where === 'both' ? 'Click to show only the films abroad'
+          : where === 'abroad' ? 'Click to show only the films here again'
+            : 'Also show films available on your services in other countries (needs a VPN)';
       const note = document.getElementById('vpn-count');
       note.hidden = !on;
       document.getElementById('vpn-n').textContent = count;
@@ -410,7 +415,7 @@ const state = createAppState();
     favoritesButton.setAttribute('aria-pressed', String(state.favoritesOnly));
     showHeart(state.favoritesOnly);
     favoritesButton.addEventListener('click', () => setFavoritesOnly(!state.favoritesOnly));
-    // The abroad switch is the one place for "Where" (a hidden input); "Only abroad" comes from links (Tonight's row).
+    // The abroad switch is the one place for "Where" (a hidden input); each click moves to the next of its three steps.
     // Tonight remembers the switch in this browser.
     function setWhere(value) {
       const input = document.getElementById('where-filter');
@@ -419,7 +424,7 @@ const state = createAppState();
     }
     document.getElementById('abroad-toggle').addEventListener('click', event => {
       if (event.currentTarget.getAttribute('aria-disabled') === 'true') return;
-      setWhere(document.getElementById('where-filter').value === 'all' ? 'both' : 'all');
+      setWhere({all: 'both', both: 'abroad', abroad: 'all'}[document.getElementById('where-filter').value]);
       local.setItem('abroadOn', document.getElementById('where-filter').value === 'all' ? '' : '1');
       renderFilms();
     });
