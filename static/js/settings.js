@@ -13,6 +13,7 @@ const fields = () => ({
   letterboxd_username: document.getElementById('letterboxd-username').value,
   scan_interval_hours: Number(document.getElementById('scan-interval').value),
   weekly_hours: Number(document.getElementById('weekly-hours').value),
+  tonight_end: document.getElementById('tonight-end').value,
   notify_kind: document.getElementById('notify-kind').value,
   notify_url: document.getElementById('notify-url').value,
   notify_events: Object.fromEntries([...document.querySelectorAll('input[name=notify_event]')].map(box => [box.value, box.checked])),
@@ -21,6 +22,7 @@ function fill(values) {
   document.getElementById('letterboxd-username').value = values.letterboxd_username;
   document.getElementById('scan-interval').value = String(values.scan_interval_hours);
   document.getElementById('weekly-hours').value = String(values.weekly_hours);
+  document.getElementById('tonight-end').value = values.tonight_end;
   document.getElementById('notify-kind').value = values.notify_kind;
   document.getElementById('notify-url').value = values.notify_url;
   document.querySelectorAll('input[name=notify_event]').forEach(box => { box.checked = Boolean(values.notify_events[box.value]); });

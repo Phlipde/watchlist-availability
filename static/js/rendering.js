@@ -2,6 +2,7 @@ import {dateTime, escapeHtml, numberText} from './ui.js';
 import {SECTION_KINDS, filmKey, searchReason, sectionProviders, selectedChanges} from './filtering.js';
 import {TYPE_ICON, bestWay, catalogues, wayText} from './bestway.js';
 import {logoStackHtml} from './logo-stack.js';
+import {endTime} from './endtime.js';
 
 // Runtime on the card as hours and minutes: 154 → "2h 34m", 58 → "58m", 120 → "2h".
 export function runtimeText(minutes) {
@@ -107,8 +108,9 @@ export function filmCard(film, section, context) {
   const rating = numberText(film.letterboxd_rating)
     ? `<span aria-hidden="true">★</span><span class="visually-hidden">Letterboxd</span> ${Number(film.letterboxd_rating).toFixed(1)}`
     : Number(film.rating) > 0 ? `TMDB ${Number(film.rating).toFixed(1)}` : '';
-  // Only the essentials on the card; runtime, director and genres are in the details.
-  const meta = [numberText(film.year, 'Year unknown'), rating].filter(Boolean).join(' · ');
+  // Only the essentials on the card; runtime, director and genres are in the details (Tonight adds "ends 22:41" in the evening).
+  const ends = context.endsFrom ? endTime(film.runtime, context.endsFrom) : '';
+  const meta = [numberText(film.year, 'Year unknown'), rating, ends && `ends ${ends}`].filter(Boolean).join(' · ');
   const favorite = context.favorites.has(key);
   const savedFavorite = context.favorites.get(key) || {};
   const title = escapeHtml(film.title);

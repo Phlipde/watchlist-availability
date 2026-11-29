@@ -1,5 +1,6 @@
 // What changed on the ticked services and what the Tonight page shows. Pure functions, tested with node.
 import {filmKey, sortFilms} from './filtering.js';
+import {endsBefore} from './endtime.js';
 
 const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
 const FREE_KINDS = ['free', 'ads'];
@@ -59,8 +60,9 @@ export function nowOnText(entry) {
   return `now on ${watch.slice(0, 2).map(item => `${item.service} (${item.kind})`).join(', ')}`;
 }
 
-// Quick filters of the Tonight page; a check gets the film and {services, now}.
+// Quick filters of the Tonight page; a check gets the film and {services, now, tonightEnd}.
 export const TONIGHT_CHIPS = [
+  ['fits', 'Fits tonight', (film, {now, tonightEnd}) => endsBefore(film.runtime, now, tonightEnd)],
   ['tonight', 'Under 2 h', film => film.runtime > 0 && film.runtime <= 120],
   ['week', 'New this week', (film, {services, now}) => newOnServices([film], services, now, 7).length > 0],
   ['rated', 'Highly rated', film => (Number(film.letterboxd_rating) ? Number(film.letterboxd_rating) >= 3.7 : Number(film.rating) >= 7.5)],
@@ -71,17 +73,17 @@ export const TONIGHT_CHIPS = [
 // options: services (Set), favorites (Map), skip (Set of watched keys), chips (Set of chip ids), now.
 const offeredAs = (film, service, kinds) => (film.providers?.[service] || []).some(kind => kinds.includes(kind));
 // The films the quick chips let through that run on the services without paying per film (free ones only with "Free only").
-function watchableFor(films, {services, skip, chips, now}) {
+function watchableFor(films, {services, skip, chips, now, tonightEnd}) {
   const checks = TONIGHT_CHIPS.filter(([id, , check]) => chips.has(id) && check).map(([, , check]) => check);
-  const wanted = films.filter(film => !skip.has(filmKey(film)) && checks.every(check => check(film, {services, now})));
+  const wanted = films.filter(film => !skip.has(filmKey(film)) && checks.every(check => check(film, {services, now, tonightEnd})));
   return wanted.filter(film => chips.has('free')
     ? [...services].some(service => offeredAs(film, service, FREE_KINDS))
     : watchableOn(film, services).length);
 }
 
-export function tonightRows(films, {services, favorites = new Map(), skip = new Set(), chips = new Set(), now}) {
+export function tonightRows(films, {services, favorites = new Map(), skip = new Set(), chips = new Set(), now, tonightEnd}) {
   const freeOnly = chips.has('free');
-  const watchable = watchableFor(films, {services, skip, chips, now});
+  const watchable = watchableFor(films, {services, skip, chips, now, tonightEnd});
   const sorted = list => sortFilms(list, 'priority', {favorites});
   const fresh = sorted(newOnServices(watchable, services, now));
   const freshKeys = new Set(fresh.map(filmKey));  // a film shown under "New" is not repeated in the service rows
@@ -105,8 +107,8 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
 // Together (films from /api/together, each with `group`): "On both lists" and "One of you, unseen", with the same
 // quick chips and skip as tonightRows. Both rows are always returned, so the page can say when one is empty.
 // options: services (the members' services together), members (how many), plus those of tonightRows.
-export function togetherRows(films, {services, members = 2, favorites = new Map(), skip = new Set(), chips = new Set(), now}) {
-  const watchable = watchableFor(films, {services, skip, chips, now});
+export function togetherRows(films, {services, members = 2, favorites = new Map(), skip = new Set(), chips = new Set(), now, tonightEnd}) {
+  const watchable = watchableFor(films, {services, skip, chips, now, tonightEnd});
   const sorted = list => sortFilms(list, 'priority', {favorites});
   const rows = [
     {id: 'both', title: members > 2 ? "On everyone's list" : 'On both lists', films: sorted(watchable.filter(film => film.group === 'both')), href: ''},

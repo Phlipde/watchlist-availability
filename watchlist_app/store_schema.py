@@ -16,6 +16,7 @@ PROFILE_SETTING_KEYS = frozenset(
         "letterboxd_username",
         "country",
         "weekly_hours",
+        "tonight_end",
         "notify_kind",
         "notify_url",
         "notify_token",

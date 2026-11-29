@@ -142,8 +142,8 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 
 ## B2. Tonight und Suche
 
-- [ ] **Endzeit:** ab 17 Uhr zeigen Karten auf Tonight statt der Laufzeit `ends 22:41` (Start = jetzt, auf 5 min gerundet). Im Drawer immer zusätzlich zur Laufzeit.
-- [ ] **Chip „Fits tonight“:** nur Filme, die vor einer einstellbaren Uhrzeit enden (Standard 23:30, Settings); steht vor „Under 2 h“.
+- [x] (gebaut 29.11.2026: `static/js/endtime.js`; Karten zeigen ab 17 Uhr `ends HH:MM` hinter Jahr und Bewertung, bisher zeigten sie keine Laufzeit; Drawer „2 h 28 · ends 22:41“ immer) **Endzeit:** ab 17 Uhr zeigen Karten auf Tonight statt der Laufzeit `ends 22:41` (Start = jetzt, auf 5 min gerundet). Im Drawer immer zusätzlich zur Laufzeit.
+- [x] (gebaut 29.11.2026: Einstellung `tonight_end` pro Profil unter Settings → Tonight; Grenze vor 12 Uhr zählt als nächste Nacht) **Chip „Fits tonight“:** nur Filme, die vor einer einstellbaren Uhrzeit enden (Standard 23:30, Settings); steht vor „Under 2 h“.
 - [~] (gebaut ohne Gewichtung und Gedächtnis) **Pick for me:** Gewichtung Favoriten ×3, „Leaving soon“ ×2, hoch bewertet ×1,5; übersprungene Vorschläge 7 Tage seltener; Begründung nur aus echten Daten („Leaving Netflix on 30.11.“, „Favorite“, „★ 4.3 on Letterboxd“, „Director of 2 films you rated 4+“).
 - [ ] **Globale Suche** (Taste `/`, mobil Lupe): gruppiert „In your watchlist“ · „Other films“ (TMDB); bester Weg auch für Filme außerhalb der Watchlist; Personen-Treffer („Christopher Nolan · 6 films in your watchlist“) filtern die Watchlist; tippfehlertolerant, deutsche und Originaltitel; `Add on Letterboxd ↗` (die App schreibt nicht selbst).
 

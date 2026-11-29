@@ -44,6 +44,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             "index.html",
             view=view,
             cancel_hint=hint,
+            tonight_end=s.tonight_end,
             needs_username=needs_username,
             needs_tmdb=not s.tmdb_api_key,
             country=s.country,
@@ -54,6 +55,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 "view": view,
                 # No name and no scan yet: the page shows the setup steps instead of a scan that must fail.
                 "needsUsername": needs_username,
+                "tonightEnd": s.tonight_end,
                 "deadlines": costs.upcoming_deadlines(s.costs(s.country)),
                 "initialFilters": initial_filters,
                 "subscriptions": {country: s.subscriptions(country) for country in s.countries_in_use()},

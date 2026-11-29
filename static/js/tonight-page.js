@@ -10,6 +10,7 @@ import {filmKey, sortFilms} from './filtering.js';
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
   const tonightChips = new Set(JSON.parse(local.getItem('tonightChips') || '[]'));
   const picked = new Set(JSON.parse(sessionStorage.getItem('pickedFilms') || '[]'));
+  const tonightEnd = window.WATCHLIST_CONFIG.tonightEnd;  // the "Fits tonight" cutoff from Settings
   let tonightAvailable = [];
   // ---- Together: the lists of other profiles merged with yours (/api/together), remembered in this browser ----
   const TOGETHER_KEY = 'togetherWith';  // per profile, see profile-storage.js
@@ -68,7 +69,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     if (!together.available) { box.innerHTML = '<p class="empty">Your list has no scan yet. Once it has synced, Together shows your films.</p>'; return; }
     const services = new Set(together.subscriptions);
     const everyone = members().length > 2;
-    const {rows: [both, one], available} = togetherRows(together.results, {services, members: members().length, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000});
+    const {rows: [both, one], available} = togetherRows(together.results, {services, members: members().length, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
     tonightAvailable = available;
     both.href = one.href = `/watchlist?together=${togetherIds().join(',')}`;  // the grid in Together
     document.getElementById('context-text').innerHTML = `${available.length} films available on the <a href="/subscriptions">${services.size} services</a> you have between you`;
@@ -88,16 +89,16 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const togetherOn = togetherIds().length > 0;
     showTogetherControls(togetherOn);
     document.querySelectorAll('.quick-chip').forEach(chip => chip.setAttribute('aria-pressed', String(tonightChips.has(chip.dataset.chip))));
-    const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList};
+    const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList, endsFrom: new Date().getHours() >= 17 ? Date.now() / 1000 : 0};  // from 17:00 the cards say when the film would end
     if (togetherOn) { renderTogether({...context, abroadList: () => []}); return; }
-    const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000});
+    const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
     tonightAvailable = available;
     // With the abroad switch on (remembered in this browser) a last row lists what your services have abroad.
     ensureAbroad();
     if (abroadOnFor()) {
       const shown = new Set([...available.map(filmKey), ...watchedKeys(), ...hiddenKeys()]);
       const checks = TONIGHT_CHIPS.filter(([id, , check]) => tonightChips.has(id) && check).map(([, , check]) => check);
-      const list = sortFilms(abroadCandidates(shown).filter(film => checks.every(check => check(film, {services: state.selected, now: Date.now() / 1000}))), 'priority', {favorites: state.favorites});
+      const list = sortFilms(abroadCandidates(shown).filter(film => checks.every(check => check(film, {services: state.selected, now: Date.now() / 1000, tonightEnd}))), 'priority', {favorites: state.favorites});
       if (list.length) rows.push({id: 'abroad', title: 'On your services abroad', films: list, href: '/watchlist?where=abroad'});
     }
     document.getElementById('context-text').innerHTML = `${available.length} films available on <a href="/subscriptions">${state.selected.size} services</a>${state.lastScan ? ` · synced ${ago(state.lastScan)}` : ''}`;

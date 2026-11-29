@@ -3,6 +3,7 @@ import {numberText} from './ui.js';
 import {selectedChanges} from './filtering.js';
 import {catalogName, serviceGroup} from './catalog.js';
 import {bestWay} from './bestway.js';
+import {endTime} from './endtime.js';
 import {PLACE_ALIASES, US_STATES, CITIES, ORIGIN_AMERICAN} from './places.js';
 
 const KIND_ORDER = ['free', 'ads', 'flatrate', 'rent', 'buy'];
@@ -27,8 +28,9 @@ export function certificationText(certification, country) {
   return country === 'DE' ? `FSK ${text}` : text === '0' ? 'all ages' : `rated ${text}`;
 }
 
-export function metaLine(film, country) {
-  return [numberText(film.year, ''), runtimeLong(film.runtime), certificationText(film.certification, country), (film.genres || []).join(', ')]
+export function metaLine(film, country, now) {
+  const ends = now && endTime(film.runtime, now);
+  return [numberText(film.year, ''), [runtimeLong(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).join(', ')]
     .filter(Boolean).join(' · ');
 }
 

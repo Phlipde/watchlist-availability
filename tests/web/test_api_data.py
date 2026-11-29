@@ -104,6 +104,15 @@ class TestCosts:
             assert client.put("/api/settings", json={"weekly_hours": bad}).status_code == 400
         assert settings.weekly_hours == 7.5
 
+    def test_tonight_end_is_checked_and_saved(self, client, settings):
+        assert settings.tonight_end == "23:30"
+        assert client.put("/api/settings", json={"tonight_end": "00:45"}).status_code == 200
+        assert settings.tonight_end == "00:45"
+        for bad in ("24:00", "23:60", "9:30", "late", "", None):
+            assert client.put("/api/settings", json={"tonight_end": bad}).status_code == 400
+        assert settings.tonight_end == "00:45"
+        assert 'data-tip="Ends before 00:45' in client.get("/").get_data(as_text=True)
+
     def test_unknown_country_is_refused(self, client):
         answer = client.put("/api/settings", json={"subscriptions_country": "XX", "subscriptions": []})
         assert answer.status_code == 400

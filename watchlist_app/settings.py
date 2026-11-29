@@ -1,6 +1,7 @@
 """Settings in one place: stored in the database, with environment values as start values."""
 
 import json
+import re
 
 from . import config, costs, providers, validation
 from .store import REGIONS_SETTING, Store
@@ -9,6 +10,8 @@ from .store_schema import is_profile_setting
 # Shorter than a day would change nothing: a scan and its offers are reused for 24 hours.
 SCAN_INTERVALS_HOURS = (0, 24, 48, 168)
 DEFAULT_WEEKLY_HOURS = 5.0
+DEFAULT_TONIGHT_END = "23:30"
+TIME_OF_DAY = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 NOTIFY_KINDS = ("", "ntfy", "gotify", "webhook")
 DEFAULT_NOTIFY_EVENTS = {"favorite_gone": True, "deadline": True, "weekly": True, "new_available": False}
 
@@ -77,6 +80,12 @@ class AppSettings:
         except (TypeError, ValueError):
             return DEFAULT_WEEKLY_HOURS
         return hours if 0.5 <= hours <= 80 else DEFAULT_WEEKLY_HOURS
+
+    @property
+    def tonight_end(self) -> str:
+        """The time ("HH:MM") the "Fits tonight" chip wants films to end by."""
+        stored = self._get("tonight_end") or ""
+        return stored if TIME_OF_DAY.fullmatch(stored) else DEFAULT_TONIGHT_END
 
     @property
     def notify_kind(self) -> str:
@@ -161,6 +170,7 @@ class AppSettings:
             "country": self.country,
             "scan_interval_hours": self.scan_interval_hours,
             "weekly_hours": self.weekly_hours,
+            "tonight_end": self.tonight_end,
             "notify_kind": self.notify_kind,
             "notify_url": self.notify_url,
             "notify_token_set": bool(self.notify_token),
@@ -185,6 +195,7 @@ class AppSettings:
                     "country",
                     "scan_interval_hours",
                     "weekly_hours",
+                    "tonight_end",
                     "notify_kind",
                     "notify_url",
                     "notify_events",
@@ -287,6 +298,11 @@ class AppSettings:
             if not 0.5 <= hours <= 80:
                 raise ValueError("The film time per week must be between 0.5 and 80 hours.")
             validated["weekly_hours"] = str(round(hours, 1))
+        if "tonight_end" in changes:
+            time_of_day = str(changes["tonight_end"] or "").strip()
+            if not TIME_OF_DAY.fullmatch(time_of_day):
+                raise ValueError("The time for Fits tonight must look like 23:30.")
+            validated["tonight_end"] = time_of_day
         # The subscriptions page edits any country without switching the app's country.
         country = changes.get("subscriptions_country") or validated.get("country", self.country)
         if not config.valid_country(country):
