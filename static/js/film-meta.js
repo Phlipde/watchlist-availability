@@ -3,6 +3,7 @@ import {numberText} from './ui.js';
 import {selectedChanges} from './filtering.js';
 import {catalogName, serviceGroup} from './catalog.js';
 import {bestWay} from './bestway.js';
+import {endTime} from './endtime.js';
 import {PLACE_ALIASES, US_STATES, CITIES, ORIGIN_AMERICAN} from './places.js';
 
 const KIND_ORDER = ['free', 'ads', 'flatrate', 'rent', 'buy'];
@@ -27,8 +28,9 @@ export function certificationText(certification, country) {
   return country === 'DE' ? `FSK ${text}` : text === '0' ? 'all ages' : `rated ${text}`;
 }
 
-export function metaLine(film, country) {
-  return [numberText(film.year, ''), runtimeLong(film.runtime), certificationText(film.certification, country), (film.genres || []).join(', ')]
+export function metaLine(film, country, now) {
+  const ends = now && endTime(film.runtime, now);
+  return [numberText(film.year, ''), [runtimeLong(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).join(', ')]
     .filter(Boolean).join(' · ');
 }
 
@@ -89,9 +91,9 @@ export const justWatchSearch = (film, country) => `https://www.justwatch.com/${e
 
 // The main button: the best way (bestWay, the same as on the card) in words, or why there is none. `primary` is
 // true only for something watchable on an own service (the only gold button).
-export function primaryAction(film, own, country, regionName = country, today = new Date().toISOString().slice(0, 10)) {
+export function primaryAction(film, own, country, regionName = country, today = new Date().toISOString().slice(0, 10), whose = null) {
   const href = watchUrl(film, country);
-  const way = bestWay(film, {own});
+  const way = bestWay(film, {own, whose});
   const label = {free: 'Free', flatrate: 'Subscription', ads: 'With ads'};
   switch (way.kind) {
     case 'free':
@@ -121,17 +123,19 @@ export function alternatives(film, own, primaryService) {
   return [...names].map(([name, kind]) => ({name, kind})).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// "12.11." from epoch seconds.
-const shortDate = seconds => { const day = new Date(seconds * 1000); return `${day.getDate()}.${day.getMonth() + 1}.`; };
+// "12 Nov" from epoch seconds (the app's dates are English everywhere: "27 Nov 2026").
+const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 
-// "New on Netflix · since 12.11." / "No longer on Prime Video · since 14.11.", only for the services that count.
-export function statusBadges(film, selected) {
+// "New on Netflix · since 12 Nov" / "No longer on Prime Video · since 14 Nov", only for the services that count.
+// `main` is the service of the drawer's main button: a film new on another one says "Also new on …", so
+// "New on Prime Video" above "Watch on Netflix" does not read like a contradiction.
+export function statusBadges(film, selected, main = '') {
   const {added, removed} = selectedChanges(film, selected);
   const since = film.provider_changes?.since;
   const when = since ? ` · since ${shortDate(since)}` : '';
   return [
     ...removed.map(name => ({tone: 'gone', text: `No longer on ${name}${when}`})),
-    ...added.map(name => ({tone: 'new', text: `New on ${name}${when}`})),
+    ...added.map(name => ({tone: 'new', text: `${main && serviceGroup(main) !== serviceGroup(name) ? 'Also new' : 'New'} on ${name}${when}`})),
   ];
 }
 

@@ -53,8 +53,8 @@ test('more own services come as alternatives; status badges carry the date', () 
   const film = {providers: {Arte: ['free'], filmfriend: ['free'], Netflix: ['flatrate'], Other: ['flatrate']}, provider_changes: {added: ['Netflix'], removed: ['Prime Video'], since: new Date(2026, 10, 12).getTime() / 1000}};
   assert.deepEqual(alternatives(film, own(['Arte', 'filmfriend', 'Netflix']), 'Arte'), [{name: 'filmfriend', kind: 'free'}, {name: 'Netflix', kind: 'flatrate'}]);
   assert.deepEqual(statusBadges(film, own(['Netflix', 'Prime Video'])), [
-    {tone: 'gone', text: 'No longer on Prime Video · since 12.11.'},
-    {tone: 'new', text: 'New on Netflix · since 12.11.'},
+    {tone: 'gone', text: 'No longer on Prime Video · since 12 Nov'},
+    {tone: 'new', text: 'New on Netflix · since 12 Nov'},
   ]);
 });
 
@@ -90,4 +90,13 @@ test('an unreleased film: no TMDB 0.0, and the main button says when it is in ci
   // The same catalogue under two names is one row.
   const rows = catalogRows({'Prime Video': ['flatrate'], 'Amazon Prime Video with Ads': ['flatrate'], 'MUBI Amazon Channel': ['flatrate'], MUBI: ['flatrate']}, own)[0].rows;
   assert.deepEqual(rows.map(row => row.name), ['MUBI', 'Prime Video']);
+});
+
+test('a film new on another service than the main button says "Also new on"', async () => {
+  const {statusBadges} = await import('../../static/js/film-meta.js');
+  const film = {providers: {Netflix: ['flatrate'], 'Prime Video': ['flatrate']}, provider_changes: {added: ['Prime Video'], removed: []}};
+  const own = new Set(['Netflix', 'Prime Video']);
+  assert.equal(statusBadges(film, own, 'Netflix')[0].text, 'Also new on Prime Video');
+  assert.equal(statusBadges(film, own, 'Prime Video')[0].text, 'New on Prime Video');
+  assert.equal(statusBadges(film, own)[0].text, 'New on Prime Video');
 });

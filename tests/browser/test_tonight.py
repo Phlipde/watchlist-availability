@@ -69,3 +69,30 @@ def test_a_saved_view_comes_back_as_a_chip_on_tonight(app_server, page):
     assert "max=150" in link.get_attribute("href") and "film=" not in link.get_attribute("href")
     page.get_by_role("button", name="Delete the view Short before bed").click()
     expect(page.locator("#tonight-views")).to_be_hidden()
+
+
+def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_server, page):
+    expect = playwright_api.expect
+    page.clock.set_fixed_time("2026-11-29T20:00:00")  # local time; Heat runs 120 minutes
+    page.goto(app_server["url"])
+    expect(page.locator(".film-row .year")).to_have_text("1995 · TMDB 8.0 · ends 22:00", timeout=15000)
+    page.locator('.quick-chip[data-chip="fits"]').click()
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
+    page.clock.set_fixed_time("2026-11-29T22:00:00")  # would end at midnight, after the 23:30 cutoff
+    page.locator('.quick-chip[data-chip="week"]').click()
+    page.locator('.quick-chip[data-chip="week"]').click()
+    expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
+    page.clock.set_fixed_time("2026-11-29T10:00:00")  # before 17:00 the cards keep their line
+    page.locator('.quick-chip[data-chip="fits"]').click()
+    expect(page.locator(".film-row .year")).not_to_contain_text("ends")
+
+
+def test_mood_chip_narrows_the_rows(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"])
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
+    # Heat has no light genre or keyword, so "Light" leaves nothing; ticking it off brings Heat back.
+    page.locator('.quick-chip[data-chip="mood-light"]').click()
+    expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
+    page.locator('.quick-chip[data-chip="mood-light"]').click()
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])

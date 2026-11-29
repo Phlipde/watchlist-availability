@@ -12,7 +12,7 @@
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
 </head>
-<body>
+<body data-profile="{{ active_profile.id }}">
   {% include "partials/header.html" %}
   <main class="page">
     <h1 class="page-title">Settings</h1>
@@ -32,7 +32,7 @@
     </div>
     <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>Undo</button></div>
   </main>
-  <script src="{{ url_for('static', filename='js/header.js', v='20261126-2') }}" type="module"></script>
-  <script src="{{ url_for('static', filename='js/services.js', v='20261125-84') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/services.js') }}" type="module"></script>
 </body>
 </html>

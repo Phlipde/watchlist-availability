@@ -90,10 +90,11 @@ def test_keyboard_shortcuts(app_server, page):
     page.keyboard.press("Escape")
     expect(page.locator("#shortcuts-dialog")).to_be_hidden()
     page.keyboard.press("/")
-    expect(page.locator("#film-search")).to_be_focused()
+    expect(page.locator("#search-input")).to_be_focused()
     page.keyboard.type("s")  # typing in the search must not trigger a shortcut
-    assert app_server["store"].list_flags() == []
-    page.locator("#film-search").fill("")
+    assert app_server["store"].list_flags(profile_id=1) == []
+    page.keyboard.press("Escape")
+    expect(page.locator("#search-dialog")).to_be_hidden()
     # "s" marks the card in focus as watched; "g" then "s" goes to the subscriptions.
     page.locator("article.film .film-open").first.focus()
     page.keyboard.press("s")

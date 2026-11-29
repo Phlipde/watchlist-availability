@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -18,6 +19,7 @@ from .tmdb import clean_year
 
 RESULT_REUSE_SECONDS = 24 * 60 * 60
 PROVIDER_CATALOG_TTL_SECONDS = 7 * 24 * 60 * 60
+WATCHED_TTL_SECONDS = 24 * 60 * 60
 # Marks scans that keep every provider TMDB reports (stats["providers"]).
 ALL_PROVIDERS = "all"
 # Raise when films get new fields: a saved scan in an older format is not reused, so the new
@@ -64,6 +66,24 @@ def refresh_regions(store: Store, api_key: str | None, max_age: float = PROVIDER
     return True
 
 
+def refresh_watched(store: Store, settings: AppSettings, max_age: float = WATCHED_TTL_SECONDS) -> bool:
+    """Load the profile's watched films from Letterboxd, at most once a day. Returns True if loaded.
+
+    A failure (private profile, network) is logged and keeps the old list; the next scan tries again.
+    """
+    username = settings.letterboxd_username
+    fetched_at = store.watched_fetched_at(profile_id=settings.profile_id)
+    if not username or (fetched_at is not None and time.time() - fetched_at < max_age):
+        return False
+    try:
+        slugs = letterboxd.fetch_watched_slugs(username)
+    except letterboxd.LetterboxdError as exc:
+        logging.warning("Could not load the watched films of @%s: %s", username, exc)
+        return False
+    store.replace_watched([film_key("", None, slug) for slug in slugs], profile_id=settings.profile_id)
+    return True
+
+
 def watchlist_key(entries: list[WatchlistEntry], source_name: str, country: str) -> str:
     """Fingerprint of a watchlist, used to reuse a recent scan of the same list."""
     rows = "|".join(f"{entry.title}:{entry.year}" for entry in entries)
@@ -91,9 +111,12 @@ def result_stats(results: list[dict]) -> dict:
     }
 
 
-def with_changes(store: Store, country: str, results: list[dict], unavailable: list[dict]) -> dict:
+def with_changes(
+    store: Store, country: str, results: list[dict], unavailable: list[dict], *, profile_id: int
+) -> dict:
     """Attach the stored availability changes of the last two weeks to a scan's films."""
-    changes = store.recent_changes(country, time.time() - history.CHANGE_WINDOW_SECONDS)
+    since = time.time() - history.CHANGE_WINDOW_SECONDS
+    changes = store.recent_changes(country, since, profile_id=profile_id)
     return {
         "results": history.apply_changes(results, changes),
         "unavailable": history.apply_changes(unavailable, changes),
@@ -105,7 +128,7 @@ def with_changes(store: Store, country: str, results: list[dict], unavailable: l
 
 
 def load_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str]:
-    """The watchlist from Letterboxd, or from an exported CSV in the downloads folder."""
+    """The watchlist from Letterboxd, or (first profile only) from an exported CSV in the downloads folder."""
     username = settings.letterboxd_username
     error = None
     if username:
@@ -115,6 +138,12 @@ def load_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str]:
                 return entries, f"Letterboxd @{username}"
         except letterboxd.LetterboxdError as exc:
             error = exc
+    if settings.profile_id != 1:  # the downloads folder belongs to the first profile
+        if error:
+            raise error
+        if username:
+            raise ValueError(f"The Letterboxd watchlist of @{username} is empty.")
+        raise ValueError("Add your Letterboxd username in Settings or upload a watchlist CSV.")
     try:
         csv_path = letterboxd.find_watchlist_csv(settings.downloads_dir)
     except FileNotFoundError:
@@ -153,6 +182,7 @@ def perform_scan(
     on_unavailable: Callable[[Film], None] | None = None,
     on_failed: Callable[[dict], None] | None = None,
     is_cancelled: Callable[[], bool] | None = None,
+    profile_id: int,
 ) -> ScanOutcome | None:
     """Check a watchlist against every known provider and store the result.
 
@@ -165,7 +195,7 @@ def perform_scan(
         (film_key(entry.title, clean_year(entry.year), entry.slug), entry.title, clean_year(entry.year))
         for entry in entries
     ]
-    recent = store.find_scan(country, key, RESULT_REUSE_SECONDS)
+    recent = store.find_scan(country, key, RESULT_REUSE_SECONDS, profile_id=profile_id)
     reusable = (
         recent is not None
         and recent["stats"].get("providers") == ALL_PROVIDERS
@@ -177,7 +207,7 @@ def perform_scan(
         films = [Film.from_dict(result) for result in recent["results"]]
         return ScanOutcome(
             films=films,
-            **with_changes(store, country, recent["results"], recent["unavailable"]),
+            **with_changes(store, country, recent["results"], recent["unavailable"], profile_id=profile_id),
             source_name=source_name,
             created=recent["created"],
             reused=True,
@@ -221,7 +251,7 @@ def perform_scan(
     if is_cancelled and is_cancelled():
         return None
     results = [film.to_dict() for film in films]
-    earlier = store.recent_scans(country, source_name)
+    earlier = store.recent_scans(country, source_name, profile_id=profile_id)
     previous = earlier[0] if earlier else None
     older = earlier[1] if len(earlier) > 1 else None
     created = time.time()
@@ -232,17 +262,25 @@ def perform_scan(
         # A scan with failed lookups is incomplete and must not be reused.
         saved_key = None if failed else key
         scan_id = store.save_scan(
-            country, source_name, saved_key, results, unavailable, stats, created=created
+            country,
+            source_name,
+            saved_key,
+            results,
+            unavailable,
+            stats,
+            created=created,
+            profile_id=profile_id,
         )
         store.add_changes(
             country,
             history.diff_scans(previous, results, unavailable, older=older),
             created=created,
+            profile_id=profile_id,
         )
     store.touch_ids(seen, seen_at=created)
     return ScanOutcome(
         films=films,
-        **with_changes(store, country, results, unavailable),
+        **with_changes(store, country, results, unavailable, profile_id=profile_id),
         source_name=source_name,
         created=created,
         scan_id=scan_id,

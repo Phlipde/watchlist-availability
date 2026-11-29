@@ -30,7 +30,7 @@ __all__ = [
 # The mixins read these through this module at call time (tests change them).
 MAX_SCANS = 30  # per country
 MAX_JOBS = 100
-BACKUP_VERSION = 1
+BACKUP_VERSION = 2  # 2: several profiles; import_backup still reads version 1
 
 
 class Store(BackupStore):
@@ -40,3 +40,11 @@ class Store(BackupStore):
         """Row counts for the status page."""
         tables = ("film_ids", "films", "offers", "scans", "changes", "favorites")
         return {table: self._read(f"SELECT count(*) FROM {table}")[0][0] for table in tables}
+
+    def profile_counts(self, *, profile_id: int) -> dict[str, int]:
+        """Row counts of one profile for the status page."""
+        tables = ("changes", "favorites")
+        return {
+            table: self._read(f"SELECT count(*) FROM {table} WHERE profile_id = ?", (profile_id,))[0][0]
+            for table in tables
+        }

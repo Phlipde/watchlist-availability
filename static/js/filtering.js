@@ -102,6 +102,15 @@ export function sortRatings(values) {
   });
 }
 
+// Keyword filter choices: keywords at least `min` films have, plus `keep` (a link's or the chosen value) so it stays.
+export function commonKeywords(films, keep = [], min = 2) {
+  const counts = new Map();
+  films.forEach(film => new Set(film.keywords || []).forEach(keyword => counts.set(keyword, (counts.get(keyword) || 0) + 1)));
+  const kept = keep.filter(value => value && value !== 'all');
+  const common = [...counts].filter(([, count]) => count >= min).map(([keyword]) => keyword);
+  return [...new Set([...common, ...kept])].sort();
+}
+
 // Watchlist films with a cinema or home release still ahead (dates "YYYY-MM-DD"), soonest first.
 export function comingSoon(films, today) {
   const next = film => [film.cinema_date, film.home_date].filter(date => date && date >= today).sort()[0];
@@ -205,6 +214,18 @@ export function relaxationCounts(films, filters, context, candidates) {
 }
 
 // Returns what to show: films per section, matching unavailable films and the visible count.
+// Why the search found a film when its title does not say it: "Director: Christopher Nolan", "Cast: …" or
+// "Keyword: dark comedy" (the search looks at title, director, cast and TMDB keywords). '' for a title match.
+export function searchReason(film, query) {
+  if (!query || String(film.title || '').toLowerCase().includes(query)) return '';
+  const hit = values => (values || []).find(value => String(value).toLowerCase().includes(query));
+  if (film.director && String(film.director).toLowerCase().includes(query)) return `Director: ${film.director}`;
+  const actor = hit(film.cast);
+  if (actor) return `Cast: ${actor}`;
+  const keyword = hit(film.keywords);
+  return keyword ? `Keyword: ${keyword}` : '';
+}
+
 export function filterFilms(films, unavailable, filters, context) {
   const sections = {};
   const visibleKeys = new Set();

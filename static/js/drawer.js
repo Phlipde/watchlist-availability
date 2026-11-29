@@ -57,7 +57,8 @@ function otherServicesHtml(film, ctx, action) {
   const others = new Set(groups.flatMap(group => group.rows.filter(row => !row.own).map(row => row.name)));
   const url = action.href || watchUrl(film, ctx.country);
   const chip = row => {
-    const tip = `${row.name}${row.own ? ' · your service' : ''}${row.via.length ? ` · also via ${[...new Set(row.via)].join(', ')}` : ''}`;
+    const owner = ctx.whose ? ctx.whose(row.name) || 'shared' : 'your';  // Together names whose it is
+    const tip = `${row.name}${row.own ? ` · ${owner} service` : ''}${row.via.length ? ` · also via ${[...new Set(row.via)].join(', ')}` : ''}`;
     return `<li class="svc${row.own ? ' is-own' : ''}" tabindex="0" role="img" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}">${logoTile(ctx, row.name, 'svc-logo')}${row.own ? '<i class="ti ti-check own-badge" aria-hidden="true"></i>' : ''}</li>`;
   };
   const groupHtml = group => (group.kind === 'buy'
@@ -74,7 +75,7 @@ function posterRow(items, ctx, currentKey = '') {
     const service = ctx.serviceOf(item);
     const poster = item.poster_path ? `<img src="${ctx.imageBaseUrl}${escapeHtml(item.poster_path)}" alt="">` : `<span class="no-poster" aria-hidden="true">${escapeHtml(item.title)}</span>`;
     const badge = service ? `<span class="mini-service">${logoImg(ctx, service, 'mini-logo') || escapeHtml(service.slice(0, 2))}</span>` : '';
-    const under = `${badge}<span class="mini-year">${item.year ? numberText(item.year) : ''}</span>`;
+    const under = `${badge}<span class="mini-title">${escapeHtml(item.title)}</span><span class="mini-year">${item.year ? numberText(item.year) : ''}</span>`;
     const current = ctx.keyOf(item) === currentKey;
     const unreleased = !isReleased(item, ctx.today);
     return `<li class="${[current && 'is-current', unreleased && 'is-unreleased'].filter(Boolean).join(' ')}"><button class="series-pick" type="button" data-key="${escapeHtml(ctx.keyOf(item))}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}${service ? `, ${escapeHtml(service)}` : ''}"${current ? ' aria-current="true"' : ''}>${poster}${under}</button></li>`;
@@ -88,13 +89,15 @@ function toolButton(className, attrs, icon, label, fullName, pressed = null) {
 // The complete content of the drawer. ctx: own (Set), country, regionName, logos, logoBaseUrl, imageBaseUrl,
 // countryNames (Set), key, isFavorite, isSeen, isHidden, inCompare, series (films of the collection, oldest
 // first, with this one), similar (films), watched (Set of keys), serviceOf(film), keyOf(film), releaseText,
-// favoriteFields (HTML).
+// favoriteFields (HTML), whose(service) (Together only: 'your', "Anna's" or '' for a shared service).
 export function drawerHtml(film, ctx) {
   const key = ctx.key;
   const name = escapeHtml(film.title);
   const long = film.title.length > 30;
-  const action = primaryAction(film, ctx.own, ctx.country, ctx.regionName, ctx.today);
-  const badges = statusBadges(film, ctx.own).map(badge => `<p class="status-badge is-${badge.tone}">${escapeHtml(badge.text)}</p>`).join('');
+  const action = primaryAction(film, ctx.own, ctx.country, ctx.regionName, ctx.today, ctx.whose);
+  const owner = action.primary && ctx.whose ? ctx.whose(action.service) : '';
+  if (owner) action.text = action.text.replace(`Watch on ${action.service}`, `Watch on ${owner} ${action.service}`);
+  const badges = statusBadges(film, ctx.own, action.primary ? action.service : '').map(badge => `<p class="status-badge is-${badge.tone}">${escapeHtml(badge.text)}</p>`).join('');
   const alt = alternatives(film, ctx.own, action.service);
   const altKinds = alt.every(item => item.kind !== 'flatrate');
   const altLine = alt.length
@@ -106,13 +109,14 @@ export function drawerHtml(film, ctx) {
   const trailerFallback = trailerId && !backdrop ? `<p class="film-modal-trailer"><button class="hero-play-inline trailer-link" data-trailer="${escapeHtml(trailerId)}" type="button"><i class="ti ti-player-play-filled" aria-hidden="true"></i> Trailer</button></p>` : '';
   const poster = film.poster_path ? `<img class="film-hero-poster" src="${ctx.imageBaseUrl}${escapeHtml(film.poster_path)}" alt="Poster for ${name}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
   const original = film.original_title && film.original_title !== film.title ? `<p class="film-original-title">${escapeHtml(film.original_title)}</p>` : '';
-  const hero = `<div class="film-hero${backdrop ? '' : ' no-backdrop'}">${backdrop}${play}</div><div class="film-hero-head">${poster}<div class="film-hero-text"><h2 class="film-hero-title${long ? ' is-long' : ''}" id="film-hero-title" title="${name}">${name}</h2>${original}<p class="film-modal-meta">${escapeHtml(metaLine(film, ctx.country))}</p></div></div>`;
+  const hero = `<div class="film-hero${backdrop ? '' : ' no-backdrop'}">${backdrop}${play}</div><div class="film-hero-head">${poster}<div class="film-hero-text"><h2 class="film-hero-title${long ? ' is-long' : ''}" id="film-hero-title" title="${name}">${name}</h2>${original}<p class="film-modal-meta">${escapeHtml(metaLine(film, ctx.country, Date.now() / 1000))}</p></div></div>`;
 
   const seenName = ctx.isSeen ? 'Unhide this film' : 'Hide this film: stays hidden until you unhide it';
   const hideName = ctx.isHidden ? 'Bring back' : 'Not now: off Tonight and suggestions for 30 days';
   const compareName = ctx.inCompare ? 'Remove from comparison' : 'Add to comparison';
   const favName = ctx.isFavorite ? 'Remove favorite' : 'Add to favorites';
-  const tools = `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
+  // A film from the search that is not on the watchlist: no marks for it, only the way to add it (the app never writes to Letterboxd).
+  const tools = ctx.external ? outsideNote(film) : `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
     toolButton('modal-favorite', `data-key="${escapeHtml(key)}"`, ctx.isFavorite ? 'ti-heart-filled' : 'ti-heart', 'Favorite', favName, String(ctx.isFavorite)),
     toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare)),
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
@@ -137,6 +141,8 @@ export function drawerHtml(film, ctx) {
 
   return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
+
+export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span><a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
 
 const personLink = person => `<a class="person-link" href="/watchlist?q=${encodeURIComponent(person)}">${escapeHtml(person)}</a>`;
 

@@ -12,25 +12,52 @@
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
 </head>
-<body>
+<body data-profile="{{ active_profile.id }}">
   {% include "partials/header.html" %}
   <main class="page">
     <h1 class="page-title">Settings</h1>
     {% include "partials/settings-nav.html" %}
     {% if not status.tmdb_api_key_set %}<p class="error">The TMDB API key is missing, so no scan can run.</p>{% endif %}
 
-    <div class="analysis-panel status-tiles">
+    <h2 class="h4">This profile ({{ active_profile.name }})</h2>
+    <div class="analysis-panel status-tiles" id="profile-status">
       <div class="analysis-item">Last scan ({{ status.country }}): <strong class="time" data-time="{{ status.last_scan_at or '' }}">never</strong></div>
-      <div class="analysis-item">Automatic scan: <strong>{% if status.scan_interval_hours %}every {{ status.scan_interval_hours }} h{% else %}off{% endif %}</strong></div>
       <div class="analysis-item">Next automatic scan: <strong class="time" data-time="{{ status.next_scan_at or '' }}" data-past="due now">–</strong></div>
       <div class="analysis-item">Right now: <strong>{% if status.running %}a scan is running{% else %}idle{% endif %}</strong></div>
-      <div class="analysis-item">Films known: <strong>{{ status.counts.films }}</strong> · {{ status.base.watchlist }} on the watchlist (released) · {{ status.base.coming_soon }} coming soon · <a href="/settings/matches">{{ status.base.to_check }} to check</a></div>
-      <div class="analysis-item">Favorites: <strong>{{ status.counts.favorites }}</strong></div>
-      <div class="analysis-item">Stored changes: <strong>{{ status.counts.changes }}</strong></div>
+      <div class="analysis-item">Watchlist: <strong>{{ status.base.watchlist }}</strong> released · {{ status.base.coming_soon }} coming soon</div>
+      <div class="analysis-item">Favorites: <strong>{{ status.profile_counts.favorites }}</strong></div>
+      <div class="analysis-item">Stored changes: <strong>{{ status.profile_counts.changes }}</strong></div>
+    </div>
+
+    <h2 class="h4 mt-4">Shared by all profiles</h2>
+    <div class="analysis-panel status-tiles" id="shared-status">
+      <div class="analysis-item">Automatic scan: <strong>{% if status.scan_interval_hours %}every {{ status.scan_interval_hours }} h{% else %}off{% endif %}</strong></div>
+      <div class="analysis-item">Films known: <strong>{{ status.counts.films }}</strong></div>
       <div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>
       <div class="analysis-item">Services from TMDB ({{ status.country }}): <strong>{% if status.provider_catalog.count %}{{ status.provider_catalog.count }}, <span class="time" data-time="{{ status.provider_catalog.fetched_at }}"></span>{% else %}not loaded yet{% endif %}</strong></div>
       <div class="analysis-item">Database: <strong>{% if status.database_bytes %}{{ '%.1f'|format(status.database_bytes / 1000000) }} MB{% else %}–{% endif %}</strong></div>
     </div>
+
+    <h2 class="h4 mt-4">Sync and problems</h2>
+    <ul class="meta" id="sync-status">
+      {% for sync in status.syncs %}<li>{{ sync.name }}: <span class="pill pill-{{ sync.tone }}">{{ sync.word }}</span>{% if sync.ago %} · {{ sync.ago }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <h3 class="h5">Errors in the last 7 days</h3>
+    {% if status.errors %}
+    <ul class="meta" id="recent-errors">
+      {% for error in status.errors %}<li>{{ error.ago }}: <span class="pill status-{{ error.status if error.status in ('error', 'interrupted') else 'error' }}">{{ error.status }}</span>{% if error.message and error.status in ('error', 'interrupted') %} {{ error.message }}{% endif %}{% if error.failed %} · {{ error.failed|length }} film{{ '' if error.failed|length == 1 else 's' }} failed{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="meta" id="recent-errors">None. Failed notifications are only written to the server log.</p>
+    {% endif %}
+    <h3 class="h5">Films without a TMDB match</h3>
+    {% if status.unmatched %}
+    <p class="meta" id="unmatched-films">{{ status.unmatched|length }} (matches are shared by all profiles): {% for film in status.unmatched %}{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}. <a href="/settings/matches">Match them manually</a></p>
+    {% else %}
+    <p class="meta" id="unmatched-films">None.</p>
+    {% endif %}
 
     <h2 class="h4 mt-4">Export</h2>
     <div class="data-grid">
@@ -45,6 +72,13 @@
     <p class="meta" id="import-preview" aria-live="polite" hidden></p>
     <button class="btn btn-sm btn-accent" id="import-go" type="button" hidden>Import</button>
 
+    <h2 class="h4 mt-4">Feeds for other apps</h2>
+    <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see.</p>
+    <ul class="meta" id="feed-links">
+      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?profile={{ active_profile.id }}</code></li>
+      {% endfor %}
+    </ul>
+
     <h2 class="h4 mt-4">Hidden films</h2>
     <p class="meta" id="greyouts-text">Films you hid stay in the list, only paler, until you unhide them. Letterboxd is where you log what you watched.</p>
     <ul class="hidden-list" id="hidden-list"></ul>
@@ -56,7 +90,7 @@
     <p class="hint">Set on the <a href="/subscriptions">Subscriptions</a> page.</p>
     {% endif %}
 
-    <h2 class="h4 mt-4">Recent scans</h2>
+    <h2 class="h4 mt-4">Recent scans of {{ active_profile.name }}</h2>
     {% if status.jobs %}
     <div class="table-scroll">
       <table class="status-table">
@@ -82,8 +116,8 @@
     <p class="meta">No scan has run yet.</p>
     {% endif %}
   </main>
-  <script src="{{ url_for('static', filename='js/header.js', v='20261126-2') }}" type="module"></script>
-  <script src="{{ url_for('static', filename='js/data-tools.js', v='20261125-84') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/data-tools.js') }}" type="module"></script>
   <script>
     document.querySelectorAll('.time').forEach(element => {
       const seconds = Number(element.dataset.time);

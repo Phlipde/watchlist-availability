@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import time
 
 
 class TestPages:
@@ -14,7 +15,9 @@ class TestPages:
 
         assert (config()[0]["rentalShops"], config()[0]["freeServices"]) == ([], [])  # no scan, no labels
         offers = {"Apple TV Store": ["rent"], "Arte": ["free"], "MUBI": ["flatrate"]}
-        store.save_scan("DE", "src", "k", [{"key": "1", "title": "Heat", "providers": offers}], [], {})
+        store.save_scan(
+            "DE", "src", "k", [{"key": "1", "title": "Heat", "providers": offers}], [], {}, profile_id=1
+        )
         data, page = config()
         assert data["subscriptions"]["DE"] == ["MUBI"]
         assert data["rentalShops"] == ["Apple TV Store"]
@@ -33,13 +36,30 @@ class TestPages:
         assert 'type="checkbox"' not in client.get("/subscriptions").get_data(as_text=True)
 
     def test_status_page_lists_scans(self, client, store):
-        store.create_job("abc", "DE", "schedule", 100.0)
+        store.create_job("abc", "DE", "schedule", 100.0, profile_id=1)
         store.update_job("abc", status="complete", finished_at=112.5, tmdb_requests=42, completed=3, total=3)
         page = client.get("/settings/data").get_data(as_text=True)
         assert "schedule" in page and "12.5 s" in page and ">42<" in page
         overview = client.get("/api/status").get_json()
         assert overview["jobs"][0]["tmdb_requests"] == 42
         assert overview["jobs"][0]["duration_seconds"] == 12.5
+
+    def test_data_page_shows_syncs_errors_and_unmatched_films(self, client, store):
+        now = time.time()
+        store.create_job("old", "DE", "schedule", now - 10 * 86400, profile_id=1)
+        store.update_job("old", status="error", message="too old", finished_at=now - 10 * 86400)
+        store.create_job("bad", "DE", "manual", now - 3600, profile_id=1)
+        store.update_job("bad", status="error", message="TMDB is down", finished_at=now - 3500)
+        store.set_id("lb:unknown", None, "search", title="Unknown Film", year=2001)
+        store.set_id("lb:fuzzy", 5, "search", title="Fuzzy", year=1999)  # uncertain, but matched
+        overview = client.get("/api/status").get_json()
+        assert [error["message"] for error in overview["errors"]] == ["TMDB is down"]
+        assert [film["title"] for film in overview["unmatched"]] == ["Unknown Film"]
+        assert overview["syncs"][0]["tone"] == "danger" and overview["syncs"][1]["word"] == "never"
+        page = client.get("/settings/data").get_data(as_text=True)
+        assert "TMDB is down" in page
+        assert "Unknown Film (2001)" in page and "Fuzzy" not in page and 'href="/settings/matches"' in page
+        assert "1 h ago" in page
 
 
 def test_loaded_providers_appear_on_the_pages(client, store, settings):
@@ -57,7 +77,9 @@ def test_services_page_groups_come_from_the_latest_scan(client, store, settings)
     names = ["Netflix", "Videoload", "Arte", "Brand New Stream"]
     store.save_provider_catalog("DE", [{"name": name, "priority": rank} for rank, name in enumerate(names)])
     offers = {"Arte": ["ads"], "Netflix": ["flatrate"], "Videoload": ["rent"], "Canal+": ["flatrate"]}
-    store.save_scan("DE", "src", "k", [{"key": "1", "title": "Heat", "providers": offers}], [], {})
+    store.save_scan(
+        "DE", "src", "k", [{"key": "1", "title": "Heat", "providers": offers}], [], {}, profile_id=1
+    )
     page = client.get("/settings/services").get_data(as_text=True)
 
     def section(title):
@@ -128,7 +150,7 @@ class TestRecommendationsAndDeadlines:
             {"key": "2", "title": "Alien", "runtime": 90, "providers": {"Netflix": ["flatrate"]}},
             {"key": "3", "title": "Ran", "runtime": 150, "providers": {"Disney+": ["flatrate"]}},
         ]
-        store.save_scan("DE", "letterboxd", None, films, [], {})
+        store.save_scan("DE", "letterboxd", None, films, [], {}, profile_id=1)
 
     def test_cards_name_the_service_the_numbers_and_the_actions(self, client, store, settings):
         self._scan(store, settings)
@@ -228,3 +250,26 @@ def test_a_new_country_without_data_renders_every_page(client):
     services = client.get("/settings/services").get_data(as_text=True)
     assert "No services are known for PL yet" in services
     assert 'data-code="FR"' in services  # the picker lists every country with a flag
+
+
+def test_scripts_and_styles_are_packed_and_versioned_by_content(client):
+    import gzip
+    import re
+
+    page = client.get("/settings").get_data(as_text=True)
+    href = re.search(r'/static/css/tabler\.min\.css\?v=([0-9a-f]{10})"', page)
+    assert href, "every static address carries a content hash"
+    packed = client.get(f"/static/css/tabler.min.css?v={href.group(1)}", headers={"Accept-Encoding": "gzip"})
+    assert packed.headers["Content-Encoding"] == "gzip"
+    assert packed.headers["Cache-Control"] == "public, max-age=31536000, immutable"
+    plain = client.get("/static/css/tabler.min.css")
+    assert gzip.decompress(packed.get_data()) == plain.get_data()
+    assert "immutable" not in plain.headers.get("Cache-Control", "")  # imported modules have no ?v=
+    again = client.get(f"/static/css/tabler.min.css?v={href.group(1)}", headers={"Accept-Encoding": "gzip"})
+    assert again.get_data() == packed.get_data()  # packed once, served from memory
+
+
+def test_own_modules_keep_their_bare_address(client):
+    page = client.get("/watchlist").get_data(as_text=True)
+    assert 'src="/static/js/app.js"' in page and 'href="/static/js/ui.js"' in page  # same as their imports
+    assert "/static/js/tabler.min.js?v=" in page

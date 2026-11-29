@@ -1,3 +1,4 @@
+import {local} from './profile-storage.js';
 import {escapeHtml, numberText} from './ui.js';
 import {createAppState, createScanState} from './state.js';
 import {bestAvailability} from './statistics.js';
@@ -5,10 +6,11 @@ import {serviceGroup} from './catalog.js';
 import {filmHref, renderResults, runtimeText} from './rendering.js';
 import './register-sw.js';
 import './icons.js';
+import './profile-switch.js';
 import {renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
-import {baseCounts, comingSoon, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
+import {baseCounts, comingSoon, commonKeywords, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
 import {createToast} from './toast.js';
@@ -20,6 +22,8 @@ import {createFilmDetails} from './film-details.js';
 import {createKeyboardNav} from './keyboard-nav.js';
 import {initPhoneSheet} from './phone-sheet.js';
 import {createChangesTab} from './changes-tab.js';
+import {createTogetherGrid} from './together-grid.js';
+import {initSearch} from './search.js';
 
 const imageBaseUrl = window.WATCHLIST_CONFIG.imageBaseUrl;
 const scanState = createScanState();
@@ -83,7 +87,7 @@ const state = createAppState();
         .then(response => (response.ok ? response.json() : {}), () => ({}))
         .then(data => { if (abroadLoadedFor === wanted) { state.abroad = data; renderFilms(); } });
     }
-    const abroadOnFor = () => (VIEW === 'tonight' ? localStorage.getItem('abroadOn') === '1' : document.getElementById('where-filter').value !== 'all');
+    const abroadOnFor = () => (VIEW === 'tonight' ? local.getItem('abroadOn') === '1' : document.getElementById('where-filter').value !== 'all');
     const abroadFor = film => abroadForFilm(state.abroad?.[filmKey(film)], document.getElementById('country-select').value, code => regionLabel.of(code) || code);
     // With the switch on, every card also shows your services that have the film abroad.
     const abroadList = film => (abroadOnFor() ? abroadServices(state.abroad?.[filmKey(film)], document.getElementById('country-select').value, code => regionLabel.of(code) || code) : []);
@@ -105,9 +109,14 @@ const state = createAppState();
       const toggle = document.getElementById('abroad-toggle');
       const on = where !== 'all';
       toggle.setAttribute('aria-pressed', String(on));
-      document.getElementById('abroad-count').textContent = count ? `+${count}` : '';
+      // Three steps per click: off → here and abroad → only abroad → off; the chip says which one is on.
+      document.getElementById('abroad-label').textContent = where === 'abroad' ? 'Only abroad' : where === 'both' ? 'Here + abroad' : 'Abroad';
+      document.getElementById('abroad-count').textContent = count && where !== 'abroad' ? `+${count}` : '';
       toggle.setAttribute('aria-disabled', String(!count && !on));
-      toggle.title = !count && !on ? 'No extra films abroad on your services' : 'Also show films available on your services in other countries (needs a VPN)';
+      toggle.title = !count && !on ? 'No extra films abroad on your services'
+        : where === 'both' ? 'Click to show only the films abroad'
+          : where === 'abroad' ? 'Click to show only the films here again'
+            : 'Also show films available on your services in other countries (needs a VPN)';
       const note = document.getElementById('vpn-count');
       note.hidden = !on;
       document.getElementById('vpn-n').textContent = count;
@@ -175,6 +184,9 @@ const state = createAppState();
         countryName: code => regionLabel.of(code) || code,
         abroadFor,
         abroadList,
+        query: filters.query,  // a hit outside the title says why (searchReason)
+        ownersOf: togetherGrid.ownersOf(),
+        whose: togetherGrid.mode()?.whose,
       });
       const note = typed && results.querySelector(`.favorite-note[data-key="${CSS.escape(typed.key)}"]`);
       if (note) { note.value = typed.value; note.focus(); note.setSelectionRange(typed.start, typed.end); }
@@ -199,10 +211,11 @@ const state = createAppState();
       // "Why is my film missing?": each set filter with the films it keeps out; a tap removes just that one.
       const nothing = view.visibleCount === 0 && view.unavailable.length === 0;
       document.getElementById('filters-empty').hidden = !nothing;
+      if (nothing) document.getElementById('coming-panel').hidden = true;  // the way out comes first, not a list below it
       document.getElementById('empty-subscriptions').hidden = selected.size > 0;
       emptyWays = nothing ? relaxationCounts(state.films, filters, filterContext, filterBar.activeChips().filter(chip => chip.without).map(chip => ({...chip, open: chip.without}))) : [];
-      document.getElementById('empty-ways').innerHTML = emptyWays.map((way, index) => `<li><button class="film-link" type="button" data-way="${index}">Without <strong>${escapeHtml(way.text)}</strong>: ${way.count}</button></li>`).join('');
-      document.getElementById('filters-empty-hint').textContent = emptyWays.length ? 'No film matches these filters. Remove one:' : 'No film matches these filters.';
+      document.getElementById('empty-ways').innerHTML = emptyWays.map((way, index) => `<li><button class="film-link" type="button" data-way="${index}">Remove <strong>${escapeHtml(way.text)}</strong> to see ${way.count} film${way.count === 1 ? '' : 's'}</button></li>`).join('');
+      document.getElementById('filters-empty-hint').textContent = emptyWays.length ? 'No film matches these filters. Remove one of them:' : 'No film matches these filters.';
       syncUrl();
       filterBar.updateChips();
     }
@@ -217,7 +230,8 @@ const state = createAppState();
     }
     function populateGenres() {
       filterBar.buildGenreMenu([...new Set(state.films.flatMap(film => film.genres || []))].sort());
-      fillSelect(document.getElementById('keyword-filter'), 'All keywords', [...new Set(state.films.flatMap(film => film.keywords || []))].sort());
+      const keywordSelect = document.getElementById('keyword-filter');
+      fillSelect(keywordSelect, 'All keywords', commonKeywords(state.films, [keywordSelect.value, keywordSelect.dataset.pending]));
       filterBar.buildAgeChips(sortRatings([...state.films, ...state.unavailable].map(film => film.certification)));
       // Codes as values ("ja", "JP"), names as text ("Japanese", "Japan"), sorted by name.
       const all = [...state.films, ...state.unavailable];
@@ -236,7 +250,7 @@ const state = createAppState();
     }
     // "15 Mar 2027" for a date "2027-03-15".
     function day(date) {
-      return new Date(`${date}T00:00:00`).toLocaleDateString([], {dateStyle: 'medium'});
+      return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'});
     }
     function today() {
       return new Date().toLocaleDateString('sv');  // local date as YYYY-MM-DD
@@ -264,14 +278,14 @@ const state = createAppState();
         .map(([provider]) => provider).sort().join(', ');
     }
     // Grid, Compact (posters only) or Table; the choice stays in this browser.
-    const viewMode = () => localStorage.getItem('viewMode') || 'grid';
+    const viewMode = () => local.getItem('viewMode') || 'grid';
     function syncViewMode() {
       const mode = viewMode();
       document.querySelectorAll('#view-switch input').forEach(input => { input.checked = input.value === mode; });
       results.classList.toggle('view-compact', mode === 'compact');
     }
     document.getElementById('view-switch')?.addEventListener('change', event => {
-      localStorage.setItem('viewMode', event.target.value);
+      local.setItem('viewMode', event.target.value);
       syncViewMode();
       renderFilms();
       // The same film stays the active one (the tab stop) and in sight after the layout changed.
@@ -283,18 +297,19 @@ const state = createAppState();
       renderViews(document.getElementById('saved-views'), {canSave: true, search: location.search});
       renderViews(document.getElementById('tonight-views'));
     }
-    ['saved-views', 'tonight-views', 'views-menu'].forEach(id => wireViews(document.getElementById(id), () => location.search, drawViews));
-    const {renderTonightPage} = createTonightPage({
+    ['saved-views', 'tonight-views', 'views-menu'].forEach(id => wireViews(document.getElementById(id), () => location.search, drawViews, showToast));
+    const {renderTonightPage, togetherMode} = createTonightPage({
       state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, showToast,
       applyTonightRoving: () => applyTonightRoving(), showFilmDetails: (key, opener) => showFilmDetails(key, opener), detailsOpener: () => modalOpeners.get('film-details-modal'),
     });
 
     const {renderChanges} = createChangesTab({state});
     const {setCompared} = createCompare({state, results, imageBaseUrl, showToast, openModal, renderFilms});
-    const {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel} = createScanFlow({
+    const {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel} = createScanFlow({
       state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast,
-      loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final),
+      loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final), showTogether: () => togetherGrid.show(),
     });
+    const togetherGrid = createTogetherGrid({state, view: VIEW, filterBar, populateGenres, renderFilms, showToast});
     const {loadFavorites, setFlag, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
     document.getElementById('empty-reset').addEventListener('click', () => filterBar.resetAll());
     document.getElementById('empty-subscriptions').addEventListener('click', () => filterBar.setServices(mySubscriptions()));
@@ -302,11 +317,12 @@ const state = createAppState();
       const button = event.target.closest('[data-way]');
       if (button) emptyWays[button.dataset.way]?.remove();
     });
-    const {showFilmDetails, openPendingFilm} = createFilmDetails({
+    const {showFilmDetails, showOutsideFilm, openPendingFilm} = createFilmDetails({
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
-      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms,
+      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together: () => togetherMode() || togetherGrid.mode(),
     });
-    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, view: VIEW, toggleFavorite, setFlag, setCompared, renderFilms});
+    initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
+    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms});
     // The skip link moves the focus without a #results in the address: going back to a #fragment entry
     // would pull the focus away from the card the details were opened from.
     document.querySelector('.skip-link')?.addEventListener('click', event => { event.preventDefault(); (VIEW === 'tonight' ? document.getElementById('tonight-rows') : results).focus(); });
@@ -399,7 +415,7 @@ const state = createAppState();
     favoritesButton.setAttribute('aria-pressed', String(state.favoritesOnly));
     showHeart(state.favoritesOnly);
     favoritesButton.addEventListener('click', () => setFavoritesOnly(!state.favoritesOnly));
-    // The abroad switch is the one place for "Where" (a hidden input); "Only abroad" comes from links (Tonight's row).
+    // The abroad switch is the one place for "Where" (a hidden input); each click moves to the next of its three steps.
     // Tonight remembers the switch in this browser.
     function setWhere(value) {
       const input = document.getElementById('where-filter');
@@ -408,8 +424,8 @@ const state = createAppState();
     }
     document.getElementById('abroad-toggle').addEventListener('click', event => {
       if (event.currentTarget.getAttribute('aria-disabled') === 'true') return;
-      setWhere(document.getElementById('where-filter').value === 'all' ? 'both' : 'all');
-      localStorage.setItem('abroadOn', document.getElementById('where-filter').value === 'all' ? '' : '1');
+      setWhere({all: 'both', both: 'abroad', abroad: 'all'}[document.getElementById('where-filter').value]);
+      local.setItem('abroadOn', document.getElementById('where-filter').value === 'all' ? '' : '1');
       renderFilms();
     });
     document.querySelectorAll('[data-country-picker]').forEach(root => initCountryPicker(root, {onPick: switchCountry}));
@@ -418,9 +434,18 @@ const state = createAppState();
     // The header slims down once the page scrolls.
     const appHeader = document.getElementById('app-header');
     // Two thresholds: on a short page the 8px it saves would push scrollY back under one threshold and flicker.
+    // The filter bar folds away while scrolling down the films and comes back on the way up (or at the top);
+    // never while one of its menus is open or someone types in it. 8px of slack, so a trackpad's jitter does not flicker.
+    let lastY = scrollY;
+    const watchBar = document.querySelector('.watch-bar');
     addEventListener('scroll', () => {
       if (scrollY > 64) appHeader.classList.add('compact');
       else if (scrollY < 8) appHeader.classList.remove('compact');
+      const delta = scrollY - lastY;
+      if (Math.abs(delta) < 8) return;
+      lastY = scrollY;
+      const busy = watchBar?.querySelector('details.filter-pop[open]:not(.is-moved)') || document.activeElement?.closest?.('.watch-bar input, .watch-bar select');
+      document.body.classList.toggle('bar-folded', delta > 0 && scrollY > 240 && !busy);
     }, {passive: true});
     document.getElementById('share-button')?.addEventListener('click', async () => {
       try {
@@ -435,10 +460,18 @@ const state = createAppState();
     const latestRequest = fetch(`/api/latest?country=${encodeURIComponent(document.getElementById('country-select').value)}`);
     loadFavorites().then(async () => {
       const snapshot = await loadLatestResult(latestRequest);
-      fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = rows.length; baseLine(); }).catch(() => {});
+      // Matches are shared by all profiles: count those of films on this list (and the ones TMDB did not find).
+      const onList = new Set([...state.films, ...state.unavailable].map(filmKey));
+      fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = rows.filter(row => row.tmdb_id == null || onList.has(String(row.tmdb_id))).length; baseLine(); }).catch(() => {});
       const savedJob = new URL(location.href).searchParams.get('scan');
       if (savedJob) {
         resumeScan(savedJob);
+      } else if (window.WATCHLIST_CONFIG.needsUsername) {
+        // No name and no scan yet: say what to do instead of a scan that must fail (Tonight lists the steps).
+        results.setAttribute('aria-busy', 'false');
+        results.innerHTML = '<p class="empty">Enter your Letterboxd user name under <a href="/settings">Settings</a>, then your watchlist loads here.</p>';
+        document.getElementById('tonight-rows')?.replaceChildren();
+        updateSyncLabel();
       } else if (!snapshot || snapshot.stale) {
         startScan(true);
       } else {

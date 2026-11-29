@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {baseCounts, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
+import {baseCounts, commonKeywords, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
 
 const baseFilters = {
   query: '', availability: 'all', kind: 'all', minRating: 0, minVotes: 0, genres: {include: [], exclude: []}, keyword: 'all', maxRuntime: 0, mode: 'any',
@@ -314,4 +314,21 @@ test('one base set: released films are the watchlist, films with a release ahead
   const available = [{key: 'a'}, {key: 'b'}];
   const unavailable = [{key: 'c', home_date: '2026-01-01'}, {key: 'd', cinema_date: '2027-06-30'}, {key: 'e'}];
   assert.deepEqual(baseCounts(available, unavailable, '2026-11-24'), {watchlist: 4, available: 2, notAvailable: 2, comingSoon: 1});
+});
+
+test('searchReason says where a search matched outside the title', async () => {
+  const {searchReason} = await import('../../static/js/filtering.js');
+  const film = {title: 'Inglourious Basterds', director: 'Quentin Tarantino', cast: ['Brad Pitt'], keywords: ['dark comedy', 'nazi']};
+  assert.equal(searchReason(film, 'dark'), 'Keyword: dark comedy');
+  assert.equal(searchReason(film, 'tarant'), 'Director: Quentin Tarantino');
+  assert.equal(searchReason(film, 'pitt'), 'Cast: Brad Pitt');
+  assert.equal(searchReason(film, 'basterds'), '');  // the title says it
+  assert.equal(searchReason(film, ''), '');
+});
+
+test('keyword filter: only keywords at least two films have, a kept value stays', () => {
+  const films = [{keywords: ['heist', 'twist', 'twist']}, {keywords: ['heist']}, {keywords: ['lone']}];
+  assert.deepEqual(commonKeywords(films), ['heist']);  // lone: one film; twist: twice on one film counts once
+  assert.deepEqual(commonKeywords(films, ['lone']), ['heist', 'lone']);
+  assert.deepEqual(commonKeywords(films, ['all', '']), ['heist']);
 });

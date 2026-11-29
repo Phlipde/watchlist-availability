@@ -1,11 +1,12 @@
 // The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
+import {local} from './profile-storage.js';
 import {ago, dateTime} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
 import {saveCountry} from './country-picker.js';
 
-export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm}) {
+export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm, showTogether = () => false}) {
   const seen = new Set();
   // The dot in the header: nothing to see while the data is fresh; yellow when old, red after an error.
   function setSync(name, text) {
@@ -16,6 +17,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   function updateSyncLabel(failed = false) {
     const age = state.lastScan ? Date.now() / 1000 - state.lastScan : Infinity;
     if (failed) setSync('error', 'Scan failed');
+    else if (!state.lastScan) setSync('stale', 'Not synced yet');  // a new profile: no scan to date
     else if (age > 24 * 3600) setSync('stale', `Out of date · ${ago(state.lastScan)}`);
     else setSync('ok', state.lastScan ? `Synced ${ago(state.lastScan)}` : 'Synced');
   }
@@ -139,6 +141,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     state.films.forEach(film => seen.add(filmKey(film)));
     if (!state.films.length && !state.unavailable.length) results.innerHTML = '';
     scanState.pendingUnavailable = [];
+    if (showTogether()) return;  // /watchlist?together=: the merged list replaces yours
     populateGenres();
     renderFilms();
   }
@@ -255,7 +258,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (country !== document.getElementById('country-select').value) return null;
     if (snapshot.subscriptions) window.WATCHLIST_CONFIG.subscriptions = {...window.WATCHLIST_CONFIG.subscriptions, [country]: snapshot.subscriptions};
     // The service worker answers from its copy when the app cannot be reached: say how old the data is.
-    if (response.headers.get('X-From-Cache') && snapshot.created) showToast(`Offline: showing the data from ${new Date(snapshot.created * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}.`);
+    if (response.headers.get('X-From-Cache') && snapshot.created) showToast(`Offline: showing the data from ${new Date(snapshot.created * 1000).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'})}.`);
     if (!snapshot.available) return snapshot;
     replaceWithScanResults(snapshot.results, snapshot.unavailable, snapshot.changes, snapshot.created, snapshot.free_services, snapshot.rental_shops);
     document.getElementById('source-name').textContent = snapshot.source_name || '';
@@ -322,10 +325,10 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   document.getElementById('csv-upload').addEventListener('change', event => {
     document.getElementById('csv-name').textContent = event.target.files[0]?.name || 'No file chosen';
   });
-  document.getElementById('grey-unavailable').checked = localStorage.getItem('greyUnavailableDuringRescan') === 'true';
+  document.getElementById('grey-unavailable').checked = local.getItem('greyUnavailableDuringRescan') === 'true';
   document.getElementById('grey-unavailable').addEventListener('change', event => {
-    localStorage.setItem('greyUnavailableDuringRescan', String(event.target.checked));
+    local.setItem('greyUnavailableDuringRescan', String(event.target.checked));
     applyRescanUnavailableState();
   });
-  return {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel};
+  return {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel};
 }

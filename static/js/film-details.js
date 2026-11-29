@@ -6,7 +6,8 @@ import {filmKey} from './filtering.js';
 import {abroadHtml, abroadRows, filterFlags} from './abroad.js';
 import {drawerHtml, seriesOrder} from './drawer.js';
 
-export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms}) {
+export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together = () => null}) {
+  const pageTitle = document.title;
   // "Abroad on your services": from stored scan data (no TMDB request); filled in when it arrives.
   async function showElsewhere(tmdbId, key, own) {
     let byCountry;
@@ -70,21 +71,29 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   // Films left through Similar or the series, newest last: "‹ Back to …" returns to them. The arrows start afresh.
   const backStack = [];
   let shownKey = null;
+  const outside = new Map();  // key -> film, filled by showOutsideFilm
   // how: 'jump' (a film picked inside the drawer), 'back' (the back button) or '' (anything else).
   function showFilmDetails(key, opener = document.activeElement, how = '') {
+    // Together on Tonight (tonight-page.js): the partners' films too, the members' services, whose each one is.
+    const mode = together();
     const all = [...state.films, ...state.unavailable];
-    const film = all.find(item => filmKey(item) === key);
+    const listed = all.find(item => filmKey(item) === key) || mode?.films.find(item => filmKey(item) === key);
+    // A film from the search dialog that is not on the watchlist: no address, no actions, no paging.
+    const film = listed || outside.get(key);
     if (!film) return;
+    const external = !listed;
+    document.querySelector('#film-details-modal .drawer-nav').hidden = external;
     const detailsOpen = document.getElementById('film-details-modal').classList.contains('show');
     if (how === 'jump' && detailsOpen && shownKey && shownKey !== key) backStack.push(shownKey);
     else if (how !== 'back') backStack.length = 0;
     shownKey = key;
-    const backFilm = backStack.length ? all.find(item => filmKey(item) === backStack.at(-1)) : null;
+    const backFilm = backStack.length ? [...all, ...(mode?.films || [])].find(item => filmKey(item) === backStack.at(-1)) : null;
     document.getElementById('film-details-title').textContent = film.title;
+    document.title = `${film.title} · ${pageTitle}`;  // the tab names the open film
     setDrawerKey(key);
     const country = document.getElementById('country-select').value;
     const regions = new Intl.DisplayNames(['en'], {type: 'region'});
-    const own = state.selected;
+    const own = mode ? mode.own : state.selected;
     const saved = state.favorites.get(key);
     const watched = watchedKeys();
     const ctx = {
@@ -104,6 +113,8 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       releaseText: upcomingText(film),
       scanAt: state.lastScan,
       favoriteFields: saved ? favoriteFields(key, film.title, saved) : '',
+      whose: mode?.whose,
+      external,
     };
     const content = document.getElementById('film-details-content');
     const back = backFilm ? `<button class="drawer-back film-link" type="button" data-back><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to ${escapeHtml(backFilm.title)}</button>` : '';
@@ -119,7 +130,11 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     watchHeroTitle();
     if (film.tmdb_id) showElsewhere(film.tmdb_id, key, own);
     openModal('film-details-modal', opener);
-    setFilmAddress(key, !detailsOpen);
+    if (!external) setFilmAddress(key, !detailsOpen);
+  }
+  function showOutsideFilm(film, opener) {
+    outside.set(filmKey(film), film);
+    showFilmDetails(filmKey(film), opener);
   }
   // After "+N": scroll so "Other services" ends just above the bottom edge (or starts at the top when it is taller).
   // Called again when the abroad block has loaded into it, which makes the section taller.
@@ -176,6 +191,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     if (push) { history.pushState(history.state, '', url); filmPushed = true; } else history.replaceState(history.state, '', url);
   }
   document.getElementById('film-details-modal').addEventListener('hidden.bs.modal', () => {
+    document.title = pageTitle;
     if (!new URL(location.href).searchParams.has('film')) return;
     if (filmPushed) { filmPushed = false; history.back(); } else setFilmAddress(null);
   });
@@ -205,7 +221,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   function openPendingFilm(final = false) {
     if (!pendingFilm) return;
     const key = pendingFilm;
-    if ([...state.films, ...state.unavailable].some(film => filmKey(film) === key)) {
+    if ([...state.films, ...state.unavailable, ...(together()?.films || [])].some(film => filmKey(film) === key)) {
       pendingFilm = null;
       // A link opened in a new tab (or the installed app) goes straight to the full-screen sheet on a phone.
       document.getElementById('film-details-modal').classList.toggle('is-full', matchMedia('(max-width: 800px)').matches);
@@ -279,5 +295,5 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     if (event.target.closest('[data-back]') && backStack.length) showFilmDetails(backStack.pop(), modalOpeners.get('film-details-modal'), 'back');
   });
   document.getElementById('film-details-content').addEventListener('change', event => { if (event.target.matches('.favorite-status, .favorite-note')) updateFavoriteField(event.target).then(renderFilms); });
-  return {showFilmDetails, openPendingFilm};
+  return {showFilmDetails, showOutsideFilm, openPendingFilm};
 }

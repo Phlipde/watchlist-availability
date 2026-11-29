@@ -46,7 +46,7 @@ def test_scan_filters_and_favorite(app_server, page):
     # (the cards used to be redrawn when the field lost the focus).
     page.locator('article.film[data-key="949"] button.favorite').click()
     store = app_server["store"]
-    assert wait_until(lambda: [favorite["key"] for favorite in store.list_favorites()] == ["949"])
+    assert wait_until(lambda: [favorite["key"] for favorite in store.list_favorites(profile_id=1)] == ["949"])
 
     # After a reload the favorite and the scan come back from the database.
     page.reload()
@@ -115,11 +115,11 @@ def test_any_country_can_be_picked_and_stays_after_a_reload(app_server, page):
     expect(page.locator("#header-country-pop > summary")).to_be_focused()
     assert wait_until(lambda: app_server["settings"].country == "PL")
     # The new country's scan runs and is saved.
-    assert wait_until(lambda: app_server["store"].latest_scan("PL") is not None, timeout=15)
+    assert wait_until(lambda: app_server["store"].latest_scan("PL", profile_id=1) is not None, timeout=15)
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     # Poland has no own services yet (and the fake TMDB no offers there): none are ticked, nothing breaks.
     assert app_server["settings"].subscriptions("PL") == []
-    assert "providers=" not in page.url
+    expect(page).not_to_have_url(re.compile(r"providers="))  # the address follows once the films are drawn
     assert page.locator("#services-list input:checked").count() == 0
     assert page.locator("#country-select").input_value() == "PL"
     page.goto(app_server["url"] + "/watchlist")  # a fresh load, without the scan in the address
@@ -156,7 +156,7 @@ def test_no_match_offers_a_way_out(app_server, page):
     expect(page.locator("#filters-empty")).to_be_visible()
     expect(page.locator("#filter-chips")).to_contain_text("Clear filters")
     # The way out names each filter that keeps films away, with how many come back.
-    expect(page.locator("#empty-ways")).to_have_text("Without Search: nothing like this: 1")
+    expect(page.locator("#empty-ways")).to_have_text("Remove Search: nothing like this to see 1 film")
     page.locator("#empty-reset").click()
     expect(page.locator("#film-search")).to_have_value("")
     expect(page.locator("#filters-empty")).to_be_hidden()
@@ -179,12 +179,12 @@ def test_removed_favorite_comes_back_with_undo(app_server, page):
     page.locator("#favorites-view").click()
     page.locator('article.film[data-key="949"] .favorite-note').fill("with Lisa")
     page.locator('article.film[data-key="949"] .favorite-note').blur()
-    assert wait_until(lambda: store.list_favorites()[0].get("notes") == "with Lisa")
+    assert wait_until(lambda: store.list_favorites(profile_id=1)[0].get("notes") == "with Lisa")
     page.locator("#favorites-view").click()
     star.click()
-    assert wait_until(lambda: store.list_favorites() == [])
+    assert wait_until(lambda: store.list_favorites(profile_id=1) == [])
     page.locator("#toast-undo").click()
-    assert wait_until(lambda: [f.get("notes") for f in store.list_favorites()] == ["with Lisa"])
+    assert wait_until(lambda: [f.get("notes") for f in store.list_favorites(profile_id=1)] == ["with Lisa"])
     expect(star).to_have_attribute("aria-pressed", "true")
 
 
@@ -214,7 +214,7 @@ def test_a_note_that_could_not_be_saved_is_marked(app_server, page):
     expect(page.locator("#app-toast")).to_have_class(re.compile("toast-error"))
     expect(page.locator("#toast-message")).to_contain_text("Could not save the note")
     # The text typed before the redraw was saved; the failed save did not replace it.
-    assert app_server["store"].list_favorites()[0].get("notes", "") == "Watch with"
+    assert app_server["store"].list_favorites(profile_id=1)[0].get("notes", "") == "Watch with"
 
 
 def test_card_menu_sets_a_film_aside_and_marks_it_watched_with_undo(app_server, page):
@@ -229,10 +229,10 @@ def test_card_menu_sets_a_film_aside_and_marks_it_watched_with_undo(app_server, 
     first.get_by_role("button", name="Hide: stays hidden until you unhide it").click()
     expect(page.locator("#toast-message")).to_contain_text("hidden away")
     expect(page.locator("article.film", has_text=name).locator(".poster-badge")).to_have_text("Hidden")
-    assert any(item["flag"] == "watched" for item in app_server["store"].list_flags())
+    assert any(item["flag"] == "watched" for item in app_server["store"].list_flags(profile_id=1))
     page.locator("#toast-undo").click()
     expect(page.locator("article.film", has_text=name).locator(".poster-badge")).to_have_count(0)
-    assert app_server["store"].list_flags() == []
+    assert app_server["store"].list_flags(profile_id=1) == []
     # Not now: the film leaves the list until the filter asks for it.
     first = page.locator("article.film").first
     first.hover()
@@ -264,6 +264,16 @@ def test_service_worker_saves_the_page_and_the_data_for_offline_use(app_server, 
     )
     assert "/watchlist" in saved["pages"] and "/api/latest" in saved["pages"]
     assert "/static/js/app.js" in saved["files"] and "/static/css/app.css" in saved["files"]
+    # A profile switch asks the worker to forget the saved pages and data; scripts and styles stay.
+    left = page.evaluate(
+        """async () => {
+            const {clearPages} = await import('/static/js/register-sw.js');
+            await clearPages(5000);
+            const count = async name => (await (await caches.open(name)).keys()).length;
+            return {pages: await count('pages-v1'), files: await count('static-v1')};
+        }"""
+    )
+    assert left["pages"] == 0 and left["files"] > 0
     context.close()
 
 
@@ -383,7 +393,16 @@ def test_the_abroad_switch_adds_films_your_services_have_in_other_countries(app_
     expect(page.locator("#result-meta")).to_contain_text("1 via VPN")
     assert "where=both" in page.url
     expect(page.locator("#filter-chips")).to_contain_text("Where: Here and abroad")
-    # "Only abroad" comes from a link (Tonight's row); the switch is the one control and turns it off.
+    expect(toggle).to_contain_text("Here + abroad")
+    # The second click shows only the films abroad, the third one turns it off.
+    toggle.click()
+    expect(page.locator("article.film")).to_have_count(1)
+    expect(toggle).to_contain_text("Only abroad")
+    assert "where=abroad" in page.url
+    toggle.click()
+    expect(page.locator("article.film")).to_have_count(here)
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    # A link (Tonight's row) opens "Only abroad" too.
     page.goto(app_server["url"] + "/watchlist?where=abroad")
     expect(page.locator("article.film")).to_have_count(1)
     expect(toggle).to_have_attribute("aria-pressed", "true")
@@ -423,16 +442,35 @@ def test_an_empty_list_names_every_filter_and_clear_resets_all(app_server, page)
     page.goto(app_server["url"] + "/watchlist?from=1990&to=2000&media=trailer&minproviders=2&hidden=1")
     expect(page.locator("#filters-empty")).to_be_visible(timeout=15000)
     expect(page.locator("[data-chips-more]")).to_have_text("+2 more")
-    expect(page.locator("#empty-ways")).to_have_text("Without Services: 2+: 1")
+    expect(page.locator("#empty-ways")).to_have_text("Remove Services: 2+ to see 1 film")
     page.locator("#empty-ways button").click()
     expect(page.locator("#visible-count")).to_have_text("1")
     # "Only favorites" is a chip like every other filter, and the empty list names it too.
     page.locator("#favorites-view").click()
     expect(page.locator("#filter-chips [data-favorites]")).to_contain_text("Only favorites")
-    expect(page.locator("#empty-ways")).to_contain_text("Without Only favorites: 1")
+    expect(page.locator("#empty-ways")).to_contain_text("Remove Only favorites to see 1 film")
     page.locator("[data-reset-filters]").click()
     expect(page.locator("#filter-chips")).to_be_hidden()
     expect(page.locator("#favorites-view")).to_have_attribute("aria-pressed", "false")
     expect(page.locator('#age-chips .chip[aria-pressed="true"]')).to_have_count(0)
     for name in ("favorites=", "media=", "minproviders=", "from=", "to=", "hidden="):
         assert name not in page.url
+
+
+def test_changes_tab_follows_the_search_and_hides_the_film_tools(app_server, page):
+    expect = playwright_api.expect
+    store = app_server["store"]
+    change = {"film_key": "949", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "added"}
+    store.add_changes("DE", [change, {**change, "film_key": "348", "title": "Alien"}], profile_id=1)
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.locator("#tab-changes").click()
+    expect(page.locator("#result-meta")).to_be_hidden()  # "2 of 3 films" is about the films
+    expect(page.locator("#changes-body tr")).to_have_count(2)
+    page.locator("#film-search").fill("ali")
+    expect(page.locator("#changes-body tr")).to_have_count(1)
+    expect(page.locator("#changes-body tr")).to_contain_text("Alien")
+    page.locator("#film-search").fill("zzz")
+    expect(page.locator("#changes-body")).to_have_text("No change matches the search.")
+    page.locator("#tab-films").click()
+    expect(page.locator("#result-meta")).to_be_visible()
