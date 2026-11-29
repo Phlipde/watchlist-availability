@@ -81,6 +81,11 @@ Heute: „Filters“ (volle Breite) → Suche (volle Breite) → Ansicht-Icons +
 - [x] (Amazon Channels und Tarife werden zum Hauptdienst zusammengefasst, `catalog_name`/`serviceGroup`; Sky Store bleibt als Leih-Shop getrennt) **Katalog-Zusammenfassung prüfen:** „RTL+ Max“ vs. „RTL+“, „WOW“ vs. „WOW Fiction Amazon Channel“, „Sky Go“ vs. „Sky Store“ (Letzteres ist Leihen, getrennt lassen, klar beschriftet).
 - [x] **Aktive Filter-Chips:** ab 5 Chips einklappen (`+3 more`).
 
+## A7. Offen (29.11.2026)
+
+- [ ] **Abroad als Dropdown:** Der Abroad-Chip wird ein Menü mit „Only here“, „Here and abroad“ und „Only abroad“ (je mit Anzahl) statt drei Stufen per Klick.
+- [ ] **Suche zeigt alle Watchlist-Filme:** Wer in der Watchlist sucht, sieht auch Treffer, die nicht auf den eigenen Diensten laufen, ausgegraut und markiert (z. B. „Not on your services“).
+
 ## Abnahme Teil A
 
 - [x] Handy 390 × 844: erstes Poster der Watchlist bei ≤ 25 % Höhe.
