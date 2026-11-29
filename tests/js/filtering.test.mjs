@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {baseCounts, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
+import {baseCounts, commonKeywords, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
 
 const baseFilters = {
   query: '', availability: 'all', kind: 'all', minRating: 0, minVotes: 0, genres: {include: [], exclude: []}, keyword: 'all', maxRuntime: 0, mode: 'any',
@@ -324,4 +324,11 @@ test('searchReason says where a search matched outside the title', async () => {
   assert.equal(searchReason(film, 'pitt'), 'Cast: Brad Pitt');
   assert.equal(searchReason(film, 'basterds'), '');  // the title says it
   assert.equal(searchReason(film, ''), '');
+});
+
+test('keyword filter: only keywords at least two films have, a kept value stays', () => {
+  const films = [{keywords: ['heist', 'twist', 'twist']}, {keywords: ['heist']}, {keywords: ['lone']}];
+  assert.deepEqual(commonKeywords(films), ['heist']);  // lone: one film; twist: twice on one film counts once
+  assert.deepEqual(commonKeywords(films, ['lone']), ['heist', 'lone']);
+  assert.deepEqual(commonKeywords(films, ['all', '']), ['heist']);
 });

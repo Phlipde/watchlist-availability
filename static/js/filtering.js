@@ -102,6 +102,15 @@ export function sortRatings(values) {
   });
 }
 
+// Keyword filter choices: keywords at least `min` films have, plus `keep` (a link's or the chosen value) so it stays.
+export function commonKeywords(films, keep = [], min = 2) {
+  const counts = new Map();
+  films.forEach(film => new Set(film.keywords || []).forEach(keyword => counts.set(keyword, (counts.get(keyword) || 0) + 1)));
+  const kept = keep.filter(value => value && value !== 'all');
+  const common = [...counts].filter(([, count]) => count >= min).map(([keyword]) => keyword);
+  return [...new Set([...common, ...kept])].sort();
+}
+
 // Watchlist films with a cinema or home release still ahead (dates "YYYY-MM-DD"), soonest first.
 export function comingSoon(films, today) {
   const next = film => [film.cinema_date, film.home_date].filter(date => date && date >= today).sort()[0];

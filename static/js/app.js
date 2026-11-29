@@ -10,7 +10,7 @@ import './profile-switch.js';
 import {renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
-import {baseCounts, comingSoon, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
+import {baseCounts, comingSoon, commonKeywords, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
 import {createToast} from './toast.js';
@@ -224,7 +224,8 @@ const state = createAppState();
     }
     function populateGenres() {
       filterBar.buildGenreMenu([...new Set(state.films.flatMap(film => film.genres || []))].sort());
-      fillSelect(document.getElementById('keyword-filter'), 'All keywords', [...new Set(state.films.flatMap(film => film.keywords || []))].sort());
+      const keywordSelect = document.getElementById('keyword-filter');
+      fillSelect(keywordSelect, 'All keywords', commonKeywords(state.films, [keywordSelect.value, keywordSelect.dataset.pending]));
       filterBar.buildAgeChips(sortRatings([...state.films, ...state.unavailable].map(film => film.certification)));
       // Codes as values ("ja", "JP"), names as text ("Japanese", "Japan"), sorted by name.
       const all = [...state.films, ...state.unavailable];

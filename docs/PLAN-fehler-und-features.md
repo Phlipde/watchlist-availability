@@ -150,7 +150,7 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 ## B3. Benachrichtigungen, Stats, Stimmung
 
 - [x] (ntfy/Gotify, Ruhezeiten in `notifications.py`) **Digest** wöchentlich (Fr 17 Uhr, einstellbar) per ntfy/Gotify-Webhook: neu verfügbar, bald weg, ein Abo-Tipp. Max. 1 Nachricht/Tag, Ruhezeiten 22–8 Uhr.
-- [~] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage vorher; offen: „verschwindet in ≤ 7 Tagen“, 1 Tag vorher) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
+- [~] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage vorher; offen: 1 Tag vorher; gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
 - [ ] **Home Assistant:** Endpunkte `films_leaving_soon`, `next_subscription_deadline`, `watchlist_coverage` (JSON, mit Token).
 - [~] (Kacheln und Balken führen gefiltert zur Watchlist; Verläufe über Monate offen) **Stats-Seite** (jede Zahl mit Aktion): Abdeckung über Zeit → „Show uncovered films“; exklusive Filme pro Dienst über Monate → „Plan a Disney+ month“; Watchlist-Zuwachs vs. gesehene Filme pro Monat (aus Letterboxd gelesen); Ø Wartezeit bis ein Film gratis/im Abo verfügbar wird.
 - [ ] **Stimmungs-Chips** auf Tonight mit festen Regeln aus Genres + Schlagwörtern (keine KI): `Light`, `Dark`, `Mind-bending`, `Feel-good`; Regeln in einer Konfigurationsdatei, Unit-Tests mit Beispielfilmen.
