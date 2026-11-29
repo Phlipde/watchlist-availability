@@ -38,6 +38,27 @@
       <div class="analysis-item">Database: <strong>{% if status.database_bytes %}{{ '%.1f'|format(status.database_bytes / 1000000) }} MB{% else %}–{% endif %}</strong></div>
     </div>
 
+    <h2 class="h4 mt-4">Sync and problems</h2>
+    <ul class="meta" id="sync-status">
+      {% for sync in status.syncs %}<li>{{ sync.name }}: <span class="pill pill-{{ sync.tone }}">{{ sync.word }}</span>{% if sync.ago %} · {{ sync.ago }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <h3 class="h5">Errors in the last 7 days</h3>
+    {% if status.errors %}
+    <ul class="meta" id="recent-errors">
+      {% for error in status.errors %}<li>{{ error.ago }}: <span class="pill status-{{ error.status if error.status in ('error', 'interrupted') else 'error' }}">{{ error.status }}</span>{% if error.message and error.status in ('error', 'interrupted') %} {{ error.message }}{% endif %}{% if error.failed %} · {{ error.failed|length }} film{{ '' if error.failed|length == 1 else 's' }} failed{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="meta" id="recent-errors">None. Failed notifications are only written to the server log.</p>
+    {% endif %}
+    <h3 class="h5">Films without a TMDB match</h3>
+    {% if status.unmatched %}
+    <p class="meta" id="unmatched-films">{{ status.unmatched|length }} (matches are shared by all profiles): {% for film in status.unmatched %}{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}. <a href="/settings/matches">Match them manually</a></p>
+    {% else %}
+    <p class="meta" id="unmatched-films">None.</p>
+    {% endif %}
+
     <h2 class="h4 mt-4">Export</h2>
     <div class="data-grid">
       <span>Films</span><span class="data-actions"><button class="btn btn-sm btn-outline-secondary" type="button" data-export="films-csv">CSV</button><button class="btn btn-sm btn-outline-secondary" type="button" data-export="films-json">JSON</button></span>

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import time
 
 
 class TestPages:
@@ -42,6 +43,23 @@ class TestPages:
         overview = client.get("/api/status").get_json()
         assert overview["jobs"][0]["tmdb_requests"] == 42
         assert overview["jobs"][0]["duration_seconds"] == 12.5
+
+    def test_data_page_shows_syncs_errors_and_unmatched_films(self, client, store):
+        now = time.time()
+        store.create_job("old", "DE", "schedule", now - 10 * 86400, profile_id=1)
+        store.update_job("old", status="error", message="too old", finished_at=now - 10 * 86400)
+        store.create_job("bad", "DE", "manual", now - 3600, profile_id=1)
+        store.update_job("bad", status="error", message="TMDB is down", finished_at=now - 3500)
+        store.set_id("lb:unknown", None, "search", title="Unknown Film", year=2001)
+        store.set_id("lb:fuzzy", 5, "search", title="Fuzzy", year=1999)  # uncertain, but matched
+        overview = client.get("/api/status").get_json()
+        assert [error["message"] for error in overview["errors"]] == ["TMDB is down"]
+        assert [film["title"] for film in overview["unmatched"]] == ["Unknown Film"]
+        assert overview["syncs"][0]["tone"] == "danger" and overview["syncs"][1]["word"] == "never"
+        page = client.get("/settings/data").get_data(as_text=True)
+        assert "TMDB is down" in page
+        assert "Unknown Film (2001)" in page and "Fuzzy" not in page and 'href="/settings/matches"' in page
+        assert "1 h ago" in page
 
 
 def test_loaded_providers_appear_on_the_pages(client, store, settings):

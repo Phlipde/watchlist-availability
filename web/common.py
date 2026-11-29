@@ -1,5 +1,6 @@
 """Helpers the route modules share: the sorts, the status overview, page responses and logos."""
 
+import time
 from pathlib import Path
 
 from flask import g, make_response, render_template
@@ -23,13 +24,44 @@ SORTS = [
 ]
 
 
+def ago_text(seconds: float) -> str:
+    """ "12 min ago", "3 h ago" or "4 days ago", the same words as ago() in static/js/ui.js."""
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "just now"
+    if minutes < 60:
+        return f"{minutes} min ago"
+    return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // 1440} days ago"
+
+
+ERROR_DAYS = 7
+
+
+def _syncs(jobs: list[dict], watched_at: float | None, catalog_at: float | None, now: float) -> list[dict]:
+    """Last sync per source with an ok/failed state; only the scan records failures."""
+    finished = [job for job in jobs if job["status"] != "running"]
+    last = finished[0] if finished else None
+    rows = [("Letterboxd watchlist and TMDB offers (scan)", last["started_at"] if last else None, last)]
+    rows += [("Letterboxd watched list", watched_at, None), ("TMDB service catalog", catalog_at, None)]
+    out = []
+    for name, at, job in rows:
+        failed = bool(job and job["status"] in ("error", "interrupted"))
+        tone = "danger" if failed else "ok" if at else "neutral"
+        word = (job["status"] if job and failed else "ok") if at else "never"
+        out.append({"name": name, "ago": ago_text(now - at) if at else "", "tone": tone, "word": word})
+    return out
+
+
 def status_overview(store: Store, settings: AppSettings, service: ScanService) -> dict:
     """What the status page shows: recent scan runs, the schedule and the size of the data.
 
     `settings` is bound to the profile shown (common.active_settings)."""
     pid = settings.profile_id
+    now = time.time()
+    all_jobs = store.list_jobs(limit=200, profile_id=pid)
+    uncertain = matches.list_matches(store)
     jobs = []
-    for job in store.list_jobs(limit=20, profile_id=pid):
+    for job in all_jobs[:20]:
         end = job["finished_at"] or job["heartbeat_at"] or job["started_at"]
         jobs.append(
             {
@@ -54,8 +86,26 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
     database = Path(store.path) if store.path != ":memory:" else None
     catalog = store.provider_catalog(settings.country)
     return {
-        "uncertain_matches": len(matches.list_matches(store)),
-        "base": base.base_counts(latest, len(matches.list_matches(store))),
+        "uncertain_matches": len(uncertain),
+        "unmatched": [item for item in uncertain if item["reason"] == "not_found"],
+        "syncs": _syncs(
+            all_jobs,
+            store.watched_fetched_at(profile_id=pid),
+            max((item["fetched_at"] for item in catalog), default=None),
+            now,
+        ),
+        "errors": [
+            {
+                "ago": ago_text(now - job["started_at"]),
+                "status": job["status"],
+                "message": job["message"],
+                "failed": job["failed"],
+            }
+            for job in all_jobs
+            if job["started_at"] > now - ERROR_DAYS * 86400
+            and (job["status"] in ("error", "interrupted") or job["failed"])
+        ],
+        "base": base.base_counts(latest, len(uncertain)),
         "provider_catalog": {
             "count": len(catalog),
             "fetched_at": max((item["fetched_at"] for item in catalog), default=None),

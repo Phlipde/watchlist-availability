@@ -14,7 +14,7 @@ from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
 from web import api_data, api_scan, feeds, pages
-from web.common import PROFILE_COOKIE, SORTS, active_settings, page, status_overview  # noqa: F401
+from web.common import PROFILE_COOKIE, SORTS, active_settings, ago_text, page, status_overview  # noqa: F401
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
@@ -71,16 +71,6 @@ def profile_for_request(profiles: list[dict]) -> int:
         if email and (profile["email"] or "").lower() == email:
             return profile["id"]
     return 1 if 1 in ids else min(ids)
-
-
-def ago_text(seconds: float) -> str:
-    """ "12 min ago", "3 h ago" or "4 days ago", the same words as ago() in static/js/ui.js."""
-    minutes = int(seconds // 60)
-    if minutes < 1:
-        return "just now"
-    if minutes < 60:
-        return f"{minutes} min ago"
-    return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // 1440} days ago"
 
 
 # Scripts and styles from /static: packed like JSON and HTML, cached a year when the address has a version.
