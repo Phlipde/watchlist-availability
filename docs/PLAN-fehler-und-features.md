@@ -153,7 +153,7 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 - [~] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage vorher; offen: 1 Tag vorher; gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
 - [ ] **Home Assistant:** Endpunkte `films_leaving_soon`, `next_subscription_deadline`, `watchlist_coverage` (JSON, mit Token).
 - [~] (Kacheln und Balken führen gefiltert zur Watchlist; Verläufe über Monate offen) **Stats-Seite** (jede Zahl mit Aktion): Abdeckung über Zeit → „Show uncovered films“; exklusive Filme pro Dienst über Monate → „Plan a Disney+ month“; Watchlist-Zuwachs vs. gesehene Filme pro Monat (aus Letterboxd gelesen); Ø Wartezeit bis ein Film gratis/im Abo verfügbar wird.
-- [ ] **Stimmungs-Chips** auf Tonight mit festen Regeln aus Genres + Schlagwörtern (keine KI): `Light`, `Dark`, `Mind-bending`, `Feel-good`; Regeln in einer Konfigurationsdatei, Unit-Tests mit Beispielfilmen.
+- [x] (gebaut 29.11.2026: vier Chips hinter „Free only“, Regeln als Datenobjekt in `static/js/moods.js`, Tests `tests/js/moods.test.mjs`) **Stimmungs-Chips** auf Tonight mit festen Regeln aus Genres + Schlagwörtern (keine KI): `Light`, `Dark`, `Mind-bending`, `Feel-good`; Regeln in einer Konfigurationsdatei, Unit-Tests mit Beispielfilmen.
 - [~] (Haptik beim Wischen gebaut; Umschalter DE/EN offen) **Nebenbei:** Haptik (`navigator.vibrate(10)`) bei Favorit und Pick for me; Oberflächensprache konsequent EN mit Umschalter DE/EN in Settings.
 
 ## B4. Filmabend zu zweit (nur wenn B1–B3 abgenommen)

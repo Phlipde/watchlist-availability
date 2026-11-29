@@ -1,6 +1,7 @@
 // What changed on the ticked services and what the Tonight page shows. Pure functions, tested with node.
 import {filmKey, sortFilms} from './filtering.js';
 import {endsBefore} from './endtime.js';
+import {MOODS, hasMood} from './moods.js';
 
 const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
 const FREE_KINDS = ['free', 'ads'];
@@ -67,6 +68,7 @@ export const TONIGHT_CHIPS = [
   ['week', 'New this week', (film, {services, now}) => newOnServices([film], services, now, 7).length > 0],
   ['rated', 'Highly rated', film => (Number(film.letterboxd_rating) ? Number(film.letterboxd_rating) >= 3.7 : Number(film.rating) >= 7.5)],
   ['free', 'Free only', null],
+  ...Object.entries(MOODS).map(([mood, {label}]) => [`mood-${mood}`, label, film => hasMood(film, mood)]),
 ];
 
 // The rows of the Tonight page: new → free → one per subscription (most films first). Empty rows are left out.

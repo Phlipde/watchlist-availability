@@ -200,6 +200,7 @@ body.modal-open .compare-bar, body.tools-open .compare-bar, body:has(dialog[open
 /* A6: Tonight chips in one scrolling row; table subscription actions as buttons. */
 .tonight-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .tonight-chips .quick-chip { flex: none; white-space: nowrap; }
+.mood-chips { display: flex; flex: none; gap: 8px; margin-left: 8px; padding-left: 16px; border-left: 1px solid var(--line); }
 .rec-actions { gap: 8px; }
 .rec-actions .btn { min-height: 36px; display: inline-flex; align-items: center; }
 .filter-chip.chips-more { cursor: pointer; background: transparent; color: var(--muted); }

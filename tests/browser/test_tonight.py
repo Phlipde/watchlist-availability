@@ -85,3 +85,14 @@ def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_s
     page.clock.set_fixed_time("2026-11-29T10:00:00")  # before 17:00 the cards keep their line
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .year")).not_to_contain_text("ends")
+
+
+def test_mood_chip_narrows_the_rows(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"])
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
+    # Heat has no light genre or keyword, so "Light" leaves nothing; ticking it off brings Heat back.
+    page.locator('.quick-chip[data-chip="mood-light"]').click()
+    expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
+    page.locator('.quick-chip[data-chip="mood-light"]').click()
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
