@@ -69,7 +69,7 @@ BUNDLES = {
             "overview": "Sequel.",
             "rating": 6.0,
         },
-        "providers": {},
+        "providers": {"DE": {"MUBI": ["flatrate"]}},  # the search dialog shows it as an other film
     },
 }
 

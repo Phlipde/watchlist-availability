@@ -70,6 +70,8 @@ def test_together_shows_both_lists_with_owner_badges_and_turns_off(app_server, p
 
     # Remembered in this browser.
     assert json.loads(page.evaluate("localStorage.getItem('p1:togetherWith')")) == [anna]
+    # Closing the drawer goes back in history (async); a goto during it is aborted (ERR_ABORTED).
+    page.wait_for_function("!location.search.includes('film=')")
     page.goto(app_server["url"])
     expect(page.locator("#row-both")).to_have_text("On both lists 1", timeout=15000)
 

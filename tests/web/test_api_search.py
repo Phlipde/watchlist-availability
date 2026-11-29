@@ -1,0 +1,160 @@
+"""Route tests: the search dialog's TMDB endpoints (/api/search and /api/film/<id>)."""
+
+import pytest
+from flask import Flask
+
+from watchlist_app import tmdb
+from watchlist_app.config import Settings
+from watchlist_app.scan_service import ScanService
+from watchlist_app.settings import AppSettings
+from web import api_search, routes
+
+FOUND = [
+    {
+        "tmdb_id": 949,
+        "title": "Heat",
+        "original_title": "Heat",
+        "year": 1995,
+        "poster_path": None,
+        "overview": "x",
+    },
+    {
+        "tmdb_id": 111,
+        "title": "Heat 2",
+        "original_title": "Heat 2",
+        "year": 2026,
+        "poster_path": "/p.jpg",
+        "overview": "",
+    },
+]
+BUNDLE = {
+    "poster_path": "/poster.jpg",
+    "details": {
+        "tmdb_title": "Das Boot",
+        "original_title": "Das Boot",
+        "release_date": "1981-09-17",
+        "director": "Wolfgang Petersen",
+        "runtime": 149,
+        "tmdb_url": "https://www.themoviedb.org/movie/387",
+        "release_dates": {"DE": {"certification": "12"}},
+    },
+    "providers": {
+        "DE": {"Netflix": ["flatrate"], "Amazon Video": ["rent", "buy"]},
+        "GB": {"BBC iPlayer": ["free"]},
+    },
+}
+
+
+@pytest.fixture(autouse=True)
+def empty_caches():
+    api_search._searches.clear()
+    api_search._bundles.clear()
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    sent = []
+
+    def search(query, year=None, api_key=None, limit=10):
+        sent.append(("search", query))
+        return FOUND
+
+    def bundle(tmdb_id, api_key=None):
+        sent.append(("film", tmdb_id))
+        return BUNDLE if tmdb_id == 387 else None
+
+    monkeypatch.setattr(tmdb, "search_movies", search)
+    monkeypatch.setattr(tmdb, "get_movie_bundle", bundle)
+    return sent
+
+
+def test_search_leaves_out_watchlist_films_and_caches(client, store, calls):
+    store.save_scan(
+        "DE",
+        "src",
+        "k",
+        [{"key": "949", "tmdb_id": 949, "title": "Heat", "providers": {}}],
+        [],
+        {},
+        profile_id=1,
+    )
+    answer = client.get("/api/search?q=%20heat%20")
+    assert answer.status_code == 200
+    assert answer.get_json() == {
+        "films": [
+            {
+                "tmdb_id": 111,
+                "title": "Heat 2",
+                "original_title": "Heat 2",
+                "year": 2026,
+                "poster_path": "/p.jpg",
+            }
+        ]
+    }
+    client.get("/api/search?q=HEAT")
+    assert calls == [("search", "heat")]  # the second search came from the cache
+
+
+@pytest.mark.parametrize("query", ["", "a", " b ", "x" * 101])
+def test_search_refuses_bad_queries(client, calls, query):
+    answer = client.get("/api/search", query_string={"q": query})
+    assert answer.status_code == 400
+    assert "error" in answer.get_json()
+    assert calls == []
+
+
+def test_search_reports_tmdb_errors(client, monkeypatch):
+    def broken(*args, **kwargs):
+        raise tmdb.TmdbError("TMDB returned 500.")
+
+    monkeypatch.setattr(tmdb, "search_movies", broken)
+    answer = client.get("/api/search?q=heat")
+    assert answer.status_code == 502
+    assert answer.get_json() == {"error": "TMDB returned 500."}
+
+
+def test_film_is_shaped_like_a_watchlist_film_for_the_active_country(client, store, calls):
+    film = client.get("/api/film/387").get_json()
+    assert film["key"] == "387"
+    assert (film["title"], film["year"], film["director"], film["certification"]) == (
+        "Das Boot",
+        1981,
+        "Wolfgang Petersen",
+        "12",
+    )
+    assert film["providers"] == {
+        "Netflix": ["flatrate"],
+        "Amazon VOD": ["rent", "buy"],
+    }  # display names, as in a scan
+    assert film["in_watchlist"] is False
+    assert isinstance(film["logos"], dict)
+    client.get("/api/film/387")
+    assert calls == [("film", 387)]  # cached
+
+
+@pytest.mark.parametrize("raw", ["0", "-1", "abc", "1.5", "99999999999"])
+def test_film_refuses_bad_ids(client, calls, raw):
+    answer = client.get(f"/api/film/{raw}")
+    assert answer.status_code == 400
+    assert "error" in answer.get_json()
+    assert calls == []
+
+
+def test_unknown_film_is_404(client, calls):
+    answer = client.get("/api/film/5")
+    assert answer.status_code == 404
+    assert "error" in answer.get_json()
+
+
+def test_without_a_tmdb_key_both_say_so(store, tmp_path, calls):
+    settings = AppSettings(
+        store, Settings(tmdb_api_key=None, letterboxd_username=None, country="DE", downloads_dir=tmp_path)
+    )
+    app = Flask(__name__, template_folder="../../templates", static_folder="../../static")
+    routes.register_routes(app, store=store, settings=settings, service=ScanService(store, settings))
+    client = app.test_client()
+    for path in ("/api/search?q=heat", "/api/film/387"):
+        answer = client.get(path)
+        assert answer.status_code == 400
+        assert answer.get_json() == {"error": "Other films need a TMDB key.", "needs_key": True}
+    assert calls == []

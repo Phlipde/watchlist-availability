@@ -1,0 +1,197 @@
+// The search dialog of every page (partials/header.html): "/" or the magnifier in the header opens it.
+// Groups: films of the watchlist, people of the watchlist (they filter the watchlist) and other films from TMDB.
+// app.js passes the details drawer in; on the other pages (header.js) a watchlist film opens on /watchlist and
+// an other film in a small panel inside the dialog. The app never writes to Letterboxd: "Add on Letterboxd" is a link.
+import {escapeHtml, numberText} from './ui.js';
+import {searchFilms, searchPeople} from './search-match.js';
+import {wayItems} from './rendering.js';
+import {wayText} from './bestway.js';
+import {outsideNote, watchUrl} from './drawer.js';
+
+const DEBOUNCE_MS = 250;
+const MIN_QUERY = 2;
+
+// Pages without the film list load it at the first search.
+async function latestFilms() {
+  const response = await fetch('/api/latest');
+  const data = response.ok ? await response.json() : {};
+  return {films: [...(data.results || []), ...(data.unavailable || [])], own: new Set(data.subscriptions || [])};
+}
+
+export function initSearch({films = null, own = null, openFilm = null, openOutside = null, logos = {}} = {}) {
+  const dialog = document.getElementById('search-dialog');
+  if (!dialog) return;
+  const input = document.getElementById('search-input');
+  const list = document.getElementById('search-results');
+  const status = document.getElementById('search-status');
+  const panel = document.getElementById('search-panel');
+  const imageBase = dialog.dataset.imageBase || '';
+  let loaded = null;  // Promise of {films, own}
+  let opener = null;
+  let timer = 0;
+  let other = {state: 'idle', films: [], query: ''};  // idle | loading | done | error
+  const searches = new Map();  // query -> TMDB answer, for this page visit
+  const outsideFilms = new Map();  // tmdb id -> film with offers
+
+  const load = () => (films ? Promise.resolve({films: films(), own: own()}) : (loaded ||= latestFilms().catch(() => ({films: [], own: new Set()}))));
+
+  function open() {
+    if (dialog.open || document.querySelector('.modal.show')) return;
+    opener = document.activeElement;
+    panel.hidden = true;
+    list.hidden = false;
+    dialog.showModal();
+    input.select();
+    render();
+  }
+  function close() { if (dialog.open) dialog.close(); }
+  dialog.addEventListener('close', () => { clearTimeout(timer); opener?.focus?.(); });
+  dialog.addEventListener('click', event => { if (event.target === dialog) close(); });  // the backdrop
+  document.getElementById('search-open')?.addEventListener('click', open);
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.target.closest?.('input, select, textarea, [contenteditable], dialog') || document.querySelector('dialog[open], .modal.show')) return;
+    event.preventDefault();
+    open();
+  });
+
+  const thumb = path => (path ? `<img class="search-thumb" src="${escapeHtml(imageBase + path)}" alt="" loading="lazy">` : '<span class="search-thumb is-empty" aria-hidden="true"><i class="ti ti-movie"></i></span>');
+  function wayHtml(film, mine, logoPaths) {
+    const {way, items} = wayItems(film, {selected: mine, providerLogos: logoPaths, logoBaseUrl: imageBase});
+    const logo = items[0]?.logo || (logoPaths[way.service] ? imageBase + logoPaths[way.service] : '');
+    return `<span class="search-way${way.muted ? ' is-muted' : ''}">${logo ? `<img class="search-logo" src="${escapeHtml(logo)}" alt="">` : ''}<span>${escapeHtml(wayText(way))}</span></span>`;
+  }
+  let optionId = 0;
+  const option = (attrs, picture, title, sub, extra = '') => `<div class="search-option" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span></span>${extra}</div>`;
+  const group = (id, heading, options) => `<div role="group" aria-labelledby="search-group-${id}"><div class="search-heading" id="search-group-${id}" role="presentation">${heading}</div>${options.join('')}</div>`;
+  const yearText = year => (year ? numberText(year) : '');
+
+  async function render() {
+    const query = input.value.trim();
+    const {films: all, own: mine} = await load();
+    if (input.value.trim() !== query) return;  // typed on meanwhile; a newer render follows
+    const short = query.length < MIN_QUERY;
+    const hits = short ? [] : searchFilms(all, query);
+    const people = short ? [] : searchPeople(all, query);
+    const others = other.query === query && other.state === 'done' ? other.films : [];
+    const groups = [];
+    if (hits.length) groups.push(group('watchlist', 'In your watchlist', hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, yearText(film.year), wayHtml(film, mine, logos)))));
+    if (people.length) groups.push(group('people', 'People', people.map(person => option(`data-person="${escapeHtml(person.name)}"`, '<span class="search-thumb is-person" aria-hidden="true"><i class="ti ti-user"></i></span>', person.name, `${person.count} film${person.count === 1 ? '' : 's'} in your watchlist`))));
+    if (others.length) groups.push(group('other', 'Other films', others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, [yearText(film.year), film.original_title && film.original_title !== film.title ? escapeHtml(film.original_title) : ''].filter(Boolean).join(' · ')))));
+    list.innerHTML = groups.join('');
+    input.setAttribute('aria-expanded', String(groups.length > 0));
+    input.removeAttribute('aria-activedescendant');
+    const loading = !short && other.query === query && other.state === 'loading';
+    const error = other.query === query && other.state === 'error' ? other.message : '';
+    const empty = !short && !groups.length && !loading;
+    status.innerHTML = [loading ? '<span class="search-loading">Searching other films on TMDB…</span>' : '', empty ? 'No films or people match' : '', error ? `<span class="search-error">${escapeHtml(error)}</span>` : ''].filter(Boolean).join('<br>');
+    status.hidden = !status.innerHTML;
+  }
+
+  async function searchOther(query) {
+    let answer = searches.get(query.toLowerCase());
+    if (!answer) {
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+        answer = response.ok ? {state: 'done', films: data.films || []} : {state: 'error', films: [], message: data.error || 'The search failed.'};
+      } catch {
+        answer = {state: 'error', films: [], message: 'Other films could not be loaded (offline?).'};
+      }
+      if (answer.state === 'done') searches.set(query.toLowerCase(), answer);
+    }
+    if (other.query !== query) return;  // typed on meanwhile: this answer is only kept in the cache
+    other = {...answer, query};
+    render();
+  }
+  input.addEventListener('input', () => {
+    const query = input.value.trim();
+    clearTimeout(timer);
+    const cached = searches.get(query.toLowerCase());
+    if (query.length < MIN_QUERY) other = {state: 'idle', films: [], query};
+    else if (cached) other = {...cached, query};
+    else {
+      other = {state: 'loading', films: [], query};
+      timer = setTimeout(() => searchOther(query), DEBOUNCE_MS);
+    }
+    render();
+  });
+
+  // Arrow keys move through the results while the focus stays in the field (aria-activedescendant); Enter opens.
+  const options = () => [...list.querySelectorAll('[role="option"]')];
+  function setActive(next) {
+    const all = options();
+    all.forEach((item, index) => { item.classList.toggle('is-active', index === next); item.setAttribute('aria-selected', String(index === next)); });
+    if (all[next]) { input.setAttribute('aria-activedescendant', all[next].id); all[next].scrollIntoView({block: 'nearest'}); }
+  }
+  input.addEventListener('keydown', event => {
+    const all = options();
+    const current = all.findIndex(item => item.classList.contains('is-active'));
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!all.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(current < 0 ? (step > 0 ? 0 : all.length - 1) : (current + step + all.length) % all.length);
+    } else if (event.key === 'Enter' && all.length) {
+      event.preventDefault();
+      choose(all[Math.max(current, 0)]);
+    }
+  });
+  list.addEventListener('click', event => {
+    const item = event.target.closest('[role="option"]');
+    if (item) choose(item);
+  });
+
+  async function choose(item) {
+    if (item.dataset.key) {
+      if (openFilm) { close(); openFilm(item.dataset.key, opener); } else location.href = `/watchlist?film=${encodeURIComponent(item.dataset.key)}`;
+    } else if (item.dataset.person) {
+      location.href = `/watchlist?q=${encodeURIComponent(item.dataset.person)}`;
+    } else if (item.dataset.tmdb) {
+      const film = await outsideFilm(item);
+      if (!film) return;
+      if (openOutside) { close(); openOutside(film, opener); } else showPanel(film);
+    }
+  }
+  // Where an other film streams: asked for only when it is opened (one TMDB request, cached by the server).
+  async function outsideFilm(item) {
+    const id = item.dataset.tmdb;
+    if (outsideFilms.has(id)) return outsideFilms.get(id);
+    const sub = item.querySelector('.search-sub');
+    const before = sub.innerHTML;
+    sub.textContent = 'Loading where it streams…';
+    try {
+      const response = await fetch(`/api/film/${encodeURIComponent(id)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'This film could not be loaded.');
+      outsideFilms.set(id, data);
+      return data;
+    } catch (error) {
+      status.textContent = error.message.startsWith('Failed') ? 'This film could not be loaded (offline?).' : error.message;
+      status.hidden = false;
+      return null;
+    } finally {
+      sub.innerHTML = before;
+    }
+  }
+  // Pages without the drawer: the best way, the offers page and Letterboxd, right in the dialog.
+  async function showPanel(film) {
+    const {own: mine} = await load();
+    panel.innerHTML = `<button class="film-link search-back" type="button"><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to the results</button>`
+      + `<div class="search-film">${thumb(film.poster_path)}<span class="search-text"><span class="search-title">${escapeHtml(film.title)}</span><span class="search-sub">${yearText(film.year)}</span></span></div>`
+      + `<p class="search-panel-way">${wayHtml(film, mine, film.logos || {})}</p>`
+      + `<p><a class="film-link" href="${escapeHtml(watchUrl(film, document.getElementById('country-select').value))}" target="_blank" rel="noreferrer">Where to watch ↗</a></p>`
+      + outsideNote(film);
+    list.hidden = true;
+    status.hidden = true;
+    panel.hidden = false;
+    panel.querySelector('.search-back').focus();
+  }
+  panel.addEventListener('click', event => {
+    if (!event.target.closest('.search-back')) return;
+    panel.hidden = true;
+    list.hidden = false;
+    input.focus();
+    render();
+  });
+}

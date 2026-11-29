@@ -13,7 +13,7 @@ from watchlist_app import matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web import api_data, api_scan, feeds, pages
+from web import api_data, api_scan, api_search, feeds, pages
 from web.common import PROFILE_COOKIE, SORTS, active_settings, ago_text, page, status_overview  # noqa: F401
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
@@ -180,6 +180,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         stale = age is None or age > 24 * 3600
         return {
             "header_country": s.country,
+            "small_image_base": tmdb._TMDB_LOGO_BASE_URL,  # thumbnails and logos in the search dialog
             "header_countries": s.country_choices(),
             "sync_state": "stale" if stale else "ok",
             "sync_text": "Not synced yet"
@@ -189,5 +190,5 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             "active_profile": next(p for p in g.profiles if p["id"] == g.profile_id),
         }
 
-    for module in (pages, api_scan, api_data, feeds):
+    for module in (pages, api_scan, api_data, api_search, feeds):
         module.register(app, store, settings, service)

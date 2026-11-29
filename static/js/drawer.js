@@ -115,7 +115,8 @@ export function drawerHtml(film, ctx) {
   const hideName = ctx.isHidden ? 'Bring back' : 'Not now: off Tonight and suggestions for 30 days';
   const compareName = ctx.inCompare ? 'Remove from comparison' : 'Add to comparison';
   const favName = ctx.isFavorite ? 'Remove favorite' : 'Add to favorites';
-  const tools = `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
+  // A film from the search that is not on the watchlist: no marks for it, only the way to add it (the app never writes to Letterboxd).
+  const tools = ctx.external ? outsideNote(film) : `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
     toolButton('modal-favorite', `data-key="${escapeHtml(key)}"`, ctx.isFavorite ? 'ti-heart-filled' : 'ti-heart', 'Favorite', favName, String(ctx.isFavorite)),
     toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare)),
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
@@ -140,6 +141,8 @@ export function drawerHtml(film, ctx) {
 
   return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
+
+export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span><a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
 
 const personLink = person => `<a class="person-link" href="/watchlist?q=${encodeURIComponent(person)}">${escapeHtml(person)}</a>`;
 

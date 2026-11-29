@@ -35,7 +35,7 @@ function filmLink(film, key, pageHref, className = 'film-open') {
 
 // The one line under a card: the logo of the best way and what it is in words, "+N" for the other services.
 // The logos of a film's way to watch, the same on the card and in the table: {way, items} for logoStackHtml.
-function wayItems(film, context) {
+export function wayItems(film, context) {
   const logos = context.providerLogos || {};
   // A film listed only because of the abroad switch has no way to watch it here: its best way is abroad.
   const way = film.abroadOnly

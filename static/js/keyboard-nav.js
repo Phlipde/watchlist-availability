@@ -3,7 +3,7 @@ import {NAV_KEYS, columnsFromTops, nextIndex, nextInRows} from './gridnav.js';
 import {letterboxdUrl} from './drawer.js';
 import {filmKey} from './filtering.js';
 
-export function createKeyboardNav({state, results, view: VIEW, toggleFavorite, setFlag, setCompared, renderFilms}) {
+export function createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms}) {
   const CARD_CONTROLS = '.film-open, .favorite, .card-action, .best-way-link, .best-more, .lstack';
   let activeKey = null;  // the film that holds the tab stop (roving tabindex): one stop in the whole list
   const navItems = () => [...results.querySelectorAll('article.film[data-key], tr[data-key]')];
@@ -89,7 +89,6 @@ export function createKeyboardNav({state, results, view: VIEW, toggleFavorite, s
       if (target) { event.preventDefault(); location.href = target; return; }
     }
     if (event.key === 'g') { goPending = true; setTimeout(() => { goPending = false; }, 1000); return; }
-    if (event.key === '/' && VIEW !== 'tonight') { event.preventDefault(); document.getElementById('film-search').focus(); return; }
     if (event.key === 'R' && event.shiftKey) { document.getElementById('retry-scan')?.click(); return; }
     const {key, card} = filmInFocus();
     if (!key) return;

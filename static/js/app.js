@@ -23,6 +23,7 @@ import {createKeyboardNav} from './keyboard-nav.js';
 import {initPhoneSheet} from './phone-sheet.js';
 import {createChangesTab} from './changes-tab.js';
 import {createTogetherGrid} from './together-grid.js';
+import {initSearch} from './search.js';
 
 const imageBaseUrl = window.WATCHLIST_CONFIG.imageBaseUrl;
 const scanState = createScanState();
@@ -311,11 +312,12 @@ const state = createAppState();
       const button = event.target.closest('[data-way]');
       if (button) emptyWays[button.dataset.way]?.remove();
     });
-    const {showFilmDetails, openPendingFilm} = createFilmDetails({
+    const {showFilmDetails, showOutsideFilm, openPendingFilm} = createFilmDetails({
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
       toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together: () => togetherMode() || togetherGrid.mode(),
     });
-    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, view: VIEW, toggleFavorite, setFlag, setCompared, renderFilms});
+    initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
+    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms});
     // The skip link moves the focus without a #results in the address: going back to a #fragment entry
     // would pull the focus away from the card the details were opened from.
     document.querySelector('.skip-link')?.addEventListener('click', event => { event.preventDefault(); (VIEW === 'tonight' ? document.getElementById('tonight-rows') : results).focus(); });
