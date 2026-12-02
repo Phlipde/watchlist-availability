@@ -84,7 +84,7 @@ export function changeBadgesFor(film, selected) {
   const changes = selectedChanges(film, selected);
   return [
     ...changes.added.map(provider => `<span class="pill pill-ok me-1">New on ${escapeHtml(provider)}</span>`),
-    ...changes.removed.map(provider => `<span class="pill pill-neutral me-1">No longer on ${escapeHtml(provider)}</span>`),
+    ...changes.removed.map(provider => `<span class="pill pill-danger me-1">Gone from ${escapeHtml(provider)}</span>`),
   ].join('');
 }
 
