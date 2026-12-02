@@ -190,6 +190,8 @@ def overview(
         and any("rent" in kinds for kinds in film.get("providers", {}).values())
     ]
     coverage = _coverage(films, subscriptions, free, unavailable)
+    plan = plan_data(films, subscriptions, favorites, free, services)
+    plan["total"] = coverage["total"]  # the planner's percents: the bar's base (no-offer films too)
     recommendations = _recommendations(services, cancel, book, weekly_hours, cancel_from)
     return {
         "coverage": coverage,
@@ -208,7 +210,7 @@ def overview(
             {"name": name, "films": gain[0], "hours": round(gain[1] / 60), "favorites": gain[2]}
             for name, gain in book
         ],
-        "plan": plan_data(films, subscriptions, favorites, free, services),
+        "plan": plan,
         "cancel": cancel,
         "cancel_loses_nothing": bool(loses_nothing),
         "rent_only": sorted(
@@ -342,6 +344,8 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
         )
 
     counts = {"free": 0, "subscription": 0, "rent": 0, "other": unavailable}
+    # "Not on your services" in parts; "subscription" is the stats page's "In a subscription you do not have".
+    other = {"subscription": 0, "free": 0, "buy": 0, "none": unavailable}
     for film in films:
         if has(film, free_own):
             counts["free"] += 1
@@ -353,13 +357,25 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
             ] += 1
         else:
             counts["other"] += 1  # on services the user does not have
+        if not has(film, free_own | paid_own):
+            kinds = {kind for kinds in film.get("providers", {}).values() for kind in kinds}
+            if kinds & {"free", "ads"}:
+                other["free"] += 1
+            elif "flatrate" in kinds:
+                other["subscription"] += 1
+            elif "buy" in kinds and "rent" not in kinds:
+                other["buy"] += 1
     total = sum(counts.values())
     covered = counts["free"] + counts["subscription"]
     keys = ("subscription", "free", "rent", "other")
+    # The headline is rounded first and the covered segments share exactly it, so bar and headline agree.
+    percent, rent, rest = whole_percents([covered, counts["rent"], counts["other"]])
+    shares = [*whole_percents([counts["subscription"], counts["free"]], percent), rent, rest]
     return {
         "total": total,
         "covered": covered,
-        "percent": round(100 * covered / total) if total else 0,
+        "percent": percent,
+        "other": other,
         "segments": [
             {
                 "id": key,
@@ -367,20 +383,20 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
                 "percent": round(100 * counts[key] / total, 1) if total else 0,
                 "share": share,
             }
-            for key, share in zip(keys, whole_percents([counts[key] for key in keys]), strict=True)
+            for key, share in zip(keys, shares, strict=True)
         ],
     }
 
 
-def whole_percents(counts: list[int]) -> list[int]:
-    """Whole percents that add up to 100 (largest remainder), so a bar never says 101 %."""
+def whole_percents(counts: list[int], whole: int = 100) -> list[int]:
+    """Whole percents that add up to `whole` (largest remainder), so a bar never says 101 %."""
     total = sum(counts)
     if not total:
         return [0] * len(counts)
-    exact = [100 * count / total for count in counts]
+    exact = [whole * count / total for count in counts]
     shares = [int(value) for value in exact]
     by_remainder = sorted(range(len(counts)), key=lambda index: exact[index] - shares[index], reverse=True)
-    for index in by_remainder[: 100 - sum(shares)]:
+    for index in by_remainder[: whole - sum(shares)]:
         shares[index] += 1
     return shares
 

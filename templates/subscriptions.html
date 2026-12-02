@@ -36,7 +36,7 @@
       <div class="coverage-bar" role="img" aria-label="{{ costs.coverage.percent }} percent covered">
         {% for segment in costs.coverage.segments if segment.films %}{% set label = {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] %}{% set link = {'subscription': '/watchlist?cost=subscription', 'free': '/watchlist?cost=free', 'rent': '/watchlist?cost=rent', 'other': '/watchlist?unavailable=1'}[segment.id] %}<a class="seg seg-{{ segment.id }}" style="flex: {{ segment.films }}" href="{{ link }}" title="{{ label }}: {{ segment.films }} films ({{ segment.share }} %)"><span class="visually-hidden">{{ label }}: {{ segment.films }} films</span>{% if segment.percent >= 8 %}<span class="seg-pct" aria-hidden="true">{{ segment.share }} %</span>{% endif %}</a>{% endfor %}
       </div>
-      <ul class="coverage-key">{% for segment in costs.coverage.segments if segment.films %}<li><span class="key-dot seg-{{ segment.id }}" aria-hidden="true"></span>{{ {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] }} {{ segment.share }} %</li>{% endfor %}</ul>
+      <ul class="coverage-key">{% for segment in costs.coverage.segments if segment.films %}<li><span class="key-dot seg-{{ segment.id }}" aria-hidden="true"></span>{{ {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] }} {{ segment.share }} %{% if segment.id == 'other' and costs.coverage.other.subscription %} <span class="meta">· {{ costs.coverage.other.subscription }} of them in a subscription you do not have</span>{% endif %}</li>{% endfor %}</ul>
       <p class="meta cost-line">{% if costs.monthly_total %}{% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(costs.monthly_total) }}</span> / month · {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(costs.yearly_total) }}</span> / year{% if costs.unpriced %} ({{ costs.unpriced }} without price){% endif %}{% else %}<button class="film-link add-price" type="button">Add prices</button> to see what your services cost{% endif %}</p>
     </section>
     {% endif %}
@@ -135,7 +135,7 @@
       <input type="range" id="budget" min="0" max="50" step="1" value="15" aria-describedby="budget-result">
       <div id="budget-result" role="status" aria-live="polite"></div>
       <details class="candidate-details"><summary>Prices of services you do not have</summary><div id="candidate-prices" class="price-grid"></div></details>
-      <h3>Next months</h3>
+      <h3>Next months, on top of your services</h3>
       <ol id="rotation" class="rotation"></ol>
       <h3 id="whatif-heading">What if</h3>
       <p class="hint">Pretend you have or do not have a service. Nothing is saved.</p>
