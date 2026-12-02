@@ -172,7 +172,8 @@ def test_removed_favorite_comes_back_with_undo(app_server, page):
     expect = playwright_api.expect
     store = app_server["store"]
     page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    # The finished scan redraws the cards and closes menus and toasts; wait for it first.
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     star = page.locator('article.film[data-key="949"] button.favorite')
     star.click()
     expect(star).to_have_attribute("aria-pressed", "true")
