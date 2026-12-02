@@ -14,7 +14,7 @@ pytestmark = pytest.mark.browser
 def test_keyboard_keeps_its_place(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)  # a redraw drops the focus
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)  # redraws drop focus
     # The star redraws the card; the focus must stay on the same star.
     star = page.locator('article.film[data-key="949"] button.favorite')
     star.focus()
