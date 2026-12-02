@@ -53,3 +53,4 @@
 .menu-sep { height: 1px; margin: 6px 0; background: var(--line); }
 @media (pointer: coarse) { .btn, .btn-sm, .filter-button, .segmented label, .menu-item { min-height: var(--h-lg); } .btn-icon { width: var(--h-lg); } .chip, .quick-chip { min-height: var(--h-lg); } }
 
+.status-badge.is-gone { color: oklch(83.7% 0.090 31); background: rgba(168,92,77,.25); }
