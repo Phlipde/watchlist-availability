@@ -36,8 +36,8 @@ if (data && section && Object.keys(data.services).length) {
     const found = bestCombinations(data, prices(), Number(budget.value));
     result.innerHTML = found.length
       ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> = ${symbol}${money(item.cost)} → ${item.percent} % of your watchlist${index === 0 ? ` (${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent} % against now)` : ''}</li>`).join('') + '</ol>'
-      : '<p class="hint">Nothing fits: enter prices above or raise the budget.</p>';
-    const steps = rotation(data, 3, data.owned);
+      : '<p class="hint">Nothing fits this budget: enter prices above or raise it. The months below need no prices.</p>';
+    const steps = rotation(data, 3, [], data.owned);
     document.getElementById('rotation').innerHTML = steps.length
       ? steps.map(step => `<li><strong>Month ${step.month}: ${escape(step.name)}</strong> adds ${step.films} film${step.films === 1 ? '' : 's'} (to ${step.percent} %)${prices()[step.name] ? `, ${symbol}${money(prices()[step.name])}` : ''}</li>`).join('')
       : '<li class="hint">Nothing more to add: your services cover everything the others have.</li>';

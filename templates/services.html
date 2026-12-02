@@ -17,7 +17,7 @@
   <main class="page">
     <h1 class="page-title">Settings</h1>
     {% include "partials/settings-nav.html" %}
-    <p class="hint">The services you pay for or use for free in {{ country }}. Every page works from this list; the filter on the watchlist can only narrow it for a moment. Changes are saved as you tick. Prices, renewal dates and cancelling to an end date are on <a href="/subscriptions">Subscriptions</a>, where you can also add a service.</p>
+    <p class="hint">The services you pay for or use for free in {{ country }}. Every page works from this list; the filter on the watchlist can only narrow it for a moment. Changes are saved as you tick. Prices, renewal dates and cancelling to an end date are on <a href="/subscriptions">Subscriptions</a>, where you can also add a service. The number next to a service counts every watchlist film it offers, also to rent or buy and also films your other services have.</p>
     {% if not sections %}<p class="hint" id="services-empty">No services are known for {{ country }} yet. The first scan of this country loads them; then tick the ones you use.</p>{% elif not selected %}<p class="hint" id="services-empty">No services chosen for {{ country }} yet: tick the ones you use.</p>{% endif %}
     <input class="form-control mb-3" id="services-find" type="search" placeholder="Find a service…" aria-label="Find a service">
     <div id="services-sections" data-country="{{ country }}">

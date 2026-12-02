@@ -8,7 +8,8 @@ export function coverage(selected, data) {
   selected.forEach(name => (data.services[name] || []).forEach(key => films.add(key)));
   let weight = 0;
   films.forEach(key => { weight += data.weights[key] || 0; });
-  const total = Object.keys(data.weights).length;
+  // data.total: the whole watchlist incl. films with no offer (the bar's base); older data has only the weights.
+  const total = data.total || Object.keys(data.weights).length;
   return {films: films.size, weight, percent: total ? Math.round((100 * films.size) / total) : 0};
 }
 
@@ -32,8 +33,9 @@ export function bestCombinations(data, prices, budget, {limit = 3, max = 14} = {
 }
 
 // One service a month: each month the one that adds the most weight to what is covered so far.
-export function rotation(data, months = 3, exclude = []) {
-  const taken = [];
+// `have`: services you already pay for; they count as covered from the start and are never suggested.
+export function rotation(data, months = 3, exclude = [], have = []) {
+  const taken = [...have];
   const plan = [];
   for (let month = 1; month <= months; month += 1) {
     const before = coverage(taken, data);
