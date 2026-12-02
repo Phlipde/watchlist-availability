@@ -458,8 +458,10 @@ const state = createAppState();
     });
     // The films load while the favorites do (the page preloads the same address).
     const latestRequest = fetch(`/api/latest?country=${encodeURIComponent(document.getElementById('country-select').value)}`);
+    latestRequest.catch(() => {});  // a failure is handled below, once the favorites are in; not an uncaught error before that
     loadFavorites().then(async () => {
-      const snapshot = await loadLatestResult(latestRequest);
+      // Unreachable app and no saved copy: no snapshot, so the scan below tries and says what went wrong.
+      const snapshot = await loadLatestResult(latestRequest).catch(() => null);
       // Matches are shared by all profiles: count those of films on this list (and the ones TMDB did not find).
       const onList = new Set([...state.films, ...state.unavailable].map(filmKey));
       fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = rows.filter(row => row.tmdb_id == null || onList.has(String(row.tmdb_id))).length; baseLine(); }).catch(() => {});

@@ -104,7 +104,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     document.getElementById('context-text').innerHTML = `${available.length} films available on <a href="/subscriptions">${state.selected.size} services</a>${state.lastScan ? ` · synced ${ago(state.lastScan)}` : ''}`;
     const section = (row, film) => (row.id === 'free' || (row.id === 'new' && !Object.values(film.providers || {}).flat().includes('flatrate')) ? 'Free' : 'Paid');
     document.getElementById('tonight-rows').innerHTML = rows.map(row => rowHtml(row, film => filmCard(film, section(row, film), context))).join('')
-      || '<p class="empty">No film fits. Tick more services or turn a quick filter off.</p>';
+      || (state.films.length ? '<p class="empty">No film fits. Tick more services or turn a quick filter off.</p>'
+        : '<p class="empty">No films yet. They appear here once your watchlist has synced.</p>');
     applyTonightRoving();
     const gone = recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000);
     document.getElementById('tonight-gone').hidden = gone.length === 0;

@@ -368,3 +368,9 @@ input[type=search]:not(#svc-q) { padding-left: 32px; background-image: url("data
   body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > :not(.search-open, .profile-picker) { display: none; }
 }
 @media (pointer: coarse) { .search-open, .search-close { min-width: var(--h-lg); min-height: var(--h-lg); } .search-option { min-height: var(--h-lg); } }
+/* S2: the lasting offline note in the header; amber like a stale sync, with words, never colour alone. */
+.offline-note { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font: var(--fs-small) system-ui, sans-serif; white-space: nowrap; min-width: 0; }
+.offline-note span { overflow: hidden; text-overflow: ellipsis; }  /* a long date gives way on a narrow header; the title has it all */
+.offline-note[hidden] { display: none; }
+.offline-note i { color: oklch(82% 0.130 85); font-size: 16px; }
+@media (max-width: 800px) { body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > .offline-note:not([hidden]) { display: inline-flex; } }
