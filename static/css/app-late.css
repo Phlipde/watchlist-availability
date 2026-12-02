@@ -363,8 +363,8 @@ input[type=search]:not(#svc-q) { padding-left: 32px; background-image: url("data
 .outside-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 @media (max-width: 800px) {
   .search-dialog { width: 100%; max-width: none; margin: 0 auto auto; border-width: 0 0 1px; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-  /* Subscriptions and Settings hide the header line on a phone; the magnifier stays, top right. */
+  /* Subscriptions and Settings hide the header line on a phone; the profile menu (the way to Settings) and the magnifier stay, top right. */
   body > .app-header:has(~ main.page:not(.stats-page)) .header-tools { display: flex; margin-left: auto; padding: 6px 8px 0; }
-  body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > :not(.search-open) { display: none; }
+  body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > :not(.search-open, .profile-picker) { display: none; }
 }
 @media (pointer: coarse) { .search-open, .search-close { min-width: var(--h-lg); min-height: var(--h-lg); } .search-option { min-height: var(--h-lg); } }
