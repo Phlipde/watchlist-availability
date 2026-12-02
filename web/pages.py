@@ -57,7 +57,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     s.costs(s.country),
                     base.base_counts(latest)["not_available"],
                     weekly_hours=s.weekly_hours,
-                )["recommendations"]
+                )["recommendations"],
+                symbol=costs.currency(s.country),
             )
         needs_username = not s.letterboxd_username and not latest
         return page(
