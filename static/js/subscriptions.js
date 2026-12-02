@@ -235,7 +235,7 @@ function showCancelState(row) {
   const ends = details.get(row.dataset.service)?.ends_on || '';
   row.querySelector('.cancel-state').innerHTML = ends
     ? `<span class="pill pill-warn">Ends ${dayText(ends)}</span> <button class="film-link cancel-sub" type="button" data-undo>Undo</button>`
-    : '<button class="film-link cancel-sub" type="button">Cancel</button>';
+    : '<button class="film-link cancel-sub" type="button">Plan to cancel…</button>';
 }
 document.querySelectorAll('.cancel-state [data-ends]').forEach(pill => { pill.textContent = `Ends ${dayText(pill.dataset.ends)}`; });
 
@@ -287,10 +287,28 @@ document.getElementById('add-list').addEventListener('click', async event => {
     location.reload();
   } catch (error) { addDialog.close(); fail(error); }
 });
+const toastBar = document.getElementById('toast');
+let toastTimer;
+function say(text, undo) {
+  document.getElementById('toast-text').textContent = text;
+  const undoButton = document.getElementById('toast-undo');
+  undoButton.hidden = !undo;
+  undoButton.onclick = undo ? () => { toastBar.hidden = true; undo(); } : null;
+  toastBar.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastBar.hidden = true; }, 6000);
+}
 document.querySelector('.free-block')?.addEventListener('click', async event => {
   const button = event.target.closest('.chip-x');
   if (!button) return;
-  try { await putOwn(ownNow.filter(name => name !== button.dataset.remove)); location.reload(); } catch (error) { fail(error); }
+  const name = button.dataset.remove;
+  const chip = button.closest('li');
+  const before = [...ownNow];
+  try { await putOwn(before.filter(item => item !== name)); } catch (error) { fail(error); return; }
+  chip.hidden = true;
+  say(`${name} removed from your services`, async () => {
+    try { await putOwn(before); chip.hidden = false; button.focus(); } catch (error) { fail(error); }
+  });
 });
 const added = sessionStorage.getItem('focusPrice');
 if (added) {

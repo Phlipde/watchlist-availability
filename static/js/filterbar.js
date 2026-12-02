@@ -302,6 +302,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
       label.title = value === 'rent' && rentalShops.size === 0 ? 'No rental shops selected. Add them in Settings > Services.'
         : input.disabled ? 'No films with the current filters' : value === 'all' ? 'Films can be in several groups' : '';
       label.classList.toggle('is-empty', count === 0);
+      label.setAttribute('aria-disabled', String(input.disabled));
     });
     const genres = facetCounts(films, filters, context, (f, c) => [{...f, genres: {include: [], exclude: []}}, c], film => film.genres || []);
     document.querySelectorAll('[data-genre-count]').forEach(element => {

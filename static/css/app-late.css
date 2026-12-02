@@ -374,3 +374,10 @@ input[type=search]:not(#svc-q) { padding-left: 32px; background-image: url("data
 .offline-note[hidden] { display: none; }
 .offline-note i { color: oklch(82% 0.130 85); font-size: 16px; }
 @media (max-width: 800px) { body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > .offline-note:not([hidden]) { display: inline-flex; } }
+
+/* Harden pass: estimate marker stays with its number (word joiner), the date button looks like a field on phones, brand without a dangling dot, About text measure, fewer one-word last lines. */
+.est::after { content: "\2060"; }
+.brand .brand-name { margin-right: 8px; }
+.about-page p { max-width: 70ch; }
+p, .hint, .meta, li { text-wrap: pretty; }
+@media (pointer: coarse) { .date-button { border-color: var(--line-field); background: var(--panel); } }
