@@ -5,6 +5,7 @@ import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
 import {saveCountry} from './country-picker.js';
+import {showOffline} from './register-sw.js';
 
 export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm, showTogether = () => false}) {
   const seen = new Set();
@@ -62,6 +63,12 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   });
   function showScanError(message, toastText) {
     showStateBanner(message);
+    // Nothing to show: the banner says why, the skeleton must not pretend the films are still on their way.
+    if (!state.films.length) {
+      results.setAttribute('aria-busy', 'false');
+      results.replaceChildren();
+      document.getElementById('tonight-rows')?.replaceChildren();
+    }
     document.getElementById('error-message').textContent = message;
     document.getElementById('error-message').hidden = false;
     showScanButton(true);
@@ -258,7 +265,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (country !== document.getElementById('country-select').value) return null;
     if (snapshot.subscriptions) window.WATCHLIST_CONFIG.subscriptions = {...window.WATCHLIST_CONFIG.subscriptions, [country]: snapshot.subscriptions};
     // The service worker answers from its copy when the app cannot be reached: say how old the data is.
-    if (response.headers.get('X-From-Cache') && snapshot.created) showToast(`Offline: showing the data from ${new Date(snapshot.created * 1000).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'})}.`);
+    if (response.headers.get('X-From-Cache') && snapshot.created) showOffline(`Offline · data from ${dateTime(snapshot.created)}`);
     if (!snapshot.available) return snapshot;
     replaceWithScanResults(snapshot.results, snapshot.unavailable, snapshot.changes, snapshot.created, snapshot.free_services, snapshot.rental_shops);
     document.getElementById('source-name').textContent = snapshot.source_name || '';

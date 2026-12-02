@@ -7,7 +7,9 @@ import {initCountryPicker, switchCountryAway} from './country-picker.js';
 // and the watchlist opens to follow it.
 initPopovers(document);
 // Loaded on its own, so the page's own script does not wait for the search's modules.
-import('./search.js').then(({initSearch}) => initSearch());
+const loadSearch = () => import('./search.js').then(({initSearch}) => initSearch());
+// Offline without a saved copy the module cannot load: try again once the network is back.
+loadSearch().catch(() => addEventListener('online', () => loadSearch().catch(() => {}), {once: true}));
 document.querySelectorAll('[data-country-picker]').forEach(root => initCountryPicker(root, {
   onPick: async code => {
     try {
