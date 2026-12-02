@@ -24,15 +24,15 @@ export function head(stats) {
   const rows = stats.availabilityBreakdown.filter(item => item.films && item.kind !== 'coming_soon');
   const watchlist = o.total - o.comingSoon;
   const tiles = [
-    tile(number(o.availability.own_subscription), 'films on your services (incl. your free ones)', {sub: `${number(stats.availabilityBreakdown[0].hours)} h`, href: watchlistHref({availability: 'own_subscription'})}),
-    tile(number(free), 'free elsewhere (not your services)', {sub: `${number(stats.availabilityBreakdown[1].hours + stats.availabilityBreakdown[2].hours)} h`, href: watchlistHref({availability: 'free,ads'})}),
+    tile(number(o.availability.own_subscription), 'films on your services (incl. your free ones)', {sub: `~${number(stats.availabilityBreakdown[0].hours)} h`, href: watchlistHref({availability: 'own_subscription'})}),
+    tile(number(free), 'free elsewhere (not your services)', {sub: `~${number(stats.availabilityBreakdown[1].hours + stats.availabilityBreakdown[2].hours)} h`, href: watchlistHref({availability: 'free,ads'})}),
     tip ? tile(number(tip.films), `more films with ${tip.group}`, {sub: 'a subscription you do not have', href: `?svcq=${encodeURIComponent(tip.group)}&svctype=all#services-section`})
       : tile('–', 'more films with another subscription', {sub: 'nothing to add'}),
-    tile(number(watchlist), 'films on the watchlist', {sub: `${number(rows.reduce((sum, item) => sum + item.hours, 0))} h in total${o.comingSoon ? ` · +${number(o.comingSoon)} coming soon` : ''}`, href: '/watchlist'}),
+    tile(number(watchlist), 'films on the watchlist', {sub: `~${number(rows.reduce((sum, item) => sum + item.hours, 0))} h in total${o.comingSoon ? ` · +${number(o.comingSoon)} coming soon` : ''}`, href: '/watchlist'}),
   ].join('');
   const segments = rows.map(item => `<a class="avail-seg avail-${item.kind}" style="flex:${item.films}" href="${esc(watchlistHref({availability: item.kind}))}" title="${esc(AVAILABILITY_LABEL[item.kind])}: ${item.films} films (${percent(item.films, watchlist)}%)" aria-label="${esc(AVAILABILITY_LABEL[item.kind])}: ${item.films} films"></a>`).join('');
   const legend = rows.map(item => `<li><a href="${esc(watchlistHref({availability: item.kind}))}"><i class="swatch avail-${item.kind}" aria-hidden="true"></i>${esc(AVAILABILITY_LABEL[item.kind])} <strong>${number(item.films)}</strong> <span class="muted">${percent(item.films, watchlist)}%</span></a></li>`).join('');
-  const foot = stats.withoutRuntime ? `<p class="hint">${plural(stats.withoutRuntime, 'film')} without a runtime are counted, but not in the hours.</p>` : '';
+  const foot = `<p class="hint">Hours (~) are an estimate: the running times added up.${stats.withoutRuntime ? ` ${plural(stats.withoutRuntime, 'film')} without a runtime are counted, but not in the hours.` : ''}</p>`;
   return `<div class="stat-tiles">${tiles}</div>
     <div class="avail" role="group" aria-label="Where the films of your watchlist can be watched">
       <div class="avail-bar">${segments}</div><ul class="avail-legend">${legend}</ul></div>${foot}`;
@@ -40,7 +40,7 @@ export function head(stats) {
 
 // ---- 3.2 are my subscriptions worth it ------------------------------------------------------------
 
-const euro = value => `${value.toFixed(2)} €`;
+const euro = value => `~${value.toFixed(2)}${document.body.dataset.currency ? ` ${document.body.dataset.currency}` : ''}`;  // an estimate; no symbol outside the eurozone
 const serviceLink = group => `?svcq=${encodeURIComponent(group)}&svctype=all#services-section`;
 
 function valueRow({group, films, exclusive, text, badge = '', tone = 'own', max}) {
@@ -66,10 +66,10 @@ export function subscriptions(stats, {subscriptions: owned, prices}) {
   const gain = stats.gainIfSubscribed.slice(0, 8);
   const gainMax = Math.max(...gain.map(item => item.films), 1);
   const tip = stats.rotationSuggestion;
-  const tipCard = tip ? `<p class="stats-tip"><strong>Tip:</strong> one month of ${esc(tip.group)} would add ${plural(tip.films, 'film')} (${number(tip.hours)} h), ${number(tip.onlyThere)} of them nowhere else.</p>` : '';
+  const tipCard = tip ? `<p class="stats-tip"><strong>Tip:</strong> one month of ${esc(tip.group)} would add ${plural(tip.films, 'film')} (~${number(tip.hours)} h), ${number(tip.onlyThere)} of them nowhere else.</p>` : '';
   const more = gain.map(item => valueRow({
     group: item.group, films: item.films, exclusive: item.onlyThere, max: gainMax, tone: 'other',
-    text: `would add <strong>${number(item.films)}</strong> films · ${number(item.hours)} h · ${number(item.onlyThere)} nowhere else`,
+    text: `would add <strong>${number(item.films)}</strong> films · ~${number(item.hours)} h · ${number(item.onlyThere)} nowhere else`,
   })).join('');
 
   return section('Are my subscriptions worth it?', 'The bright part of a bar is what you would lose by cancelling ("only here", as on Subscriptions): films none of your other services has and no service shows for free.',
@@ -86,7 +86,7 @@ function filmRows(films, noteOf, base) {
 const ratingNote = film => [film.letterboxd_rating ? `★ ${Number(film.letterboxd_rating).toFixed(1)}` : '', film.runtime ? `${Math.floor(film.runtime / 60)} h ${String(film.runtime % 60).padStart(2, '0')}` : ''].filter(Boolean).join(' · ');
 
 export function nextUp(stats, {imageBaseUrl}) {
-  const series = stats.collectionsPlanner.slice(0, 8).map(item => `<li><a href="${esc(watchlistHref({collection: item.name}))}"><span class="film-row-text"><span class="film-row-title">${esc(item.name)}</span><span class="muted">${item.films} films · ${number(item.hours)} h · ${item.inOwn === item.films ? 'all' : `${item.inOwn} of ${item.films}`} on your subscriptions</span></span></a></li>`).join('');
+  const series = stats.collectionsPlanner.slice(0, 8).map(item => `<li><a href="${esc(watchlistHref({collection: item.name}))}"><span class="film-row-text"><span class="film-row-title">${esc(item.name)}</span><span class="muted">${item.films} films · ~${number(item.hours)} h · ${item.inOwn === item.films ? 'all' : `${item.inOwn} of ${item.films}`} on your subscriptions</span></span></a></li>`).join('');
   const list = (title, body, href) => `<div class="stats-list"><h3 class="stats-sub">${esc(title)}</h3>${body}${href ? `<a class="stats-all" href="${esc(href)}">Show all</a>` : ''}</div>`;
   return section('What is worth watching next?', '',
     `<div class="stats-lists">

@@ -9,6 +9,7 @@ if (data && section && Object.keys(data.services).length) {
   const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const escape = text => String(text).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
   const KEY = 'candidatePrices';
+  const symbol = document.body.dataset.currency ? `${document.body.dataset.currency} ` : '';  // none outside the eurozone
   const stored = () => { try { return JSON.parse(local.getItem(KEY) || '{}'); } catch { return {}; } };
   const prices = () => ({...stored(), ...data.prices});  // a saved price of your own service wins
   const budget = document.getElementById('budget');
@@ -17,7 +18,7 @@ if (data && section && Object.keys(data.services).length) {
 
   // Prices of every service that has none yet.
   const unpriced = Object.keys(data.services).filter(name => data.prices[name] === undefined);
-  document.getElementById('candidate-prices').innerHTML = unpriced.map(name => `<label class="menu-field"><span>${escape(name)} per month</span><input class="form-control form-control-sm" data-price="${escape(name)}" inputmode="decimal" placeholder="€ / month" value="${stored()[name] ?? ''}"></label>`).join('');
+  document.getElementById('candidate-prices').innerHTML = unpriced.map(name => `<label class="menu-field"><span>${escape(name)} per month</span><input class="form-control form-control-sm" data-price="${escape(name)}" inputmode="decimal" placeholder="${document.body.dataset.currency || 'Price'} / month" value="${stored()[name] ?? ''}"></label>`).join('');
   document.getElementById('candidate-prices').addEventListener('change', event => {
     const name = event.target.dataset.price;
     if (!name) return;
@@ -34,11 +35,11 @@ if (data && section && Object.keys(data.services).length) {
     document.getElementById('budget-value').textContent = budget.value;
     const found = bestCombinations(data, prices(), Number(budget.value));
     result.innerHTML = found.length
-      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> = € ${money(item.cost)} → ${item.percent} % of your watchlist${index === 0 ? ` (${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent} % against now)` : ''}</li>`).join('') + '</ol>'
+      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> = ${symbol}${money(item.cost)} → ${item.percent} % of your watchlist${index === 0 ? ` (${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent} % against now)` : ''}</li>`).join('') + '</ol>'
       : '<p class="hint">Nothing fits: enter prices above or raise the budget.</p>';
     const steps = rotation(data, 3, data.owned);
     document.getElementById('rotation').innerHTML = steps.length
-      ? steps.map(step => `<li><strong>Month ${step.month}: ${escape(step.name)}</strong> adds ${step.films} film${step.films === 1 ? '' : 's'} (to ${step.percent} %)${prices()[step.name] ? `, € ${money(prices()[step.name])}` : ''}</li>`).join('')
+      ? steps.map(step => `<li><strong>Month ${step.month}: ${escape(step.name)}</strong> adds ${step.films} film${step.films === 1 ? '' : 's'} (to ${step.percent} %)${prices()[step.name] ? `, ${symbol}${money(prices()[step.name])}` : ''}</li>`).join('')
       : '<li class="hint">Nothing more to add: your services cover everything the others have.</li>';
   }
 
@@ -50,9 +51,10 @@ if (data && section && Object.keys(data.services).length) {
     const chosen = [...selected];
     const next = coverage(chosen, data);
     const cost = chosen.reduce((sum, name) => sum + (prices()[name] || 0), 0);
+    const missing = chosen.filter(name => prices()[name] === undefined).length;  // not counted as 0: named instead
     const changed = chosen.length !== data.owned.length || chosen.some(name => !data.owned.includes(name));
     document.getElementById('whatif-result').textContent = changed
-      ? `What-if, nothing saved: ${next.percent} % of your watchlist (now ${now.percent} %), € ${money(cost)} a month with the prices you entered.`
+      ? `What-if, nothing saved: ${next.percent} % of your watchlist (now ${now.percent} %), ${symbol}${money(cost)} a month with the prices you entered${missing ? ` (${missing} without price)` : ''}.`
       : `As it is: ${now.percent} % of your watchlist.`;
     section.classList.toggle('is-whatif', changed);
   }

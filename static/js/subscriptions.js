@@ -8,6 +8,7 @@ const state = document.getElementById('save-state');
 const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'}) : 'Set date');
 const number = text => Number(String(text).replace(',', '.'));
+const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="Estimate. ${window.EST[key]}">~</span>`;
 let timer;
 
 // The banner for dates within a week; "Not interested" hides a recommendation for 30 days (this browser only).
@@ -50,20 +51,27 @@ const details = new Map(rows().map(row => [row.dataset.service, JSON.parse(row.d
 
 // Totals and the price per film follow the prices without a reload.
 function recalc() {
-  let total = 0;
+  let total = 0, priced = 0;
   rows().forEach(row => {
     // A shared account (set in the drawer) splits the price.
     const full = priceOf(row);
     const price = full === null ? null : full / (details.get(row.dataset.service)?.shared || 1);
     total += price || 0;
+    if (price !== null) priced += 1;
     const cell = row.querySelector('.per-film');
     const only = Number(row.dataset.only);
-    if (price && only) cell.innerHTML = `<span data-money>${money(price / only)}</span>`;
+    if (price && only) cell.innerHTML = `${est('perfilm')}<span data-money>${money(price / only)}</span>`;
     else if (only) cell.innerHTML = '<button class="film-link add-price" type="button">add price</button>';
   });
   if (table) {
     document.getElementById('total-month').textContent = money(total);
     document.getElementById('total-year').textContent = money(total * 12);
+    // A service with no price is left out of the sum, never counted as 0: say how many.
+    const missing = rows().length - priced;
+    document.getElementById('totals').hidden = priced === 0;
+    const note = document.getElementById('total-unpriced');
+    note.hidden = missing === 0;
+    note.textContent = `(${missing} without price)`;
     document.getElementById('price-hint').hidden = rows().some(row => priceOf(row) !== null);
   }
 }
@@ -167,10 +175,10 @@ function openDrawer(name, opener) {
   const history = JSON.parse(document.querySelector(`tr[data-service="${CSS.escape(name)}"]`)?.dataset.history || '[]');
   const elsewhere = detail.elsewhere || [];
   const weeks = detail.hours && window.WEEKLY_HOURS ? detail.hours / window.WEEKLY_HOURS : 0;
-  const pace = !weeks ? '–' : weeks >= 4.345 ? `≈ ${Math.round(weeks / 4.345)} mo` : `≈ ${Math.max(1, Math.round(weeks))} wk`;
+  const pace = !weeks ? '–' : `${est('pace')}${weeks >= 4.345 ? `${Math.round(weeks / 4.345)} mo` : `${Math.max(1, Math.round(weeks))} wk`}`;
   const field = (id, label, type, value, extra = '') => `<label class="menu-field"><span>${label}</span><input class="form-control form-control-sm" id="drawer-${id}" name="${id}" type="${type}" value="${escape(value)}" ${extra}></label>`;
   document.getElementById('service-drawer-body').innerHTML = `
-    <dl class="figures"><div><dt>Watchlist</dt><dd>${detail.films}</dd></div><div><dt>Only here</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>Value</dt><dd>${detail.value}</dd></div><div><dt>Hours</dt><dd>${detail.hours} h</dd></div><div><dt>Your pace</dt><dd>${pace}</dd></div><div><dt>€ / film</dt><dd>${detail.per_film != null ? money(detail.per_film) : '–'}</dd></div></dl>
+    <dl class="figures"><div><dt>Watchlist</dt><dd>${detail.films}</dd></div><div><dt>Only here</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>Value</dt><dd>${est('value')}${detail.value}</dd></div><div><dt>Hours</dt><dd>${est('hours')}${detail.hours} h</dd></div><div><dt>Your pace</dt><dd>${pace}</dd></div><div><dt>${document.body.dataset.currency || 'Cost'} / film</dt><dd>${detail.per_film != null ? `${est('perfilm')}${money(detail.per_film)}` : '–'}</dd></div></dl>
     <h3>Only here</h3>
     ${only.length ? `<ul class="poster-grid">${filmLinks(only.slice(0, 36))}</ul>${only.length > 36 ? `<p class="hint">and ${only.length - 36} more: <a href="/watchlist?providers=${encodeURIComponent(name)}&only=1&cost=subscription">see them all</a></p>` : ''}` : '<p class="hint">Nothing: cancelling loses no film you cannot watch elsewhere.</p>'}
     ${history.length > 1 ? `<h3>Only here over time</h3>${sparkline(history)}` : ''}
