@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <title>About · Settings · Watchlist Availability</title>
+  <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
+  {% include "partials/styles.html" %}
+</head>
+<body data-profile="{{ active_profile.id }}">
+  {% include "partials/header.html" %}
+  <main class="page">
+    <h1 class="page-title">Settings</h1>
+    {% include "partials/settings-nav.html" %}
+    <h2 class="h4">About</h2>
+    <p class="meta">App version: <code>{{ version }}</code></p>
+
+    <section class="settings-section">
+      <h3 class="h5">Data sources</h3>
+      <p>Film data and images: <a href="https://www.themoviedb.org" rel="noopener" target="_blank">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p>Where to watch: <a href="https://www.justwatch.com" rel="noopener" target="_blank">JustWatch</a> (via TMDB).</p>
+      <p>Watchlists and ratings: Letterboxd.</p>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="h5">Licences</h3>
+      <p>Tabler and Tabler Icons (MIT), Bootstrap (MIT), flag-icons (MIT).</p>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="h5">Privacy</h3>
+      <p>Your data stays on this server. The app sends film titles to TMDB and reads your public Letterboxd watchlist; nothing else leaves the server.</p>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
+</body>
+</html>
