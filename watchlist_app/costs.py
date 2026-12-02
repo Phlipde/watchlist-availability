@@ -70,6 +70,10 @@ def _label(film: dict) -> dict:
 
 
 GOOD_RATING = 3.8  # a Letterboxd average from which a film counts as well rated
+# Countries whose currency is the euro; anywhere else no symbol is shown (the currency is not known).
+EURO_COUNTRIES = frozenset(
+    "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK AD MC SM VA ME XK".split()
+)
 CANCEL_FROM = 0.50  # € a month per film you would lose: from here on cancelling is worth a tip
 WEEKS_PER_MONTH = 4.345
 
@@ -91,6 +95,11 @@ def service_counts(films: list[dict], subscriptions: list[str]) -> dict[str, tup
         on = [film for film in films if _watchable(film, name)]
         counts[name] = (len(on), sum(1 for film in on if only_on_my_services(film, subscriptions)))
     return counts
+
+
+def currency(country: str | None) -> str:
+    """The money symbol for a country: "€" in the eurozone, else "" (the number stands alone)."""
+    return "€" if (country or "").upper() in EURO_COUNTRIES else ""
 
 
 def overview(
@@ -188,6 +197,8 @@ def overview(
         "services": services,
         "monthly_total": round(sum(item["own_share"] or 0 for item in services), 2),
         "yearly_total": round(sum(item["own_share"] or 0 for item in services) * 12, 2),
+        # An unknown price is not 0: the totals leave these services out, so the page says how many.
+        "unpriced": sum(1 for item in services if item["price"] is None),
         "free_block": sorted(
             (item for item in free_block if item["films"]), key=lambda item: (-item["films"], item["name"])
         ),
@@ -403,13 +414,13 @@ def cancel_ranking(
     return [item["name"] for item in found]
 
 
-def cancel_hint(recommendations: list[dict]) -> str | None:
+def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
     """One line for the Tonight page when there is a cancel tip, e.g. "54 films only on Prime Video ·
     cancelling saves €8.99/month"; None without a tip (or when it is "keep")."""
     card = next((card for card in recommendations if card["type"] == "cancel"), None)
     if card is None:
         return None
-    saves = f" · cancelling saves €{card['price']:.2f}/month" if card.get("price") else ""
+    saves = f" · cancelling saves {symbol}{card['price']:.2f}/month" if card.get("price") else ""
     if card["loses_nothing"]:
         return f"Nothing on {card['name']} is only there{saves}"
     return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"

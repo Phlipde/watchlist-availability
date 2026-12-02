@@ -322,3 +322,5 @@ dialog.side-drawer[open] { animation: drawer-in .22s ease; }
 @media (pointer: coarse) { .cancel-hint .film-link { display: inline-flex; align-items: center; min-height: 44px; } }
 /* A laptop-wide window (about 950px): tighter cells and wrapping headings keep the last column in sight. */
 @media (min-width: 641px) and (max-width: 1100px) { .subscriptions-table th, .subscriptions-table td { padding-left: 6px; padding-right: 6px; } .subscriptions-table thead th { white-space: normal; } }
+/* "~" before an estimated number; its tooltip says how it is worked out. */
+.est { cursor: help; color: var(--muted); margin-right: 1px; }
