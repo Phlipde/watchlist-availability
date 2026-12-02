@@ -58,28 +58,16 @@ Reihenfolge nach Nutzen. Jede Stufe ist ein eigener Branch und PR. Das Modell st
 - [x] `app-late.css`: Auf dem Handy bleibt das Profilmenü auf Subscriptions und Settings neben der Lupe sichtbar (vorher versteckt, Settings wäre dort unerreichbar gewesen).
 - [x] Test `test_settings_live_in_the_profile_menu_not_the_page_tabs` in `tests/web/test_web_pages.py`.
 
-### S2. Zustände je Seite prüfen und ergänzen (M, erst Prüfung mit Sonnet, dann Umsetzung)
+### S2–S5 und harden — erledigt 02.12.2026 (Branch `feat/spec-s2-s5`)
 
-- [ ] Prüfen, ohne etwas zu ändern: jede Seite (Tonight, Watchlist, Changes, Subscriptions, Stats, Settings, Drawer, Suche) mit leer / Fehler / offline / veraltet. Ergebnis als Liste in diesem Plan.
-- [ ] Dauerhafter Offline-Hinweis im Kopf statt nur Toast (z. B. der Sync-Punkt mit „Offline · Stand von …“).
-- [ ] „Keine Treffer“ in der Watchlist: aktive Filter nennen und einen Knopf „Clear filters“ anbieten (falls noch nicht überall).
-- [ ] Ladefehler löscht die letzten Ergebnisse nicht.
-
-### S3. Kosten ehrlich zeigen (S–M, Sonnet)
-
-- [ ] Geschätzte Werte (Stunden, „Your pace“, € pro Film, „Value“) als Schätzung kennzeichnen: kurzes „~“ plus ein Tooltip mit der Rechnung.
-- [ ] Unbekannter Preis wird nie als 0 € gezählt. `costs.py` gibt dann `None` zurück. In der Oberfläche prüfen, dass Summen „Preis fehlt“ zeigen statt einer zu kleinen Zahl.
-- [ ] Währung: Ist das Land nicht in der Eurozone, kein „€“ anzeigen, sondern ohne Zeichen oder mit Hinweis. Nur nötig, wenn du andere Länder wirklich nutzt.
-
-### S4. Statuswörter vereinheitlichen (S, Haiku zum Sammeln, Sonnet zum Ändern)
-
-- [ ] Alle Stellen sammeln, die New / Gone / Leaving / Free / Subscription / Rent / Buy / Abroad zeigen: Karte, Drawer, Changes, Tonight, Stats, Subscriptions.
-- [ ] Ein Wort und ein `.pill`-Ton je Bedeutung. Nie nur Farbe, immer mit Text oder Icon.
-
-### S5. Settings → Info (S, Haiku)
-
-- [ ] Neue Unterseite „About“: App-Version (Commit), Datenquellen mit Pflicht-Hinweis für TMDB und JustWatch, Lizenzen (flag-icons MIT, Tabler, Bootstrap), Link zum Datenschutz-Hinweis (die Daten bleiben auf dem eigenen Server).
-- [–] „Darstellung“ (hell / System): Die App hat nur ein dunkles Design. Ein helles Design bräuchte alle Farb-Tokens doppelt. Nur, wenn du es willst.
+- [x] **S2 Zustände:** Prüfliste in `docs/S2-zustaende.md`; dauerhafter Offline-Hinweis im Kopf; fehlgeschlagener erster Ladevorgang erklärt sich; Tonight ohne Filme sagt, dass erst synchronisiert werden muss.
+- [x] **S3 Kosten:** Schätzungen mit „~“ und Tooltip; fehlender Preis zählt nie als 0 € („N without price“); „€“ nur in der Eurozone (`costs.currency`).
+- [x] **S4 Statuswörter:** Tabelle in `docs/S4-statuswoerter.md`; „Gone“ überall mit Ton danger; Filter und Sortierung sagen New / Gone.
+- [x] **S5 About:** `/settings/about` mit Version, Quellen (TMDB/JustWatch-Hinweis), Lizenzen, Datenschutz.
+- [–] Helles Design: nicht gebaut (Standard: nein).
+- [x] **Impeccable-Kritik** gespeichert (`docs/CRITIQUE-2026-12-02.md`, 24/36).
+- [x] **harden:** Abdeckungszahlen auf /subscriptions und /stats aus einer Basis (Kopf, Balken, What-if, Planer); Undo beim Entfernen eines Gratis-Dienstes; „Plan to cancel…“; Kontrast, h2, Textbreite, Markenname.
+- [ ] Rest: „Rent only“ führt zu `/watchlist?cost=rent` und zeigt 0 Filme, solange kein Leih-Shop angehakt ist; die Zähler auf /subscriptions veralten nach dem Entfernen eines Gratis-Dienstes ohne Neuladen. Beides in `docs/PLAN-entscheidungshilfe.md` (W3).
 
 ### Schon in anderen Plänen (nicht doppelt planen)
 
@@ -100,5 +88,4 @@ Reihenfolge nach Nutzen. Jede Stufe ist ein eigener Branch und PR. Das Modell st
 
 ## 5. Offene Entscheidungen
 
-1. S3: Nutzt du Länder außerhalb der Eurozone, so dass die Währung zählt?
-2. S5: Helles Design ja oder nein?
+Keine. Währung: „€“ nur in der Eurozone (Standard gewählt). Helles Design: nein.
