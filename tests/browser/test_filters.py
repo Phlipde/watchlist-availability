@@ -38,7 +38,8 @@ def test_filters_from_a_link_survive_the_scan(app_server, page):
 def test_runtime_and_rating_filters_show_unit_and_source(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    # The finished scan redraws the cards and closes menus and toasts; wait for it first.
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     page.locator("#runtime-pop summary").click()
     page.locator("#runtime-slider").evaluate(
         "e => { e.value = 225; e.dispatchEvent(new Event('input', {bubbles: true})); }"

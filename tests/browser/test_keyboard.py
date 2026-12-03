@@ -14,7 +14,7 @@ pytestmark = pytest.mark.browser
 def test_keyboard_keeps_its_place(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)  # redraws drop focus
     # The star redraws the card; the focus must stay on the same star.
     star = page.locator('article.film[data-key="949"] button.favorite')
     star.focus()
@@ -155,7 +155,7 @@ def test_arrow_keys_move_through_the_tonight_rows(app_server, page):
     page.goto(app_server["url"])
     expect(page.locator(".film-row").first).to_be_visible(timeout=15000)
     rows = page.locator(".film-row")
-    assert rows.count() >= 2
+    expect(rows.nth(1)).to_be_visible(timeout=15000)  # rows arrive with the scan, not all at once
     first_row = rows.nth(0).locator("article.film")
     second_row = rows.nth(1).locator("article.film")
     # One tab stop in all the rows: the first film.

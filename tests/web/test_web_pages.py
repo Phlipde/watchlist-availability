@@ -130,6 +130,15 @@ class TestHeader:
             headers.add(head.count("<a ") >= 5)
         assert headers == {True}
 
+    def test_settings_live_in_the_profile_menu_not_the_page_tabs(self, client):
+        html = client.get("/settings/data").get_data(as_text=True)
+        start = html.index('<nav class="page-nav"')
+        nav = html[start : html.index("</nav>", start)]
+        assert nav.count("<a ") == 4 and "/settings" not in nav
+        menu = html[html.index('id="profile-pop"') :]
+        assert '<a class="menu-item" href="/settings" aria-current="page">' in menu
+        assert 'href="/settings" aria-current' not in client.get("/").get_data(as_text=True)
+
     def test_sort_menu_groups_the_sorts_with_a_line_each(self, client):
         html = client.get("/watchlist").get_data(as_text=True)
         assert html.count('class="sort-option"') == 9
