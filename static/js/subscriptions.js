@@ -1,5 +1,4 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
-import {local} from './profile-storage.js';
 import {showDeadlines} from './deadlines.js';
 const page = document.getElementById('subscriptions-page');
 const country = page.dataset.country;
@@ -11,20 +10,13 @@ const number = text => Number(String(text).replace(',', '.'));
 const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="Estimate. ${window.EST[key]}">~</span>`;
 let timer;
 
-// The banner for dates within a week; "Not interested" hides a recommendation for 30 days (this browser only).
+// The banner for dates within a week.
 const banner = document.getElementById('deadline-banner');
 showDeadlines(banner, banner ? JSON.parse(banner.dataset.deadlines || '[]') : []);
-const HIDE_KEY = 'hiddenRecommendations';
-const hidden = () => { try { return JSON.parse(local.getItem(HIDE_KEY) || '{}'); } catch { return {}; } };
-document.querySelectorAll('.rec').forEach(card => { if (hidden()[card.dataset.rec] > Date.now()) card.hidden = true; });
-document.querySelectorAll('.rec-hide').forEach(button => button.addEventListener('click', () => {
-  const card = button.closest('.rec');
-  local.setItem(HIDE_KEY, JSON.stringify({...hidden(), [card.dataset.rec]: Date.now() + 30 * 86400000}));
-  card.hidden = true;
-}));
-document.querySelectorAll('.set-reminder').forEach(button => button.addEventListener('click', () => {
+// "Plan to cancel X…" in the answer card opens the same dialog as the table row.
+document.querySelectorAll('.answer-cancel').forEach(button => button.addEventListener('click', () => {
   const row = [...document.querySelectorAll('tr[data-service]')].find(item => item.dataset.service === button.dataset.service);
-  row?.querySelector('.date-button')?.click();
+  row?.querySelector('.cancel-sub:not([data-undo])')?.click();
 }));
 
 function rows() { return table ? [...table.querySelectorAll('tbody tr[data-service]')] : []; }
@@ -288,6 +280,7 @@ document.getElementById('add-list').addEventListener('click', async event => {
   } catch (error) { addDialog.close(); fail(error); }
 });
 const toastBar = document.getElementById('toast');
+const UNDO_MS = 6000;
 let toastTimer;
 function say(text, undo) {
   document.getElementById('toast-text').textContent = text;
@@ -296,20 +289,36 @@ function say(text, undo) {
   undoButton.onclick = undo ? () => { toastBar.hidden = true; undo(); } : null;
   toastBar.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastBar.hidden = true; }, 6000);
+  toastTimer = setTimeout(() => { toastBar.hidden = true; }, UNDO_MS);
 }
 document.querySelector('.free-block')?.addEventListener('click', async event => {
   const button = event.target.closest('.chip-x');
   if (!button) return;
   const name = button.dataset.remove;
   const chip = button.closest('li');
-  const before = [...ownNow];
-  try { await putOwn(before.filter(item => item !== name)); } catch (error) { fail(error); return; }
+  try { await putOwn(ownNow.filter(item => item !== name)); } catch (error) { fail(error); return; }
+  ownNow.splice(ownNow.indexOf(name), 1);  // the next × or Add starts from the list as it is now
   chip.hidden = true;
-  say(`${name} removed from your services`, async () => {
-    try { await putOwn(before); chip.hidden = false; button.focus(); } catch (error) { fail(error); }
+  removed.add(name);
+  reloadSoon();
+  say(`${name} removed from your services. The counts update in a moment.`, async () => {
+    try {
+      await putOwn([...ownNow, name]);
+      ownNow.push(name);
+      removed.delete(name);
+      chip.hidden = false;
+      button.focus();
+      reloadSoon();
+    } catch (error) { fail(error); }
   });
 });
+// The counts on the page still include a removed service: reload once the undo window has closed.
+const removed = new Set();
+let reloadTimer;
+function reloadSoon() {
+  clearTimeout(reloadTimer);
+  if (removed.size) reloadTimer = setTimeout(() => location.reload(), UNDO_MS);
+}
 const added = sessionStorage.getItem('focusPrice');
 if (added) {
   sessionStorage.removeItem('focusPrice');

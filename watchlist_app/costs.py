@@ -183,12 +183,13 @@ def overview(
     loses_nothing = [
         name for name in cancel if not next(s for s in services if s["name"] == name)["only_here"]
     ]
-    rent_only = [
-        _label(film)
+    rent_films = [
+        film
         for film in films
         if not any(WATCH_KINDS & set(kinds) for kinds in film.get("providers", {}).values())
         and any("rent" in kinds for kinds in film.get("providers", {}).values())
     ]
+    shops = {name for film in rent_films for name, kinds in film["providers"].items() if "rent" in kinds}
     coverage = _coverage(films, subscriptions, free, unavailable)
     plan = plan_data(films, subscriptions, favorites, free, services)
     plan["total"] = coverage["total"]  # the planner's percents: the bar's base (no-offer films too)
@@ -214,8 +215,9 @@ def overview(
         "cancel": cancel,
         "cancel_loses_nothing": bool(loses_nothing),
         "rent_only": sorted(
-            rent_only, key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
+            map(_label, rent_films), key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
         ),
+        "rent_shops": sorted(shops, key=str.casefold),  # a link to the rent-only films must tick them
     }
 
 
@@ -471,6 +473,7 @@ def _recommendations(
                 "films": len(item["only_here"]),
                 "hours": item["hours"],
                 "price": item["price"],
+                "own_share": item["own_share"],  # what cancelling saves: a shared price split
                 "per_film": item["per_film"],
                 "loses_nothing": not item["only_here"],
                 "based_on": "price" if item["price"] else "count",

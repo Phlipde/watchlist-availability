@@ -167,7 +167,7 @@ class TestRecommendationsAndDeadlines:
         assert "Cancel MUBI" in page and "You lose no watchlist film" in page
         assert "Subscribe to Disney+ for a month" in page and "Based on the film count only" in page
         assert 'href="/watchlist?providers=Disney%2B&cost=subscription"' in page
-        assert "Not interested" in page
+        assert "Keep, cancel or try?" in page and "Not interested" not in page  # one answer, one action a row
 
     def test_a_date_within_a_week_makes_the_banner_data(self, client, store, settings):
         self._scan(store, settings)
