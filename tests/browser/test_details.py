@@ -108,7 +108,7 @@ def test_details_actions_sit_in_one_row_with_a_clear_main_button(app_server, pag
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     toolbar = page.locator("#film-details-content .film-modal-toolbar .tool")
-    expect(toolbar).to_have_count(5)
+    expect(toolbar).to_have_count(6)
     tops = toolbar.evaluate_all("buttons => buttons.map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(set(tops)) == 1  # one row, nothing wraps
     expect(
