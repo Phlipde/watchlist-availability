@@ -6,6 +6,7 @@ import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, togetherRo
 import {ownerText, ownersOf, whose} from './owners.js';
 import {filmCard, filmHref} from './rendering.js';
 import {filmKey, sortFilms} from './filtering.js';
+import {decideCandidates, decidePicks, rentOn} from './decide.js';
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
   const tonightChips = new Set(JSON.parse(local.getItem('tonightChips') || '[]'));
@@ -89,6 +90,10 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const togetherOn = togetherIds().length > 0;
     showTogetherControls(togetherOn);
     document.querySelectorAll('.quick-chip').forEach(chip => chip.setAttribute('aria-pressed', String(tonightChips.has(chip.dataset.chip))));
+    // The "More" menu names how many of its chips are on, so a filter hidden in it is never forgotten.
+    const moreOn = document.querySelectorAll('#more-chips .quick-chip[aria-pressed="true"]').length;
+    document.getElementById('more-chips-count').textContent = moreOn ? `· ${moreOn}` : '';
+    document.getElementById('more-chips').toggleAttribute('data-active', moreOn > 0);
     const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList, endsFrom: new Date().getHours() >= 17 ? Date.now() / 1000 : 0};  // from 17:00 the cards say when the film would end
     if (togetherOn) { renderTogether({...context, abroadList: () => []}); return; }
     const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
@@ -116,7 +121,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       return `<li>${name} · Gone from ${escapeHtml(entry.providers.join(', '))} ${new Date(entry.created * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'})} · ${escapeHtml(nowOnText(entry))}</li>`;
     }).join('');
   }
-  document.querySelector('.tonight-chips')?.addEventListener('click', event => {
+  document.querySelector('.tonight-filters')?.addEventListener('click', event => {
     const chip = event.target.closest('.quick-chip');
     if (!chip) return;
     if (tonightChips.has(chip.dataset.chip)) tonightChips.delete(chip.dataset.chip); else tonightChips.add(chip.dataset.chip);
@@ -161,6 +166,56 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     // Not while typing or while a menu (country, profile, Together, filters) is open.
     if (event.target.closest('input, select, textarea, [contenteditable], .modal') || document.querySelector('details.filter-pop[open]:not(.is-moved)')) return;
     pickForMe(document.getElementById('pick-for-me'));
+  });
+  // ---- "Help me decide": three answers, then up to three films with the reason each was picked ----
+  const decideDialog = document.getElementById('decide-dialog');
+  const decideSeen = new Set();
+  let decideOpener = null;
+  function decideAnswers() {
+    const form = new FormData(document.getElementById('decide-form'));
+    return {time: form.get('time'), mood: form.get('mood'), where: form.get('where')};
+  }
+  function showDecided() {
+    const mode = togetherMode();
+    const services = mode?.own || state.selected;
+    const candidates = decideCandidates(mode?.films || state.films, decideAnswers(), {services, skip: new Set([...watchedKeys(), ...hiddenKeys()]), now: Date.now() / 1000, tonightEnd});
+    const films = decidePicks(candidates, decideSeen);
+    document.getElementById('decide-form').hidden = true;
+    document.getElementById('decide-result').hidden = false;
+    document.getElementById('decide-again').hidden = candidates.length <= films.length;
+    document.getElementById('decide-count').textContent = films.length
+      ? `${films.length === 1 ? 'The one film' : `${films.length} of ${candidates.length} films`} that fit${films.length === 1 ? 's' : ''} your answers:`
+      : 'No film fits these answers. Change an answer, for example the time or the mood.';
+    document.getElementById('decide-films').innerHTML = films.map(film => {
+      const included = includedOn(film, services);
+      const where = included ? `on ${included}` : `to rent on ${rentOn(film, services).slice(0, 2).join(', ')}`;
+      const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
+      return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}"><span class="decide-title">${title}</span><span class="decide-reason">${escapeHtml(pickReason(film, where))}</span></button></li>`;
+    }).join('');
+    (document.querySelector('#decide-films .decide-film') || document.getElementById('decide-back')).focus();
+  }
+  function showDecideForm() {
+    document.getElementById('decide-result').hidden = true;
+    document.getElementById('decide-form').hidden = false;
+    document.querySelector('#decide-form input:checked')?.focus();
+  }
+  document.getElementById('decide-open')?.addEventListener('click', event => {
+    decideOpener = event.currentTarget;
+    showDecideForm();
+    decideDialog.showModal();
+  });
+  document.getElementById('decide-form')?.addEventListener('submit', event => { event.preventDefault(); showDecided(); });
+  document.getElementById('decide-again')?.addEventListener('click', showDecided);
+  document.getElementById('decide-back')?.addEventListener('click', showDecideForm);
+  document.getElementById('decide-close')?.addEventListener('click', () => decideDialog.close());
+  let toDrawer = false;  // 'close' fires later; opening a film must not hand the focus back to the button
+  decideDialog?.addEventListener('close', () => { if (!toDrawer) decideOpener?.focus(); toDrawer = false; });
+  document.getElementById('decide-films')?.addEventListener('click', event => {
+    const button = event.target.closest('.decide-film');
+    if (!button) return;
+    toDrawer = true;
+    decideDialog.close();
+    showFilmDetails(button.dataset.key, decideOpener);
   });
   return {renderTonightPage, togetherMode};
 }

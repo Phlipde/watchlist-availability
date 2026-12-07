@@ -9,6 +9,7 @@ pytestmark = pytest.mark.browser
 
 def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     expect = playwright_api.expect
+    page.clock.set_fixed_time("2026-11-29T23:00:00")  # Heat would end after 23:30, so no "Top picks" row
     page.goto(app_server["url"])
     # Only Netflix is a saved subscription: one row for it, nothing free.
     expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
@@ -17,9 +18,12 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     # Quick chips narrow every row: Heat runs 120 minutes and is not new this week.
     page.locator('.quick-chip[data-chip="tonight"]').click()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
+    page.locator("#more-chips > summary").click()
     page.locator('.quick-chip[data-chip="week"]').click()
+    expect(page.locator("#more-chips-count")).to_have_text("· 1")  # a chip hidden in the menu still shows
     expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
     page.locator('.quick-chip[data-chip="week"]').click()
+    page.locator("#more-chips > summary").click()
     page.locator('.quick-chip[data-chip="tonight"]').click()
     # "Pick for me" opens the details of a film from the rows.
     page.locator("#pick-for-me").click()
@@ -79,8 +83,10 @@ def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_s
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
     page.clock.set_fixed_time("2026-11-29T22:00:00")  # would end at midnight, after the 23:30 cutoff
+    page.locator("#more-chips > summary").click()
     page.locator('.quick-chip[data-chip="week"]').click()
     page.locator('.quick-chip[data-chip="week"]').click()
+    page.locator("#more-chips > summary").click()
     expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
     page.clock.set_fixed_time("2026-11-29T10:00:00")  # before 17:00 the cards keep their line
     page.locator('.quick-chip[data-chip="fits"]').click()
@@ -92,6 +98,7 @@ def test_mood_chip_narrows_the_rows(app_server, page):
     page.goto(app_server["url"])
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
     # Heat has no light genre or keyword, so "Light" leaves nothing; ticking it off brings Heat back.
+    page.locator("#more-chips > summary").click()
     page.locator('.quick-chip[data-chip="mood-light"]').click()
     expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
     page.locator('.quick-chip[data-chip="mood-light"]').click()
