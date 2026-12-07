@@ -1,0 +1,66 @@
+"""Browser tests: availability history and "Mark watched" in the film drawer."""
+
+import re
+import time
+
+import pytest
+
+playwright_api = pytest.importorskip("playwright.sync_api")
+
+pytestmark = pytest.mark.browser
+
+KEY = "949"
+
+
+def _change(provider, kind):
+    return {"film_key": KEY, "title": "Heat", "year": 1995, "provider": provider, "change": kind}
+
+
+def _open_drawer(app_server, page, key=KEY):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.locator(f'article.film[data-key="{key}"] .film-open').click()
+    page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
+
+
+def test_history_shows_from_two_past_events(app_server, page):
+    expect = playwright_api.expect
+    store, now = app_server["store"], time.time()
+    store.add_changes("DE", [_change("Netflix", "added")], now - 20 * 86400, profile_id=1)
+    _open_drawer(app_server, page)
+    expect(page.locator("#film-history")).to_be_hidden()  # one event is not a history
+    page.keyboard.press("Escape")
+    store.add_changes("DE", [_change("Sky Go", "removed")], now - 2 * 86400, profile_id=1)
+    store.add_changes("DE", [_change("MUBI", "added")], now + 5 * 86400, profile_id=1)  # future: never shown
+    _open_drawer(app_server, page)
+    rows = page.locator("#film-history li")
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text("Gone from Sky Go")
+    expect(rows.nth(1)).to_contain_text("New on Netflix")
+
+
+def test_mark_watched_hides_the_film_with_undo_and_a_letterboxd_link(app_server, page):
+    expect = playwright_api.expect
+    _open_drawer(app_server, page)
+    expect(page.locator("#log-letterboxd")).to_be_hidden()
+    page.locator('.modal-flag[data-flag="seen"]').click()
+    expect(page.locator(".toast")).to_contain_text("marked as watched")
+    expect(page.locator("#log-letterboxd a")).to_have_attribute("href", re.compile("letterboxd.com"))
+    assert [f["flag"] for f in app_server["store"].list_flags(profile_id=1)] == ["seen"]
+    page.keyboard.press("Escape")
+    expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)
+    page.locator(".toast button", has_text="Undo").click()
+    expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(1)
+    assert app_server["store"].list_flags(profile_id=1) == []
+
+
+def test_marked_films_are_listed_in_settings_data_with_unmark(app_server, page):
+    expect = playwright_api.expect
+    app_server["store"].set_flag(KEY, "seen", profile_id=1)
+    page.goto(app_server["url"] + "/settings/data")
+    row = page.locator("#seen-list li")
+    expect(row).to_have_count(1)
+    row.locator("button", has_text="Unmark").click()
+    expect(page.locator("#seen-section")).to_be_hidden()
+    assert app_server["store"].list_flags(profile_id=1) == []

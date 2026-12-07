@@ -141,3 +141,11 @@ summary.offer-heading { cursor: pointer; }
 #film-details-content.is-switching { animation: drawer-switch .22s ease-out; }
 @keyframes drawer-switch { from { opacity: .35; translate: 0 6px; } }
 @media (prefers-reduced-motion: reduce) { #film-details-content.is-switching { animation: none; } }
+
+/* W4 drawer */
+.film-modal-toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.log-line { margin: 4px 0 0; font: var(--fs-body) system-ui, sans-serif; }
+.log-line a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.film-history { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.film-history-title { margin: 0 0 6px; color: var(--muted); font: 600 var(--fs-small) system-ui, sans-serif; }
+.film-history-list { margin: 0; padding: 0; list-style: none; color: var(--ink); font: var(--fs-body)/1.6 system-ui, sans-serif; font-variant-numeric: tabular-nums; }

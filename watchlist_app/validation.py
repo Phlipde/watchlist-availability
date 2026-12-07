@@ -198,12 +198,13 @@ def clean_favorite(data) -> dict | None:
     }
 
 
-FLAGS = ("watched", "not_now")
+# "seen" = marked watched here; it goes when a Letterboxd sync lists the film (store.replace_watched).
+FLAGS = ("watched", "not_now", "seen")
 NOT_NOW_SECONDS = 30 * 24 * 3600
 
 
 def clean_flag(data, now: float | None = None) -> dict | None:
-    """A "watched" or "not now" mark: not now needs a date that lies at most 30 days ahead (or is past)."""
+    """A "watched" (shown as Hide), "seen" or "not now" mark; not now needs a date at most 30 days ahead."""
     if not isinstance(data, dict) or data.get("flag") not in FLAGS:
         return None
     key = text(data.get("key"), 300)

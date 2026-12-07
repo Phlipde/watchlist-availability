@@ -48,6 +48,12 @@ function runtimeMatches(maximum, minutes) {
   return !maximum || (minutes > 0 && minutes <= maximum);
 }
 
+// Films that drop out of the grid and Tonight: "Not now" until its date, and "seen" (marked watched here)
+// until a Letterboxd sync lists the film and the server removes the mark.
+export function hiddenFlagKeys(flags, nowSeconds) {
+  return new Set([...flags].filter(([, entry]) => entry.flag === 'seen' || (entry.flag === 'not_now' && entry.until > nowSeconds)).map(([key]) => key));
+}
+
 // Genres: any of the included ones, none of the excluded ones.
 function genresMatch(genres, filmGenres = []) {
   return (!genres.include.length || genres.include.some(genre => filmGenres.includes(genre)))
