@@ -41,13 +41,9 @@ def test_runtime_and_rating_filters_show_unit_and_source(app_server, page):
     # The finished scan redraws the cards and closes menus and toasts; wait for it first.
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     page.locator("#runtime-pop summary").click()
-    page.locator("#runtime-slider").evaluate(
-        "e => { e.value = 225; e.dispatchEvent(new Event('input', {bubbles: true})); }"
-    )
-    expect(page.locator("#runtime-slider-value")).to_have_text("Up to 3 h 45")
-    # The label is one line, not a column of letters.
-    assert page.locator("#runtime-slider-value").bounding_box()["height"] < 30
-    expect(page.locator("#runtime-summary")).to_have_text("≤ 3 h 45")
+    expect(page.locator("#runtime-slider")).to_have_count(0)  # chips only; a link can still carry any maximum
+    page.locator('#runtime-pop label:has(input[value="150"])').click()
+    expect(page.locator("#runtime-summary")).to_have_text("≤ 2 h 30")
     page.keyboard.press("Escape")
     page.locator("#rating-pop summary").click()
     page.locator('[data-rating="tmdb:7"]').click()
@@ -55,10 +51,7 @@ def test_runtime_and_rating_filters_show_unit_and_source(app_server, page):
     expect(page.locator('.filter-chip[data-filter-id="tmdb-filter"]')).to_have_text("TMDB: 7+")
     expect(page.locator("#tmdb-note")).to_be_visible()
     # The two minimums are independent: setting Letterboxd keeps TMDB.
-    page.evaluate(
-        "document.querySelectorAll('#rating-chips-lb .chip, #rating-slider-lb')"
-        ".forEach(e => { e.disabled = false; })"
-    )
+    page.evaluate("document.querySelectorAll('#rating-chips-lb .chip').forEach(e => { e.disabled = false; })")
     page.locator('[data-rating="lb:3.5"]').click()
     expect(page.locator("#rating-summary")).to_have_text("LB 3.5+ · TMDB 7+")
     assert "lb=3.5" in page.url and "tmdb=7" in page.url
@@ -128,8 +121,10 @@ def test_year_and_runtime_move_into_more_filters_when_the_bar_wraps(app_server, 
     page.set_viewport_size({"width": 830, "height": 900})
     expect(page.locator("#moved-slot > #year-pop.is-moved")).to_have_count(1)
     page.locator("#more-filters > summary").click()
-    expect(page.locator("#moved-slot #year-chips")).to_be_visible()  # shown inline in the panel
-    page.locator("#moved-slot #year-chips .chip", has_text="Before 2000").click()
+    expect(page.locator("#moved-slot .dual-range")).to_be_visible()  # shown inline in the panel
+    page.locator("#moved-slot #year-max").evaluate(
+        "e => { e.value = 1999; e.dispatchEvent(new Event('input', {bubbles: true})); }"
+    )
     assert page.locator("#year-to").input_value() == "1999"
     expect(page.locator("#more-filters-count")).to_have_text("· 1")  # a moved filter is counted on the button
     expect(page.locator("#moved-slot > #rating-pop.is-moved")).to_have_count(1)  # Rating gives way last
@@ -148,10 +143,10 @@ def test_year_and_rating_panels_and_service_search(app_server, page):
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
     page.locator("#year-pop > summary").click()
-    page.locator(
-        "#year-chips .chip", has_text="1990s"
-    ).count()  # chips are fixed: 2020s, 2010s, 2000s, Before 2000
-    page.locator("#year-chips .chip", has_text="Before 2000").click()
+    expect(page.locator("#year-chips")).to_have_count(0)  # the slider alone: chips cannot say 1995 to 2005
+    page.locator("#year-max").evaluate(
+        "e => { e.value = 1999; e.dispatchEvent(new Event('input', {bubbles: true})); }"
+    )
     assert page.locator("#year-to").input_value() == "1999"
     expect(page.locator("#filter-chips")).to_contain_text("To: 1999")
     expect(page.locator("#year-reset")).to_be_visible()

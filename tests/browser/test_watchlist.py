@@ -68,6 +68,7 @@ def test_coming_soon_and_age_rating(app_server, page):
     page.locator("#film-details-modal .btn-close").click()
     expect(page.locator("#film-details-modal")).to_be_hidden()
     page.locator("#more-filters > summary").click()
+    page.locator(".filter-group", has_text="Content").locator("summary").click()
     page.locator("#age-chips .chip[data-age='16']").click()
     expect(page.locator("#visible-count")).to_have_text("1")
     expect(page.locator("#age-filter")).to_have_value("16")
@@ -240,6 +241,7 @@ def test_card_menu_sets_a_film_aside_and_marks_it_watched_with_undo(app_server, 
     first.get_by_role("button", name="Not now: off Tonight and suggestions for 30 days").click()
     expect(page.locator("article.film")).to_have_count(len(titles) - 1)
     page.locator("#more-filters > summary").click()
+    page.locator(".filter-group", has_text="Availability").locator("summary").click()
     page.locator("#show-hidden").check()
     expect(page.locator("article.film")).to_have_count(len(titles))
     assert "hidden=1" in page.url

@@ -51,6 +51,19 @@ export function resetFilters(doc) {
 }
 
 // Cost (the segmented control) as the sections and offer type filtering.js knows.
+// Keyword suggestions for the type-ahead: keywords on at least `min` films, those starting with the typed text
+// first, then by number of films. [{word, count}], at most `limit`.
+export function keywordSuggestions(films, query, {min = 3, limit = 8} = {}) {
+  const counts = new Map();
+  films.forEach(film => new Set(film.keywords || []).forEach(word => counts.set(word, (counts.get(word) || 0) + 1)));
+  const text = String(query || '').trim().toLowerCase();
+  const rank = word => (word.toLowerCase().startsWith(text) ? 0 : 1);
+  return [...counts].filter(([word, count]) => count >= min && word.toLowerCase().includes(text))
+    .map(([word, count]) => ({word, count}))
+    .sort((a, b) => rank(a.word) - rank(b.word) || b.count - a.count || a.word.localeCompare(b.word))
+    .slice(0, limit);
+}
+
 // A runtime as people say it: 95 → "95 min", 120 → "2 h", 225 → "3 h 45".
 export function durationText(minutes) {
   const total = Math.round(Number(minutes));
