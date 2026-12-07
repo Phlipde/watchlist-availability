@@ -29,44 +29,72 @@
     <div class="deadline-banner" id="deadline-banner" role="status" hidden data-deadlines="{{ deadlines|tojson|forceescape }}"></div>
     {% if not last_scan_at %}<p class="meta">No scan for {{ country }} yet; the film counts appear after the first scan.</p>{% endif %}
 
+    {# The one answer first, from the recommendations: each row a verdict, its reason and one action. #}
+    {% set unpriced = costs.services|selectattr('price', 'none')|map(attribute='name')|list %}
+    {% set verdict = costs.recommendations|selectattr('type', 'in', ['cancel', 'keep'])|list %}
+    {% if costs.recommendations or unpriced %}
+    <section class="answer" aria-labelledby="answer-heading">
+      <h2 class="h4" id="answer-heading">Keep, cancel or try?</h2>
+      <ul class="answer-rows">
+        {% for card in costs.recommendations %}
+        <li class="answer-row" data-rec="{{ card.type }}:{{ card.name }}">
+          {% if card.type == 'cancel' %}{% set svc = costs.services|selectattr('name', 'equalto', card.name)|first %}
+          <span class="pill pill-warn">Cancel</span>
+          <div class="answer-text">
+            <h3>Cancel {{ card.name }}</h3>
+            <p>{% if card.loses_nothing %}You lose no watchlist film.{% else %}<strong>{{ card.films }}</strong> film{{ '' if card.films == 1 else 's' }} only there{% if card.hours %} ({{ est('hours') }}{{ card.hours|round(0)|int }} h){% endif %}.{% endif %}{% if card.own_share %} Saves {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(card.own_share) }}</span> a month{% if card.own_share != card.price %} (your share){% endif %}{% if card.per_film %} = {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.per_film) }}</span> per film you would lose{% endif %}.{% endif %}{% if card.weeks %} At your pace you would watch them in about {{ est('pace') }}{{ [card.weeks|round(0)|int, 1]|max }} week{{ '' if card.weeks < 1.5 else 's' }}.{% endif %}</p>
+            {% if card.vs and card.per_film %}<p class="hint">{{ card.name }}: {{ card.films }} films for {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.per_film) }}</span> each vs. {{ card.vs.name }}: {{ card.vs.films }} for {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.vs.per_film) }}</span> each</p>{% endif %}
+            {% if card.based_on == 'count' %}<p class="hint">Based on the film count only: the price is missing, so the saving is not known.</p>{% endif %}
+          </div>
+          <div class="answer-action">{% if svc and svc.ends_on %}<span class="meta">Cancellation planned</span>{% else %}<button class="btn btn-sm btn-outline-secondary answer-cancel" type="button" data-service="{{ card.name }}">Plan to cancel {{ card.name }}…</button>{% endif %}</div>
+          {% elif card.type == 'keep' %}
+          <span class="pill pill-ok">Keep</span>
+          <div class="answer-text">
+            <h3>{% if unpriced %}Keep the subscriptions with a price{% else %}Keep all your subscriptions{% endif %}</h3>
+            <p>Every film only on one of them costs less than {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(card.cancel_from) }}</span> a month, and at your pace none would be watched within a month.{% if unpriced %} Not checked, the price is missing: {{ unpriced|join(', ') }}.{% endif %}</p>
+          </div>
+          <div class="answer-action">{% if unpriced %}<button class="btn btn-sm btn-outline-secondary add-price" type="button">Enter the prices</button>{% else %}<a class="btn btn-sm btn-outline-secondary" href="#subscriptions-table">Compare your services</a>{% endif %}</div>
+          {% else %}
+          <span class="pill pill-neutral">Try</span>
+          <div class="answer-text">
+            <h3>Subscribe to {{ card.name }} for a month</h3>
+            <p><strong>{{ card.films }}</strong> watchlist film{{ '' if card.films == 1 else 's' }} none of your services has{% if card.hours %} ({{ est('hours') }}{{ card.hours }} h){% endif %}.</p>
+            <p class="hint">Based on the film count only: its price is not known here.</p>
+          </div>
+          <div class="answer-action"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ card.name|urlencode }}&cost=subscription">Show the films on {{ card.name }}</a></div>
+          {% endif %}
+        </li>
+        {% endfor %}
+        {% if unpriced and not verdict %}
+        <li class="answer-row" data-rec="prices:">
+          <span class="pill pill-neutral">Prices</span>
+          <div class="answer-text">
+            <h3>Keep or cancel: prices missing</h3>
+            <p>Without a monthly price the cost of each film you would lose is not known, so no subscription is judged yet. Missing: {{ unpriced|join(', ') }}.</p>
+          </div>
+          <div class="answer-action"><button class="btn btn-sm btn-outline-secondary add-price" type="button">Enter the prices</button></div>
+        </li>
+        {% endif %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {# Rent-only films show in the grid only with the shops that rent them ticked (other links pass providers too). #}
+    {% set rent_href = '/watchlist?providers=' ~ costs.rent_shops|join(',')|urlencode ~ '&availability=rent_buy&cost=rent' %}
     {% if costs.coverage.total %}
     <section class="coverage" aria-labelledby="coverage-heading">
       <h2 class="visually-hidden" id="coverage-heading">Coverage of your watchlist</h2>
       <p class="coverage-text"><strong>{{ costs.coverage.percent }} %</strong> of your watchlist is watchable without extra cost ({{ costs.coverage.covered }} of {{ costs.coverage.total }}{% if coming_soon %} · +{{ coming_soon }} coming soon, counted apart{% endif %}).</p>
       <div class="coverage-bar" role="img" aria-label="{{ costs.coverage.percent }} percent covered">
-        {% for segment in costs.coverage.segments if segment.films %}{% set label = {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] %}{% set link = {'subscription': '/watchlist?cost=subscription', 'free': '/watchlist?cost=free', 'rent': '/watchlist?cost=rent', 'other': '/watchlist?unavailable=1'}[segment.id] %}<a class="seg seg-{{ segment.id }}" style="flex: {{ segment.films }}" href="{{ link }}" title="{{ label }}: {{ segment.films }} films ({{ segment.share }} %)"><span class="visually-hidden">{{ label }}: {{ segment.films }} films</span>{% if segment.percent >= 8 %}<span class="seg-pct" aria-hidden="true">{{ segment.share }} %</span>{% endif %}</a>{% endfor %}
+        {% for segment in costs.coverage.segments if segment.films %}{% set label = {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] %}{% set link = {'subscription': '/watchlist?cost=subscription', 'free': '/watchlist?cost=free', 'rent': rent_href, 'other': '/watchlist?unavailable=1'}[segment.id] %}<a class="seg seg-{{ segment.id }}" style="flex: {{ segment.films }}" href="{{ link }}" title="{{ label }}: {{ segment.films }} films ({{ segment.share }} %)"><span class="visually-hidden">{{ label }}: {{ segment.films }} films</span>{% if segment.percent >= 8 %}<span class="seg-pct" aria-hidden="true">{{ segment.share }} %</span>{% endif %}</a>{% endfor %}
       </div>
       <ul class="coverage-key">{% for segment in costs.coverage.segments if segment.films %}<li><span class="key-dot seg-{{ segment.id }}" aria-hidden="true"></span>{{ {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] }} {{ segment.share }} %{% if segment.id == 'other' and costs.coverage.other.subscription %} <span class="meta">· {{ costs.coverage.other.subscription }} of them in a subscription you do not have</span>{% endif %}</li>{% endfor %}</ul>
+      {# Plain sentences from the same numbers: the share of the watchlist each paid service shows, and what only it has. #}
+      {% set top = costs.services|selectattr('films')|sort(attribute='films', reverse=true)|list %}
+      {% if top %}<ul class="insights">{% for service in top[:3] %}{% set share = (100 * service.films / costs.coverage.total)|round|int %}{% set only = service.only_here|length %}<li>{{ service.name }} covers {{ share if share >= 1 else 'under 1' }} % of your watchlist; {% if only %}{{ only }} film{{ ' is' if only == 1 else 's are' }} only there{% else %}no film is only there{% endif %}.</li>{% endfor %}</ul>{% endif %}
       <p class="meta cost-line">{% if costs.monthly_total %}{% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(costs.monthly_total) }}</span> / month · {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(costs.yearly_total) }}</span> / year{% if costs.unpriced %} ({{ costs.unpriced }} without price){% endif %}{% else %}<button class="film-link add-price" type="button">Add prices</button> to see what your services cost{% endif %}</p>
     </section>
     {% endif %}
-    {% if costs.recommendations %}
-    <h2 class="h4" id="recs-heading">Recommendations</h2>
-    <div class="recs" aria-labelledby="recs-heading">
-      {% for card in costs.recommendations %}
-      <article class="rec rec-{{ card.type }}" data-rec="{{ card.type }}:{{ card.name }}">
-        {% if card.type == 'cancel' %}
-        <h3>Cancel {{ card.name }}</h3>
-        <p>{% if card.loses_nothing %}You lose no watchlist film.{% else %}<strong>{{ card.films }}</strong> film{{ '' if card.films == 1 else 's' }} only there{% if card.hours %} ({{ est('hours') }}{{ card.hours|round(0)|int }} h){% endif %}.{% endif %}{% if card.price %} {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(card.price) }}</span> a month{% if card.per_film %} = {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.per_film) }}</span> per film you would lose{% endif %}.{% endif %}{% if card.weeks %} At your pace you would watch them in about {{ est('pace') }}{{ [card.weeks|round(0)|int, 1]|max }} week{{ '' if card.weeks < 1.5 else 's' }}.{% endif %}</p>
-        {% if card.vs and card.per_film %}<p class="hint rec-why">{{ card.name }}: {{ card.films }} films for {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.per_film) }}</span> each vs. {{ card.vs.name }}: {{ card.vs.films }} for {% if currency %}{{ currency }} {% endif %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(card.vs.per_film) }}</span> each</p>{% endif %}
-        {% elif card.type == 'keep' %}
-        <h3>All your subscriptions are worth it right now</h3>
-        <p>Every film only on one of them costs less than {% if currency %}{{ currency }} {% endif %}<span data-money>{{ '%.2f'|format(card.cancel_from) }}</span> a month, and none would be watched within a month at your pace.</p>
-        {% else %}
-        <h3>Subscribe to {{ card.name }} for a month</h3>
-        <p><strong>{{ card.films }}</strong> watchlist films none of your services has{% if card.hours %} ({{ est('hours') }}{{ card.hours }} h){% endif %}.</p>
-        {% endif %}
-        {% if card.based_on == 'count' %}<p class="hint">Based on the film count only{% if card.type == 'cancel' %}: <button class="film-link add-price" type="button">add a price</button> for a better recommendation{% endif %}.</p>{% endif %}
-        {% if card.type != 'keep' %}<div class="rec-actions">
-          {% if card.type == 'cancel' %}<button class="btn btn-sm btn-outline-secondary set-reminder" type="button" data-service="{{ card.name }}">Set reminder</button><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ card.name|urlencode }}&only=1&cost=subscription">Show the {{ card.films }} film{{ '' if card.films == 1 else 's' }}</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ card.name|urlencode }}&cost=subscription">Show the films on {{ card.name }}</a>{% endif %}
-          <button class="btn btn-sm btn-outline-secondary rec-hide" type="button">Not interested</button>
-        </div>{% endif %}
-      </article>
-      {% endfor %}
-    </div>
-    {% if costs.book|length > 1 %}<p class="hint">Next best: {% for item in costs.book[1:] %}<a class="film-link" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">{{ item.name }}</a> ({{ item.films }}){% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-    {% endif %}
-
     {% if costs.services or costs.free_block or costs.free_empty %}
     {% if costs.services %}
     <div class="table-scroll">
@@ -146,7 +174,7 @@
     </section>
 
     <section class="rent-row" aria-labelledby="rent-heading">
-      <div class="rent-head"><h2 class="h4" id="rent-heading">Only to rent <span class="row-count">{{ costs.rent_only|length }}</span></h2>{% if costs.rent_only %}<a class="film-link" href="/watchlist?cost=rent">See all</a>{% endif %}</div>
+      <div class="rent-head"><h2 class="h4" id="rent-heading">Only to rent <span class="row-count">{{ costs.rent_only|length }}</span></h2>{% if costs.rent_only %}<a class="film-link" href="{{ rent_href }}">See all</a>{% endif %}</div>
       {% if costs.rent_only %}
       <ul class="rent-track">{% for film in costs.rent_only[:24] %}<li><a href="/watchlist?film={{ film.key|urlencode }}"{% if not film.key %} hidden{% endif %}>{% if film.poster_path %}<img src="{{ image_base_url }}{{ film.poster_path }}" alt="" loading="lazy">{% else %}<span class="no-poster" aria-hidden="true">No poster</span>{% endif %}<span class="rent-title">{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}</span></a></li>{% endfor %}</ul>
       {% else %}<p class="meta">No film is only available to rent.</p>{% endif %}

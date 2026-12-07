@@ -183,12 +183,13 @@ def overview(
     loses_nothing = [
         name for name in cancel if not next(s for s in services if s["name"] == name)["only_here"]
     ]
-    rent_only = [
-        _label(film)
+    rent_films = [
+        film
         for film in films
         if not any(WATCH_KINDS & set(kinds) for kinds in film.get("providers", {}).values())
         and any("rent" in kinds for kinds in film.get("providers", {}).values())
     ]
+    shops = {name for film in rent_films for name, kinds in film["providers"].items() if "rent" in kinds}
     coverage = _coverage(films, subscriptions, free, unavailable)
     plan = plan_data(films, subscriptions, favorites, free, services)
     plan["total"] = coverage["total"]  # the planner's percents: the bar's base (no-offer films too)
@@ -214,8 +215,9 @@ def overview(
         "cancel": cancel,
         "cancel_loses_nothing": bool(loses_nothing),
         "rent_only": sorted(
-            rent_only, key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
+            map(_label, rent_films), key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
         ),
+        "rent_shops": sorted(shops, key=str.casefold),  # a link to the rent-only films must tick them
     }
 
 
@@ -431,12 +433,12 @@ def cancel_ranking(
 
 
 def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
-    """One line for the Tonight page when there is a cancel tip, e.g. "54 films only on Prime Video ·
-    cancelling saves €8.99/month"; None without a tip (or when it is "keep")."""
+    """Tonight's line for a cancel tip ("54 films only on X · cancelling saves €8.99/month"), else None."""
     card = next((card for card in recommendations if card["type"] == "cancel"), None)
     if card is None:
         return None
-    saves = f" · cancelling saves {symbol}{card['price']:.2f}/month" if card.get("price") else ""
+    price = card.get("own_share", card.get("price"))  # your share, as on the Subscriptions page
+    saves = f" · cancelling saves {symbol}{price:.2f}/month" if price else ""
     if card["loses_nothing"]:
         return f"Nothing on {card['name']} is only there{saves}"
     return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"
@@ -471,6 +473,7 @@ def _recommendations(
                 "films": len(item["only_here"]),
                 "hours": item["hours"],
                 "price": item["price"],
+                "own_share": item["own_share"],  # what cancelling saves: a shared price split
                 "per_film": item["per_film"],
                 "loses_nothing": not item["only_here"],
                 "based_on": "price" if item["price"] else "count",
