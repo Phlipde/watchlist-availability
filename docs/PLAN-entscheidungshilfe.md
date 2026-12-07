@@ -42,26 +42,26 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 ### Welle 1
 
 **W1. Tonight als Entscheidungshilfe (Opus, Fork)** — `tonight-page.js`, `events.js`, `tonight.html`, neues Modul `decide.js`
-- [ ] Jeder Film nur einmal auf Tonight, in seiner besten Reihe (Kritik P2).
-- [ ] Oben eine Reihe „Top picks for tonight“ (Watchlist-Reihenfolge × Bewertung × passt heute).
-- [ ] Höchstens 4 Chips sichtbar; die Stimmungen in einem Menü „Mood“.
-- [ ] **„Help me decide“:** kurzer Ablauf mit 3 Fragen (Zeit, Stimmung, nur meine Dienste oder auch Leihen), danach höchstens 3 Filme mit Begründung aus `pickReason`. „Roulette“ ist derselbe Ablauf: 3 Karten, „Neu würfeln“.
-- [ ] Auf dem Handy liegt der Einstieg im Daumenbereich.
+- [x] Jeder Film nur einmal auf Tonight, in seiner besten Reihe (Kritik P2).
+- [x] Oben eine Reihe „Top picks for tonight“ (Watchlist-Reihenfolge × Bewertung × passt heute).
+- [x] Höchstens 4 Chips sichtbar; die Stimmungen in einem Menü „Mood“. (Umgesetzt als Menü „More“, darin auch „New this week“.)
+- [x] **„Help me decide“:** kurzer Ablauf mit 3 Fragen (Zeit, Stimmung, nur meine Dienste oder auch Leihen), danach höchstens 3 Filme mit Begründung aus `pickReason`. „Roulette“ ist derselbe Ablauf: 3 Karten, „Neu würfeln“.
+- [x] Auf dem Handy liegt der Einstieg im Daumenbereich.
 
 **W2. Filterwand entschärfen (Sonnet)** — `film-filters.html`, `filterbar.js`
-- [ ] Keyword als Suchfeld mit Vorschlägen statt Auswahl mit 1260 Einträgen; nur Keywords mit mindestens 3 Filmen.
-- [ ] Pro Bereich (Laufzeit, Jahr, Bewertungen) Chips **oder** Regler, nicht beides.
-- [ ] „More filters“ in drei eingeklappten Gruppen.
+- [x] Keyword als Suchfeld mit Vorschlägen statt Auswahl mit 1260 Einträgen; nur Keywords mit mindestens 3 Filmen.
+- [x] Pro Bereich (Laufzeit, Jahr, Bewertungen) Chips **oder** Regler, nicht beides.
+- [x] „More filters“ in drei eingeklappten Gruppen.
 
 **W3. Subscriptions und Stats (Opus)** — `subscriptions.html`, `subscriptions.js`, `stats.html`, `partials/statistics.html`, `stats-sections.js`
-- [ ] /subscriptions beginnt mit einer Antwort: „Behalten, kündigen oder testen?“ (aus den vorhandenen Empfehlungen).
-- [ ] Stats-Abschnitte, die /subscriptions doppeln, durch einen Link ersetzen.
-- [ ] Aussagesätze nur aus vorhandenen Daten, z. B. „Netflix deckt 32 % deiner Watchlist ab, 12 Filme gibt es nur dort.“
-- [ ] Reste aus harden: Der Link „Rent only“ führt zu `/watchlist?cost=rent` und zeigt 0 Filme, solange kein Leih-Shop angehakt ist; die Zähler auf /subscriptions veralten nach dem Entfernen eines Gratis-Dienstes ohne Neuladen.
+- [x] /subscriptions beginnt mit einer Antwort: „Behalten, kündigen oder testen?“ (aus den vorhandenen Empfehlungen).
+- [x] Stats-Abschnitte, die /subscriptions doppeln, durch einen Link ersetzen.
+- [x] Aussagesätze nur aus vorhandenen Daten, z. B. „Netflix deckt 32 % deiner Watchlist ab, 12 Filme gibt es nur dort.“
+- [x] Reste aus harden: Der Link „Rent only“ führt zu `/watchlist?cost=rent` und zeigt 0 Filme, solange kein Leih-Shop angehakt ist; die Zähler auf /subscriptions veralten nach dem Entfernen eines Gratis-Dienstes ohne Neuladen.
 
 **W4. Drawer: Verlauf und „Gesehen“ (Sonnet)** — `drawer.js`, `film-details.js`, `film-meta.js`, neue API für Änderungen eines Films, `film-flags.js`
-- [ ] **Verfügbarkeits-Verlauf:** nur vergangene Ereignisse aus der gespeicherten Änderungshistorie („12 Nov: new on Netflix“, „3 Dec: gone from Sky Go“); erscheint erst ab 2 Ereignissen.
-- [ ] **„Mark watched“:** neuer gespeicherter Wert (nicht `watched`, das heißt intern schon „Hide“). Blendet den Film aus, bis der nächste Letterboxd-Abgleich ihn als gesehen liefert, und bietet einen Link „Log on Letterboxd“.
+- [x] **Verfügbarkeits-Verlauf:** nur vergangene Ereignisse aus der gespeicherten Änderungshistorie („12 Nov: new on Netflix“, „3 Dec: gone from Sky Go“); erscheint erst ab 2 Ereignissen.
+- [x] **„Mark watched“:** neuer gespeicherter Wert (nicht `watched`, das heißt intern schon „Hide“). Blendet den Film aus, bis der nächste Letterboxd-Abgleich ihn als gesehen liefert, und bietet einen Link „Log on Letterboxd“.
 
 ### Welle 2 (nach Welle 1, weil sie `rendering.js` und `app.js` teilen)
 
