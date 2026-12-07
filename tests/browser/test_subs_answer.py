@@ -1,5 +1,7 @@
 """Browser tests: the answer card on /subscriptions, the rent-only link and the free-service x."""
 
+import datetime
+
 import pytest
 
 from tests.browser import conftest
@@ -47,3 +49,21 @@ def test_removing_a_free_service_reloads_the_counts_after_the_undo_window(app_se
     playwright_api.expect(page.locator(".free-block")).to_have_count(0, timeout=10000)
     assert page.evaluate("window.notReloaded") is None
     assert settings.subscriptions("DE") == ["Netflix"]
+
+
+def test_plan_to_cancel_from_the_answer_card_sets_the_end_date(app_server, page):
+    settings = app_server["settings"]
+    wait_complete(page, app_server["url"])
+    # MUBI has a price and no watchlist film: the card says to cancel it.
+    settings.update({"subscriptions": ["Netflix", "MUBI"], "costs": {"MUBI": {"price": 5}}})
+    page.goto(f"{app_server['url']}/subscriptions")
+    card = page.locator(".answer")
+    card.get_by_role("button", name="Plan to cancel MUBI…").click()
+    dialog = page.locator("#cancel-dialog")
+    playwright_api.expect(dialog).to_be_visible()
+    day = (datetime.date.today() + datetime.timedelta(days=10)).isoformat()
+    dialog.locator("#cancel-date").fill(day)
+    dialog.get_by_role("button", name="Cancel subscription").click()
+    playwright_api.expect(card).to_contain_text("Cancellation planned")
+    playwright_api.expect(page.locator("#save-state")).to_have_text("Saved")
+    assert settings.costs("DE")["MUBI"]["ends_on"] == day

@@ -259,6 +259,10 @@ if (table) {
     const row = cancelling;
     details.get(row.dataset.service).ends_on = document.getElementById('cancel-date').value;
     showCancelState(row);
+    // The answer card's button has done its job: say so instead of leaving a button that does nothing now.
+    document.querySelectorAll('.answer-cancel').forEach(button => {
+      if (button.dataset.service === row.dataset.service) button.outerHTML = '<span class="meta">Cancellation planned</span>';
+    });
     save();
   });
 }
@@ -297,7 +301,7 @@ document.querySelector('.free-block')?.addEventListener('click', async event => 
   const name = button.dataset.remove;
   const chip = button.closest('li');
   try { await putOwn(ownNow.filter(item => item !== name)); } catch (error) { fail(error); return; }
-  ownNow.splice(ownNow.indexOf(name), 1);  // the next × or Add starts from the list as it is now
+  if (ownNow.includes(name)) ownNow.splice(ownNow.indexOf(name), 1);  // the next × or Add starts from the list as it is now
   chip.hidden = true;
   removed.add(name);
   reloadSoon();
@@ -312,12 +316,14 @@ document.querySelector('.free-block')?.addEventListener('click', async event => 
     } catch (error) { fail(error); }
   });
 });
-// The counts on the page still include a removed service: reload once the undo window has closed.
+// The counts on the page still include a removed service: reload once the undo window has closed, but never
+// while a dialog is open, a field has the focus (a typed price saves only on change) or a save is on its way.
 const removed = new Set();
 let reloadTimer;
-function reloadSoon() {
+const busy = () => Boolean(document.querySelector('dialog[open]')) || document.activeElement?.matches('input, textarea, select') || state?.textContent === 'Saving…';
+function reloadSoon(wait = UNDO_MS) {
   clearTimeout(reloadTimer);
-  if (removed.size) reloadTimer = setTimeout(() => location.reload(), UNDO_MS);
+  if (removed.size) reloadTimer = setTimeout(() => (busy() ? reloadSoon(1000) : location.reload()), wait);
 }
 const added = sessionStorage.getItem('focusPrice');
 if (added) {

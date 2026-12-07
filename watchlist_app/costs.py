@@ -433,12 +433,12 @@ def cancel_ranking(
 
 
 def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
-    """One line for the Tonight page when there is a cancel tip, e.g. "54 films only on Prime Video ·
-    cancelling saves €8.99/month"; None without a tip (or when it is "keep")."""
+    """Tonight's line for a cancel tip ("54 films only on X · cancelling saves €8.99/month"), else None."""
     card = next((card for card in recommendations if card["type"] == "cancel"), None)
     if card is None:
         return None
-    saves = f" · cancelling saves {symbol}{card['price']:.2f}/month" if card.get("price") else ""
+    price = card.get("own_share", card.get("price"))  # your share, as on the Subscriptions page
+    saves = f" · cancelling saves {symbol}{price:.2f}/month" if price else ""
     if card["loses_nothing"]:
         return f"Nothing on {card['name']} is only there{saves}"
     return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"
