@@ -91,11 +91,22 @@ async function refresh() {
 
 // The hidden films one by one, each with its own Unhide.
 const list = document.getElementById('hidden-list');
+const seenList = document.getElementById('seen-list');
+const seenSection = document.getElementById('seen-section');
 async function showList() {
   const flags = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'watched');
   const titles = new Map(((await (await fetch('/api/latest')).json()).results || []).map(film => [film.key, film.title]));
+  const seen = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'seen');
+  seenSection.hidden = seen.length === 0;
+  seenList.innerHTML = seen.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unmark="${escapeHtml(item.key)}">Unmark</button></li>`).join('');
   list.innerHTML = flags.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unhide="${escapeHtml(item.key)}">Unhide</button></li>`).join('');
 }
+seenList?.addEventListener('click', async event => {
+  const unmark = event.target.closest('[data-unmark]');
+  if (!unmark) return;
+  const response = await fetch(`/api/flags/${encodeURIComponent(unmark.dataset.unmark)}`, {method: 'DELETE'});
+  if (response.ok) showList();
+});
 list?.addEventListener('click', async event => {
   const unhide = event.target.closest('[data-unhide]');
   if (!unhide) return;

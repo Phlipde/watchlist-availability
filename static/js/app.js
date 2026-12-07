@@ -10,7 +10,7 @@ import './profile-switch.js';
 import {renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
-import {baseCounts, comingSoon, commonKeywords, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
+import {baseCounts, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
 import {createToast} from './toast.js';
@@ -47,7 +47,7 @@ const state = createAppState();
       ...[...state.flags].filter(([, entry]) => entry.flag === 'watched').map(([key]) => key),
     ]);
     // "Not now": hidden until the date the server gave it.
-    const hiddenKeys = () => new Set([...state.flags].filter(([, entry]) => entry.flag === 'not_now' && entry.until > Date.now() / 1000).map(([key]) => key));
+    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
     // Bootstrap does not give the focus back after a dialog: return it to the control that opened it.
     // A redrawn card has a new button, so look it up again by the film key.
     const modalOpeners = new Map();

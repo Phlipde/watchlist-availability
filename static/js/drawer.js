@@ -119,10 +119,14 @@ export function drawerHtml(film, ctx) {
   const tools = ctx.external ? outsideNote(film) : `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
     toolButton('modal-favorite', `data-key="${escapeHtml(key)}"`, ctx.isFavorite ? 'ti-heart-filled' : 'ti-heart', 'Favorite', favName, String(ctx.isFavorite)),
     toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare)),
+    toolButton('modal-flag', `data-flag="seen" data-key="${escapeHtml(key)}"`, 'ti-circle-check', 'Watched', ctx.isMarkedSeen ? 'Unmark watched' : 'Mark watched', String(Boolean(ctx.isMarkedSeen))),
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
     toolButton('modal-flag', `data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', 'Not now', hideName, String(ctx.isHidden)),
     toolButton('modal-share', '', 'ti-share', 'Share', 'Copy the link to this film'),
   ].join('')}</div>`;
+
+  // After "Mark watched": the app never writes to Letterboxd, so this link is the way to log it there.
+  const logLine = ctx.external ? '' : `<p class="log-line" id="log-letterboxd"${ctx.isMarkedSeen ? '' : ' hidden'}><a href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Log on Letterboxd <i class="ti ti-external-link" aria-hidden="true"></i></a></p>`;
 
   const overview = film.overview || 'No description available.';
   const clamp = overview.length > 220;
@@ -139,7 +143,16 @@ export function drawerHtml(film, ctx) {
     ? `<p class="film-modal-chips">${words.slice(0, 8).map(chip).join('')}${words.slice(8).map(word => chip(word).replace('class="chip-link"', 'class="chip-link is-extra" hidden')).join('')}${words.length > 8 ? `<button class="chip-link chip-more" type="button" aria-expanded="false">+${words.length - 8}</button>` : ''}</p>` : '';
   const release = ctx.releaseText ? `<p class="film-modal-release">Coming ${escapeHtml(ctx.releaseText)}</p>` : '';
 
-  return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
+  return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
+}
+
+// "Availability history": past events of one film, newest first; nothing until there are two of them.
+export function historyHtml(events, nowSeconds) {
+  const past = (events || []).filter(item => item.created <= nowSeconds);
+  if (past.length < 2) return '';
+  const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+  const rows = past.map(item => `<li><time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time> · ${item.change === 'added' ? 'New on' : 'Gone from'} ${escapeHtml(item.provider)}</li>`).join('');
+  return `<h3 class="film-history-title">Availability history</h3><ul class="film-history-list">${rows}</ul>`;
 }
 
 export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span><a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;

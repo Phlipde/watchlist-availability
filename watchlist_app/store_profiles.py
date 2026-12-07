@@ -94,10 +94,16 @@ class ProfileStore(StoreBase):
 
     def replace_watched(self, keys, now: float | None = None, *, profile_id: int) -> None:
         """Store the profile's watched films (`lb:{slug}` keys) instead of the old ones, with the time."""
+        keys = list(keys)
         with self._lock, self._db:
             self._db.execute("DELETE FROM watched WHERE profile_id = ?", (profile_id,))
             self._db.executemany(
                 "INSERT OR IGNORE INTO watched (profile_id, film_key) VALUES (?, ?)",
+                [(profile_id, key) for key in keys],
+            )
+            # Letterboxd now knows these films as watched: the local "seen" mark has done its job.
+            self._db.executemany(
+                "DELETE FROM flags WHERE profile_id = ? AND movie_key = ? AND flag = 'seen'",
                 [(profile_id, key) for key in keys],
             )
             self._db.execute(

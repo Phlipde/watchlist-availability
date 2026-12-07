@@ -16,7 +16,7 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
   // Watched / Not now from the card menu, the details and the keys; "Undo" puts the film back for five seconds.
   async function setFlag(key, flag) {
     const before = state.flags.get(key);
-    const turnOff = before?.flag === flag && (flag === 'watched' || before.until > Date.now() / 1000);
+    const turnOff = before?.flag === flag && (flag === 'watched' || flag === 'seen' || before.until > Date.now() / 1000);
     const request = (target, kind) => (kind ? fetch(`/api/flags/${encodeURIComponent(target)}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({flag: kind})}) : fetch(`/api/flags/${encodeURIComponent(target)}`, {method: 'DELETE'}));
     const apply = async kind => {
       const response = await request(key, kind).catch(() => null);
@@ -26,9 +26,21 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     };
     if (!(await apply(turnOff ? null : flag))) return;
     const title = [...state.films, ...state.unavailable].find(film => filmKey(film) === key)?.title || 'Film';
-    const message = turnOff ? `${title}: back on the list` : flag === 'watched' ? `${title}: hidden away` : `${title}: set aside for 30 days`;
-    showToast(message, false, async () => { if (await apply(before?.flag ?? null)) renderFilms(); });
+    const message = turnOff ? `${title}: back on the list` : flag === 'seen' ? `${title}: marked as watched` : flag === 'watched' ? `${title}: hidden away` : `${title}: set aside for 30 days`;
+    showToast(message, false, async () => { if (await apply(before?.flag ?? null)) { renderFilms(); syncSeenButton(key); } });
     renderFilms();
+    syncSeenButton(key);
+  }
+  // The open drawer is not redrawn: its "Mark watched" button and the Letterboxd link follow the flag.
+  function syncSeenButton(key) {
+    const on = state.flags.get(key)?.flag === 'seen';
+    document.querySelectorAll(`.modal-flag[data-flag="seen"][data-key="${CSS.escape(key)}"]`).forEach(button => {
+      button.setAttribute('aria-pressed', String(on));
+      button.title = on ? 'Unmark watched' : 'Mark watched';
+      button.setAttribute('aria-label', button.title);
+    });
+    const log = document.getElementById('log-letterboxd');
+    if (log && document.getElementById('film-history')?.dataset.key === key) log.hidden = !on;
   }
   async function toggleFavorite(button) {
     const card = button.closest('.film');
