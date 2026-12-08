@@ -109,18 +109,17 @@ const state = createAppState();
     const WHERE = {all: 'Only here', both: 'Here and abroad', abroad: 'Only abroad'};
     const VIEW = window.WATCHLIST_CONFIG.view;  // "tonight" (start page) or "watchlist"
     // The switch shows how many films would come in; the cost segments show their abroad share while it is on.
-    function showAbroadControls(filters, context, candidates, count, where) {
-      const toggle = document.getElementById('abroad-toggle');
+    function showAbroadControls(filters, context, candidates, count, where, hereCount) {
       const on = where !== 'all';
-      toggle.setAttribute('aria-pressed', String(on));
-      // Three steps per click: off → here and abroad → only abroad → off; the chip says which one is on.
+      // A menu of three choices, each with its count; the button says which one is on.
       document.getElementById('abroad-label').textContent = where === 'abroad' ? 'Only abroad' : where === 'both' ? 'Here + abroad' : 'Abroad';
-      document.getElementById('abroad-count').textContent = count && where !== 'abroad' ? `+${count}` : '';
-      toggle.setAttribute('aria-disabled', String(!count && !on));
-      toggle.title = !count && !on ? 'No extra films abroad on your services'
-        : where === 'both' ? 'Click to show only the films abroad'
-          : where === 'abroad' ? 'Click to show only the films here again'
-            : 'Also show films available on your services in other countries (needs a VPN)';
+      document.getElementById('abroad-count').textContent = count && where === 'all' ? `+${count}` : '';
+      const counts = {all: hereCount, both: hereCount + count, abroad: count};
+      document.querySelectorAll('#abroad-pop input[name=where]').forEach(radio => {
+        radio.checked = radio.value === where;
+        radio.disabled = !count && radio.value !== 'all' && !radio.checked;  // nothing abroad to add
+        document.querySelector(`[data-where-count="${radio.value}"]`).textContent = counts[radio.value];
+      });
       const note = document.getElementById('vpn-count');
       note.hidden = !on;
       document.getElementById('vpn-n').textContent = count;
@@ -157,6 +156,7 @@ const state = createAppState();
       const abroadView = filterFilms(abroadCandidates(hereKeys), [], filters, filterContext);
       const where = filters.where || 'all';
       const abroadCount = abroadView.films.length;
+      const hereCount = view.visibleCount;
       if (where === 'both') {
         abroadView.films.forEach(film => view.sectionOf.set(filmKey(film), 'All'));
         view.films = [...view.films, ...abroadView.films];
@@ -207,7 +207,7 @@ const state = createAppState();
       baseLine(base.comingSoon);
       document.querySelectorAll('.filter-sheet-done span').forEach(element => { element.textContent = view.visibleCount; });
       filterBar.updateCounts(state.films, filters, filterContext);
-      showAbroadControls(filters, filterContext, abroadCandidates(hereKeys), abroadCount, where);
+      showAbroadControls(filters, filterContext, abroadCandidates(hereKeys), abroadCount, where, hereCount);
       filterBar.fitBar();
       results.setAttribute('aria-busy', 'false');
       renderChanges();
@@ -424,17 +424,17 @@ const state = createAppState();
     favoritesButton.setAttribute('aria-pressed', String(state.favoritesOnly));
     showHeart(state.favoritesOnly);
     favoritesButton.addEventListener('click', () => setFavoritesOnly(!state.favoritesOnly));
-    // The abroad switch is the one place for "Where" (a hidden input); each click moves to the next of its three steps.
+    // The abroad menu is the one place for "Where" (a hidden input).
     // Tonight remembers the switch in this browser.
     function setWhere(value) {
       const input = document.getElementById('where-filter');
       input.value = WHERE[value] ? value : 'all';
       input.dataset.text = WHERE[input.value];
     }
-    document.getElementById('abroad-toggle').addEventListener('click', event => {
-      if (event.currentTarget.getAttribute('aria-disabled') === 'true') return;
-      setWhere({all: 'both', both: 'abroad', abroad: 'all'}[document.getElementById('where-filter').value]);
-      local.setItem('abroadOn', document.getElementById('where-filter').value === 'all' ? '' : '1');
+    document.getElementById('abroad-pop').addEventListener('change', event => {
+      if (event.target.name !== 'where') return;
+      setWhere(event.target.value);
+      local.setItem('abroadOn', event.target.value === 'all' ? '' : '1');
       renderFilms();
     });
     document.querySelectorAll('[data-country-picker]').forEach(root => initCountryPicker(root, {onPick: switchCountry}));

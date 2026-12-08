@@ -387,7 +387,14 @@ def test_the_abroad_switch_adds_films_your_services_have_in_other_countries(app_
     here = page.locator("article.film").count()
     toggle = page.locator("#abroad-toggle")
     expect(toggle).to_contain_text("+1")  # one more film would come in
-    toggle.click()
+
+    def choose(label):
+        if page.locator("#abroad-pop[open]").count() == 0:
+            toggle.click()
+        page.get_by_role("radio", name=label).check()
+
+    expect(page.locator('[data-where-count="both"]')).to_have_text(str(here + 1))
+    choose("Here and abroad")
     expect(page.locator("article.film")).to_have_count(here + 1)
     expect(page.locator("article.film .way-badge-flag")).to_have_count(1)
     abroad_card = page.locator("article.film", has=page.locator(".way-badge-flag"))
@@ -398,22 +405,21 @@ def test_the_abroad_switch_adds_films_your_services_have_in_other_countries(app_
     assert "where=both" in page.url
     expect(page.locator("#filter-chips")).to_contain_text("Where: Here and abroad")
     expect(toggle).to_contain_text("Here + abroad")
-    # The second click shows only the films abroad, the third one turns it off.
-    toggle.click()
+    # The menu picks any of the three directly.
+    choose("Only abroad")
     expect(page.locator("article.film")).to_have_count(1)
     expect(toggle).to_contain_text("Only abroad")
     assert "where=abroad" in page.url
-    toggle.click()
+    choose("Only here")
     expect(page.locator("article.film")).to_have_count(here)
-    expect(toggle).to_have_attribute("aria-pressed", "false")
+    expect(toggle).to_contain_text("+1")
     # A link (Tonight's row) opens "Only abroad" too.
     page.goto(app_server["url"] + "/watchlist?where=abroad")
     expect(page.locator("article.film")).to_have_count(1)
-    expect(toggle).to_have_attribute("aria-pressed", "true")
+    expect(toggle).to_contain_text("Only abroad")
     expect(page.locator("#filter-chips")).to_contain_text("Where: Only abroad")
-    toggle.click()
+    choose("Only here")
     expect(page.locator("article.film")).to_have_count(here)
-    expect(toggle).to_have_attribute("aria-pressed", "false")
 
 
 def test_a_card_shows_only_the_logo_and_the_words_come_on_hover(app_server, page):

@@ -83,8 +83,8 @@ Heute: „Filters“ (volle Breite) → Suche (volle Breite) → Ansicht-Icons +
 
 ## A7. Offen (29.11.2026)
 
-- [ ] **Abroad als Dropdown:** Der Abroad-Chip wird ein Menü mit „Only here“, „Here and abroad“ und „Only abroad“ (je mit Anzahl) statt drei Stufen per Klick.
-- [ ] **Suche zeigt alle Watchlist-Filme:** Wer in der Watchlist sucht, sieht auch Treffer, die nicht auf den eigenen Diensten laufen, ausgegraut und markiert (z. B. „Not on your services“).
+- [x] (2026-12-08: Menü `#abroad-pop` mit drei Radios und Anzahl, wie Runtime) **Abroad als Dropdown:** Der Abroad-Chip wird ein Menü mit „Only here“, „Here and abroad“ und „Only abroad“ (je mit Anzahl) statt drei Stufen per Klick.
+- [x] **Suche zeigt alle Watchlist-Filme:** Wer in der Watchlist sucht, sieht auch Treffer, die nicht auf den eigenen Diensten laufen, ausgegraut und markiert (z. B. „Not on your services“).
 
 ## Abnahme Teil A
 
