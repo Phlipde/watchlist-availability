@@ -1,6 +1,7 @@
 // The film details drawer: pure functions that turn a film and a few facts about the user into HTML.
 // No DOM access here (so node can test it); app.js wires the events.
 import {escapeHtml, initials, numberText} from './ui.js';
+import {stars, viewingText} from './seen.js';
 import {
   alternatives, catalogRows, dedupeKeywords, isReleased, justWatchSearch, letterboxdUrl, metaLine, primaryAction,
   sourceText, statusBadges, watchUrl,
@@ -86,6 +87,18 @@ function toolButton(className, attrs, icon, label, fullName, pressed = null) {
   return `<button class="tool ${className}" type="button" ${attrs} title="${escapeHtml(fullName)}" aria-label="${escapeHtml(fullName)}"${pressed === null ? '' : ` aria-pressed="${pressed}"`}><i class="ti ${icon}" aria-hidden="true"></i><span class="tool-label">${label}</span></button>`;
 }
 
+// "Watched": the film's viewings, and a form for one more (day, stars, note) that the Watched button opens.
+export function seenHtml(key, ctx) {
+  const options = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(value => `<option value="${value}">${stars(value)}</option>`).join('');
+  const viewings = (ctx.seen || []).map(entry => `<li>${escapeHtml(viewingText(entry))}${entry.note ? ` · <span class="seen-note">${escapeHtml(entry.note)}</span>` : ''} <button class="btn btn-sm btn-link seen-remove" type="button" data-seen-remove="${Number(entry.id)}" aria-label="Remove this viewing (${escapeHtml(viewingText(entry))})">Remove</button></li>`).join('');
+  return `<div class="seen-box">${viewings ? `<ul class="seen-viewings">${viewings}</ul>` : ''}<form class="seen-form" id="seen-form" data-key="${escapeHtml(key)}" hidden>`
+    + `<label class="seen-field">Day<input class="form-control form-control-sm" type="date" name="seen_on" value="${escapeHtml(ctx.today || '')}" max="${escapeHtml(ctx.today || '')}"></label>`
+    + `<label class="seen-field">Stars<select class="form-select form-select-sm" name="rating"><option value="">None</option>${options}</select></label>`
+    + '<label class="seen-field seen-field-note">Note<input class="form-control form-control-sm" name="note" maxlength="1000" autocomplete="off"></label>'
+    + '<p class="hint seen-hint">Leave the day empty if you do not know it.</p>'
+    + '<div class="seen-actions"><button class="btn btn-sm btn-outline-secondary" type="submit">Save viewing</button><button class="btn btn-sm btn-outline-secondary" type="button" data-seen-cancel>Cancel</button></div></form></div>';
+}
+
 // The complete content of the drawer. ctx: own (Set), country, regionName, logos, logoBaseUrl, imageBaseUrl,
 // countryNames (Set), key, isFavorite, isSeen, isHidden, inCompare, series (films of the collection, oldest
 // first, with this one), similar (films), watched (Set of keys), serviceOf(film), keyOf(film), releaseText,
@@ -108,9 +121,12 @@ export function drawerHtml(film, ctx) {
   const play = trailerId && backdrop ? `<button class="hero-play trailer-link" data-trailer="${escapeHtml(trailerId)}" type="button"><i class="ti ti-player-play-filled" aria-hidden="true"></i> Trailer</button>` : '';
   const trailerFallback = trailerId && !backdrop ? `<p class="film-modal-trailer"><button class="hero-play-inline trailer-link" data-trailer="${escapeHtml(trailerId)}" type="button"><i class="ti ti-player-play-filled" aria-hidden="true"></i> Trailer</button></p>` : '';
   const poster = film.poster_path ? `<img class="film-hero-poster" src="${ctx.imageBaseUrl}${escapeHtml(film.poster_path)}" alt="Poster for ${name}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
-  const original = film.original_title && film.original_title !== film.title ? `<p class="film-original-title">${escapeHtml(film.original_title)}</p>` : '';
+  // The other names the film goes by: the original one and the one in the scanned country (German title for DE).
+  const otherTitles = [...new Set([film.local_title, film.original_title])].filter(other => other && other !== film.title);
+  const original = otherTitles.length ? `<p class="film-original-title">${otherTitles.map(escapeHtml).join(' · ')}</p>` : '';
   const hero = `<div class="film-hero${backdrop ? '' : ' no-backdrop'}">${backdrop}${play}</div><div class="film-hero-head">${poster}<div class="film-hero-text"><h2 class="film-hero-title${long ? ' is-long' : ''}" id="film-hero-title" title="${name}">${name}</h2>${original}<p class="film-modal-meta">${escapeHtml(metaLine(film, ctx.country, Date.now() / 1000))}</p></div></div>`;
 
+  const seenCount = (ctx.seen || []).length;
   const seenName = ctx.isSeen ? 'Unhide this film' : 'Hide this film: stays hidden until you unhide it';
   const hideName = ctx.isHidden ? 'Bring back' : 'Not now: off Tonight and suggestions for 30 days';
   const compareName = ctx.inCompare ? 'Remove from comparison' : 'Add to comparison';
@@ -119,14 +135,15 @@ export function drawerHtml(film, ctx) {
   const tools = ctx.external ? outsideNote(film) : `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
     toolButton('modal-favorite', `data-key="${escapeHtml(key)}"`, ctx.isFavorite ? 'ti-heart-filled' : 'ti-heart', 'Favorite', favName, String(ctx.isFavorite)),
     toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare)),
-    toolButton('modal-flag', `data-flag="seen" data-key="${escapeHtml(key)}"`, 'ti-circle-check', 'Watched', ctx.isMarkedSeen ? 'Unmark watched' : 'Mark watched', String(Boolean(ctx.isMarkedSeen))),
+    toolButton('modal-seen', `data-key="${escapeHtml(key)}" aria-controls="seen-form" aria-expanded="false"`, 'ti-circle-check', 'Watched', seenCount ? `Watched ${seenCount === 1 ? 'once' : `${seenCount} times`}: add a viewing` : 'Mark watched', String(seenCount > 0)),
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
     toolButton('modal-flag', `data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', 'Not now', hideName, String(ctx.isHidden)),
     toolButton('modal-share', '', 'ti-share', 'Share', 'Copy the link to this film'),
+    ctx.onOwnList ? toolButton('modal-watchlist-remove', `data-tmdb="${Number(film.tmdb_id)}"`, 'ti-playlist-x', 'Remove', 'Remove from your watchlist (added here)') : '',
   ].join('')}</div>`;
 
   // After "Mark watched": the app never writes to Letterboxd, so this link is the way to log it there.
-  const logLine = ctx.external ? '' : `<p class="log-line" id="log-letterboxd"${ctx.isMarkedSeen ? '' : ' hidden'}><a href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Log on Letterboxd <i class="ti ti-external-link" aria-hidden="true"></i></a></p>`;
+  const logLine = ctx.external ? seenHtml(key, ctx) : `${seenHtml(key, ctx)}<p class="log-line" id="log-letterboxd"${seenCount ? '' : ' hidden'}><a href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Log on Letterboxd <i class="ti ti-external-link" aria-hidden="true"></i></a></p>`;
 
   const overview = film.overview || 'No description available.';
   const clamp = overview.length > 220;
@@ -155,7 +172,7 @@ export function historyHtml(events, nowSeconds) {
   return `<h3 class="film-history-title">Availability history</h3><ul class="film-history-list">${rows}</ul>`;
 }
 
-export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span><a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
+export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span>${film.tmdb_id ? `<button class="btn btn-accent btn-sm" type="button" data-watchlist-add="${Number(film.tmdb_id)}">Add to watchlist</button><button class="btn btn-outline-secondary btn-sm modal-seen" type="button" data-tmdb="${Number(film.tmdb_id)}" aria-controls="seen-form" aria-expanded="false">Mark watched</button>` : ''}<a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
 
 const personLink = person => `<a class="person-link" href="/watchlist?q=${encodeURIComponent(person)}">${escapeHtml(person)}</a>`;
 

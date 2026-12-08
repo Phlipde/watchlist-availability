@@ -197,7 +197,7 @@ class TestMigrationToProfiles:
         rows = _v1_database(path)
         Store(path).close()
         connection = sqlite3.connect(path)
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
         for table in ("favorites", "flags", "service_history"):
             stored = connection.execute(f"SELECT * FROM {table}").fetchall()
             assert sorted(stored) == sorted((1, *row) for row in rows[table])  # profile_id comes first
@@ -206,7 +206,7 @@ class TestMigrationToProfiles:
             assert sorted(stored) == sorted((*row, 1) for row in rows[table])  # profile_id comes last
         assert connection.execute("SELECT id, name, email FROM profiles").fetchall() == [(1, "anna", None)]
         connection.close()
-        copy = sqlite3.connect(tmp_path / "old.sqlite3.pre-v4")
+        copy = sqlite3.connect(tmp_path / f"old.sqlite3.pre-v{SCHEMA_VERSION}")
         assert copy.execute("PRAGMA user_version").fetchone()[0] == 1
         assert copy.execute("SELECT movie_key FROM favorites").fetchall() == [("lb:heat",)]
         copy.close()
@@ -300,7 +300,7 @@ class TestMigrationOfProfileSettings:
             (1, key, value) for key, value in v2_settings if (key, value) not in GLOBAL_SETTINGS
         ] == personal
         assert shared == sorted(GLOBAL_SETTINGS)
-        copy = sqlite3.connect(tmp_path / "old.sqlite3.pre-v4")
+        copy = sqlite3.connect(tmp_path / f"old.sqlite3.pre-v{SCHEMA_VERSION}")
         assert copy.execute("PRAGMA user_version").fetchone()[0] == 2
         copy.close()
 
@@ -366,7 +366,7 @@ class TestMigrationOfWatched:
         before = _dump(path)
         assert "watched" not in before
         store = Store(path)
-        assert store._read("PRAGMA user_version") == [(4,)]
+        assert store._read("PRAGMA user_version") == [(SCHEMA_VERSION,)]
         assert store.watched_keys(profile_id=1) == set() and store.watched_fetched_at(profile_id=1) is None
         after = _dump(path)
         assert after["watched"] == []
@@ -378,6 +378,6 @@ class TestMigrationOfWatched:
         backup = json.dumps(store.export_backup())  # a cache: not backed up
         assert "lb:seen-only" not in backup and "watched_fetched_at" not in backup
         store.close()
-        copy = sqlite3.connect(tmp_path / "old.sqlite3.pre-v4")
+        copy = sqlite3.connect(tmp_path / f"old.sqlite3.pre-v{SCHEMA_VERSION}")
         assert copy.execute("PRAGMA user_version").fetchone()[0] == 3
         copy.close()

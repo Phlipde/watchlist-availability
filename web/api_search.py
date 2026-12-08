@@ -4,19 +4,20 @@ import time
 
 from flask import Flask, jsonify, request
 
-from watchlist_app import tmdb, validation
+from watchlist_app import list_import, tmdb, validation
 from watchlist_app.models import WatchlistEntry
 from watchlist_app.results import make_film
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_settings, provider_logos
+from web.common import active_profile_id, active_settings, provider_logos
 
 MAX_QUERY = 100
 MAX_RESULTS = 8
 CACHE_SECONDS = 6 * 3600
 CACHE_SIZE = 300
 NO_KEY = "Other films need a TMDB key."
+MAX_CSV = 2_000_000
 
 # In memory only: films outside the watchlist stay out of the database (and the backups).
 _searches: dict[str, tuple[float, list[dict]]] = {}
@@ -43,6 +44,7 @@ def film_from_bundle(bundle: dict, tmdb_id: int, country: str) -> dict | None:
         "poster_path": bundle.get("poster_path"),
         "details": details,
         "release": (details.get("release_dates") or {}).get(country) or {},
+        "local_title": (details.get("titles") or {}).get(country),
         "providers": {
             name: set(kinds) for name, kinds in ((bundle.get("providers") or {}).get(country) or {}).items()
         },
@@ -99,3 +101,133 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         film["in_watchlist"] = tmdb_id in watchlist_ids(s)
         film["logos"] = {name: logos[name] for name in film["providers"] if name in logos}
         return jsonify(film)
+
+    @app.get("/api/watchlist")
+    def own_watchlist():
+        """The films this profile added in the app (next to its Letterboxd watchlist)."""
+        return jsonify(store.list_watchlist_items(profile_id=active_profile_id()))
+
+    @app.post("/api/watchlist")
+    def add_to_watchlist():
+        """Put a TMDB film on the own watchlist and into the latest scan, so it shows without a rescan."""
+        tmdb_id = validation.integer((request.get_json(silent=True) or {}).get("tmdb_id"), 1, 10**9)
+        if tmdb_id is None:
+            return jsonify({"error": "A TMDB id is a positive whole number."}), 400
+        s = active_settings(settings)
+        if not s.tmdb_api_key:
+            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+        try:
+            bundle = _cached(_bundles, tmdb_id, lambda: tmdb.get_movie_bundle(tmdb_id, s.tmdb_api_key))
+        except tmdb.TmdbError as exc:
+            return jsonify({"error": str(exc)}), 502
+        film = film_from_bundle(bundle, tmdb_id, s.country) if bundle else None
+        if film is None or bundle is None:
+            return jsonify({"error": "TMDB does not know this film."}), 404
+        store.save_bundle(tmdb_id, bundle)  # now on a watchlist: cached like the scanned films
+        store.add_watchlist_item(tmdb_id, film["title"], film["year"], profile_id=s.profile_id)
+        shown = store.put_into_latest_scan(s.country, film, profile_id=s.profile_id)
+        return jsonify({"film": film, "shown": shown}), 201
+
+    @app.post("/api/watchlist/import/preview")
+    def preview_watchlist_import():
+        """Read an exported CSV and say what an import would add; nothing is saved yet."""
+        text = (request.get_json(silent=True) or {}).get("csv")
+        if not isinstance(text, str) or len(text) > MAX_CSV:
+            return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
+        s = active_settings(settings)
+        if not s.tmdb_api_key:
+            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+        try:
+            films = list_import.find_ids(list_import.parse_list_csv(text), store, s.tmdb_api_key)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except tmdb.TmdbError as exc:
+            return jsonify({"error": str(exc)}), 502
+        have = {item["tmdb_id"] for item in store.list_watchlist_items(profile_id=s.profile_id)}
+        found = list({film["tmdb_id"]: film for film in reversed(films) if film["tmdb_id"]}.values())[::-1]
+        new = [
+            {key: film[key] for key in ("tmdb_id", "title", "year")}
+            for film in found
+            if film["tmdb_id"] not in have
+        ]
+        missing = [film["title"] for film in films if not film["tmdb_id"]]
+        return jsonify(
+            {"found": len(found), "already": len(found) - len(new), "new": new, "missing": missing}
+        )
+
+    @app.post("/api/watchlist/import")
+    def import_watchlist():
+        """Add the films a preview found; the first one counts as added last, like the export's order."""
+        films = (request.get_json(silent=True) or {}).get("films")
+        if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
+            return jsonify({"error": "Send the films of the preview."}), 400
+        s, now = active_settings(settings), time.time()
+        added = 0
+        for index, film in enumerate(films):
+            item = validation.clean_watchlist_item(
+                {**film, "added_at": now - index} if isinstance(film, dict) else None
+            )
+            if item:
+                store.add_watchlist_item(
+                    item["tmdb_id"], item["title"], item["year"], item["added_at"], profile_id=s.profile_id
+                )
+                added += 1
+        return jsonify({"added": added})
+
+    @app.post("/api/seen/import/preview")
+    def preview_seen_import():
+        """Read a diary, watched or ratings export and say what an import would add; nothing is saved yet."""
+        text = (request.get_json(silent=True) or {}).get("csv")
+        if not isinstance(text, str) or len(text) > MAX_CSV:
+            return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
+        s, now = active_settings(settings), time.time()
+        if not s.tmdb_api_key:
+            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+        try:
+            films = list_import.find_ids(list_import.parse_seen_csv(text), store, s.tmdb_api_key)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except tmdb.TmdbError as exc:
+            return jsonify({"error": str(exc)}), 502
+        have = {(entry["tmdb_id"], entry["seen_on"]) for entry in store.list_seen(profile_id=s.profile_id)}
+        seen = {film for film, _ in have}
+        new, already = [], 0
+        for film in films:
+            entry = validation.clean_seen({**film, "source": "import"}, now) if film["tmdb_id"] else None
+            if not entry:
+                continue
+            key = (entry["tmdb_id"], entry["seen_on"])
+            if key in have or (entry["seen_on"] is None and entry["tmdb_id"] in seen):
+                already += 1
+                continue
+            have.add(key)
+            seen.add(entry["tmdb_id"])
+            new.append({name: entry[name] for name in ("tmdb_id", "title", "year", "seen_on", "rating")})
+        missing = [film["title"] for film in films if not film["tmdb_id"]]
+        return jsonify(
+            {"found": len(films) - len(missing), "already": already, "new": new, "missing": missing}
+        )
+
+    @app.post("/api/seen/import")
+    def import_seen():
+        """Save the viewings a preview found; a day fills in a viewing that had none."""
+        films = (request.get_json(silent=True) or {}).get("films")
+        if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
+            return jsonify({"error": "Send the films of the preview."}), 400
+        now = time.time()
+        entries = [
+            entry
+            for film in films
+            if isinstance(film, dict) and (entry := validation.clean_seen({**film, "source": "import"}, now))
+        ]
+        added, dated = store.import_seen(entries, profile_id=active_profile_id())
+        return jsonify({"added": added, "dated": dated})
+
+    @app.delete("/api/watchlist/<int:tmdb_id>")
+    def remove_from_watchlist(tmdb_id: int):
+        """Take a film off the own watchlist and out of the latest scan (Letterboxd brings its own back)."""
+        s = active_settings(settings)
+        if not store.remove_watchlist_item(tmdb_id, profile_id=s.profile_id):
+            return jsonify({"error": "This film is not on the watchlist kept here."}), 404
+        store.take_out_of_latest_scan(s.country, str(tmdb_id), profile_id=s.profile_id)
+        return jsonify({"ok": True})

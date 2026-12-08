@@ -40,7 +40,7 @@ export function matchScore(text, query) {
 export function searchFilms(films, query, limit = 8) {
   const seen = new Set();
   return films
-    .map(film => ({film, key: filmKey(film), score: Math.max(matchScore(film.title, query), matchScore(film.original_title, query))}))
+    .map(film => ({film, key: filmKey(film), score: Math.max(matchScore(film.title, query), matchScore(film.original_title, query), matchScore(film.local_title, query))}))
     .filter(hit => hit.score > 0 && !seen.has(hit.key) && seen.add(hit.key))
     .sort((a, b) => b.score - a.score || a.film.title.localeCompare(b.film.title))
     .slice(0, limit)

@@ -10,6 +10,8 @@ from .store_schema import LAST_PROFILE_SETTING
 # Every table with rows owned by one profile; deleting the profile empties them for it.
 _OWNED_TABLES = (
     "favorites",
+    "watchlist_items",
+    "seen_films",
     "flags",
     "service_history",
     "scans",
@@ -99,11 +101,6 @@ class ProfileStore(StoreBase):
             self._db.execute("DELETE FROM watched WHERE profile_id = ?", (profile_id,))
             self._db.executemany(
                 "INSERT OR IGNORE INTO watched (profile_id, film_key) VALUES (?, ?)",
-                [(profile_id, key) for key in keys],
-            )
-            # Letterboxd now knows these films as watched: the local "seen" mark has done its job.
-            self._db.executemany(
-                "DELETE FROM flags WHERE profile_id = ? AND movie_key = ? AND flag = 'seen'",
                 [(profile_id, key) for key in keys],
             )
             self._db.execute(

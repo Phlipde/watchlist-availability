@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <title>Seen · Watchlist Availability</title>
+  <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
+  {% include "partials/styles.html" %}
+</head>
+<body data-profile="{{ active_profile.id }}">
+  {% include "partials/header.html" %}
+  <main class="page seen-page">
+    <h1 class="page-title">Seen</h1>
+    {% if viewings %}
+    <p class="hint" id="seen-count">{{ viewings }} viewing{{ '' if viewings == 1 else 's' }} of {{ films }} film{{ '' if films == 1 else 's' }}. Mark a film with the Watched button in its details, or press <kbd>w</kbd>.</p>
+    <label class="visually-hidden" for="seen-search">Search the films you have seen</label>
+    <input class="form-control seen-search" id="seen-search" type="search" placeholder="Search by title" autocomplete="off">
+    <p class="hint" id="seen-none" role="status" hidden>No film you have seen matches.</p>
+    {% for month, entries in months.items() %}
+    <section class="seen-month" aria-labelledby="seen-month-{{ loop.index }}">
+      <h2 class="h4" id="seen-month-{{ loop.index }}">{{ month }}</h2>
+      <ul class="seen-grid">
+        {% for entry in entries %}
+        <li class="seen-film" data-title="{{ entry.title|lower }}">
+          {% if entry.poster_path %}<img src="{{ poster_base }}{{ entry.poster_path }}" alt="" loading="lazy" width="185" height="278">{% else %}<div class="no-poster" aria-hidden="true"><span class="no-poster-title">{{ entry.title }}</span></div>{% endif %}
+          <a class="seen-title" href="https://www.themoviedb.org/movie/{{ entry.tmdb_id }}" target="_blank" rel="noreferrer">{{ entry.title }}{% if entry.year %} ({{ entry.year }}){% endif %}</a>
+          <span class="seen-meta">{% if entry.seen_on %}<time datetime="{{ entry.seen_on }}">{{ entry.day_text }}</time>{% else %}Some day{% endif %}{% if entry.rating %} · <span aria-label="{{ entry.rating }} stars">{{ '★' * (entry.rating|int) }}{{ '½' if entry.rating % 1 else '' }}</span>{% endif %}</span>
+          {% if entry.note %}<span class="seen-note">{{ entry.note }}</span>{% endif %}
+          <button class="btn btn-sm btn-link seen-remove" type="button" data-seen-remove="{{ entry.id }}" aria-label="Remove this viewing of {{ entry.title }}">Remove</button>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    {% else %}
+    <div class="empty"><span>No film marked as watched yet. Open a film and press Watched, or press <kbd>w</kbd> on a card.</span></div>
+    {% endif %}
+  </main>
+  <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/seen-page.js') }}" type="module"></script>
+</body>
+</html>

@@ -33,7 +33,8 @@
     <div class="analysis-panel status-tiles" id="shared-status">
       <div class="analysis-item">Automatic scan: <strong>{% if status.scan_interval_hours %}every {{ status.scan_interval_hours }} h{% else %}off{% endif %}</strong></div>
       <div class="analysis-item">Films known: <strong>{{ status.counts.films }}</strong></div>
-      <div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>
+      <div class="analysis-item">TMDB requests today: <strong>{{ status.tmdb_today }}{% if status.tmdb_limit %} of {{ status.tmdb_limit }}{% endif %}</strong></div>
+      {% if is_admin %}<div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>{% endif %}
       <div class="analysis-item">Services from TMDB ({{ status.country }}): <strong>{% if status.provider_catalog.count %}{{ status.provider_catalog.count }}, <span class="time" data-time="{{ status.provider_catalog.fetched_at }}"></span>{% else %}not loaded yet{% endif %}</strong></div>
       <div class="analysis-item">Database: <strong>{% if status.database_bytes %}{{ '%.1f'|format(status.database_bytes / 1000000) }} MB{% else %}–{% endif %}</strong></div>
     </div>
@@ -52,11 +53,13 @@
     {% else %}
     <p class="meta" id="recent-errors">None. Failed notifications are only written to the server log.</p>
     {% endif %}
+    {% if is_admin %}
     <h3 class="h5">Films without a TMDB match</h3>
     {% if status.unmatched %}
     <p class="meta" id="unmatched-films">{{ status.unmatched|length }} (matches are shared by all profiles): {% for film in status.unmatched %}{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}. <a href="/settings/matches">Match them manually</a></p>
     {% else %}
     <p class="meta" id="unmatched-films">None.</p>
+    {% endif %}
     {% endif %}
 
     <h2 class="h4 mt-4">Export</h2>
@@ -72,10 +75,26 @@
     <p class="meta" id="import-preview" aria-live="polite" hidden></p>
     <button class="btn btn-sm btn-accent" id="import-go" type="button" hidden>Import</button>
 
+    <h2 class="h4 mt-4" id="add-watchlist">Add a watchlist</h2>
+    <p class="hint">A CSV export from Letterboxd or IMDb. Its films join the watchlist kept here, next to the films you add in the search; a Letterboxd name in Settings stays as it is.</p>
+    <div class="data-grid">
+      <span>Watchlist</span><span class="data-actions"><label class="btn btn-sm btn-outline-secondary mb-0" for="import-watchlist">Choose file…</label><input class="visually-hidden" id="import-watchlist" type="file" accept=".csv,text/csv"></span>
+    </div>
+    <p class="meta" id="watchlist-preview" aria-live="polite" hidden></p>
+    <button class="btn btn-sm btn-accent" id="watchlist-go" type="button" hidden>Add films</button>
+
+    <h2 class="h4 mt-4" id="add-seen">Add films you have seen</h2>
+    <p class="hint">From Letterboxd: <code>diary.csv</code> (with the day and stars), <code>watched.csv</code> or <code>ratings.csv</code> from the export. From IMDb: <code>ratings.csv</code> (the day you rated counts as the day you watched, 7/10 becomes 3½ stars). Running it again adds nothing twice; a diary fills in the day of a film you marked without one. The films are on the <a href="/seen">Seen</a> page.</p>
+    <div class="data-grid">
+      <span>Films seen</span><span class="data-actions"><label class="btn btn-sm btn-outline-secondary mb-0" for="import-seen">Choose file…</label><input class="visually-hidden" id="import-seen" type="file" accept=".csv,text/csv"></span>
+    </div>
+    <p class="meta" id="seen-preview" aria-live="polite" hidden></p>
+    <button class="btn btn-sm btn-outline-secondary" id="seen-go" type="button" hidden>Add viewings</button>
+
     <h2 class="h4 mt-4">Feeds for other apps</h2>
-    <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see.</p>
+    <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see. They work without signing in, so keep them to yourself.</p>
     <ul class="meta" id="feed-links">
-      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?profile={{ active_profile.id }}</code></li>
+      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?token={{ feed_token() }}</code></li>
       {% endfor %}
     </ul>
 
@@ -84,11 +103,6 @@
     <ul class="hidden-list" id="hidden-list"></ul>
     <button class="btn btn-sm btn-outline-secondary" id="greyouts-reset" type="button" disabled>Unhide all</button>
 
-    <div id="seen-section" hidden>
-      <h2 class="h4 mt-4">Marked as watched</h2>
-      <p class="meta">These films are off Tonight and the list until your next Letterboxd sync lists them as watched. Unmark brings one back.</p>
-      <ul class="hidden-list" id="seen-list"></ul>
-    </div>
 
     {% if status.reminders %}
     <h2 class="h4 mt-4">Subscription reminders</h2>

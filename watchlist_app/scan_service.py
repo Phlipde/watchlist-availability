@@ -275,8 +275,14 @@ class ScanService:
         try:
             change(phase="Loading watchlist", message="Fetching your Letterboxd watchlist...")
             entries, source_name = job["entries"], job["source_name"]
+            own = [
+                WatchlistEntry(item["title"], item["year"], tmdb_id=item["tmdb_id"])
+                for item in store.list_watchlist_items(profile_id=settings.profile_id)
+            ]
             if entries is None:
-                entries, source_name = load_watchlist(settings)
+                entries, source_name = load_watchlist(settings, own)
+            else:  # an uploaded CSV: the films added in the app stay on the page
+                entries = own[::-1] + entries  # newest own film first, as in load_watchlist
             change(
                 phase="Scanning films",
                 message="Checking films against TMDB...",

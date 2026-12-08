@@ -48,7 +48,10 @@ const state = createAppState();
       ...[...state.flags].filter(([, entry]) => entry.flag === 'watched').map(([key]) => key),
     ]);
     // "Not now": hidden until the date the server gave it.
-    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
+    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000, state.seen.keys());
+    // The grid asks for the two apart: "set aside" and "seen" each have their own "Also show" box.
+    const setAsideKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
+    const seenKeys = () => new Set(state.seen.keys());
     // Bootstrap does not give the focus back after a dialog: return it to the control that opened it.
     // A redrawn card has a new button, so look it up again by the film key.
     const modalOpeners = new Map();
@@ -146,7 +149,7 @@ const state = createAppState();
       // Best way to watch, for the links from the stats page.
       const ownGroups = new Set([...mySubscriptions()].map(serviceGroup));
       const today = new Date().toISOString().slice(0, 10);
-      const filterContext = {selected, favorites: state.favorites, seed: state.seed, hiddenKeys: hiddenKeys(), availabilityOf: film => bestAvailability(film, ownGroups, today)};
+      const filterContext = {selected, favorites: state.favorites, seed: state.seed, hiddenKeys: setAsideKeys(), seenKeys: seenKeys(), availabilityOf: film => bestAvailability(film, ownGroups, today)};
       ensureAbroad();
       const view = filterFilms(state.films, state.unavailable, filters, filterContext);
       // The abroad films, sorted and filtered like the others, listed after the films you can watch here.
@@ -175,7 +178,8 @@ const state = createAppState();
         selected,
         favorites: state.favorites,
         watched: watchedKeys(),
-        hiddenKeys: hiddenKeys(),
+        hiddenKeys: setAsideKeys(),
+        seenKeys: seenKeys(),
         compareKeys: state.compareKeys,
         greyKeys: greyKeys(),
         favoritesOnly: state.favoritesOnly,
@@ -320,12 +324,12 @@ const state = createAppState();
       const button = event.target.closest('[data-way]');
       if (button) emptyWays[button.dataset.way]?.remove();
     });
-    const {showFilmDetails, showOutsideFilm, openPendingFilm} = createFilmDetails({
+    const {showFilmDetails, showOutsideFilm, openPendingFilm, markSeen} = createFilmDetails({
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
-      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together: () => togetherMode() || togetherGrid.mode(),
+      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest: () => loadLatestResult(), together: () => togetherMode() || togetherGrid.mode(),
     });
     initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
-    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms});
+    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms, markSeen});
     // The skip link moves the focus without a #results in the address: going back to a #fragment entry
     // would pull the focus away from the card the details were opened from.
     document.querySelector('.skip-link')?.addEventListener('click', event => { event.preventDefault(); (VIEW === 'tonight' ? document.getElementById('tonight-rows') : results).focus(); });
@@ -354,6 +358,7 @@ const state = createAppState();
         providers: [...state.selected].sort().join(','),
         minproviders: document.getElementById('provider-count-filter').value,
         hidden: document.getElementById('show-hidden').checked ? '1' : '',
+        seen: document.getElementById('show-seen').checked ? '1' : '',
         where: document.getElementById('where-filter').value,
         favoriteStatus: document.getElementById('favorite-status-filter').value,
         favorites: state.favoritesOnly ? '1' : '',
@@ -373,7 +378,7 @@ const state = createAppState();
     // Typing in the search redraws only after a short pause, not on every key.
     let searchTimer;
     document.getElementById('film-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderFilms, 150); });
-    ['show-unavailable', 'show-hidden', 'keyword-filter', 'age-filter', 'language-filter', 'origin-filter', 'lb-filter', 'tmdb-filter', 'year-from', 'year-to', 'min-votes', 'media-filter', 'change-filter', 'provider-count-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderFilms));
+    ['show-unavailable', 'show-hidden', 'show-seen', 'keyword-filter', 'age-filter', 'language-filter', 'origin-filter', 'lb-filter', 'tmdb-filter', 'year-from', 'year-to', 'min-votes', 'media-filter', 'change-filter', 'provider-count-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderFilms));
     const initialUrl = new URL(location.href).searchParams;
     const setInitial = (id, parameter, fallback) => {
       const element = document.getElementById(id);
@@ -398,6 +403,7 @@ const state = createAppState();
     // Older links used only=1 or availability=exclusive for what is now "Number of services: Only 1".
     if (initialUrl.get('only') === '1' || initialUrl.get('availability') === 'exclusive') document.getElementById('provider-count-filter').value = 'only1';
     document.getElementById('show-hidden').checked = initialUrl.get('hidden') === '1';
+    document.getElementById('show-seen').checked = initialUrl.get('seen') === '1';
     setWhere(initialUrl.get('where') ?? (initialUrl.get('abroad') === '1' ? 'both' : 'all'));
     filterBar.readUrl(initialUrl);
     filterBar.buildServicesMenu();
@@ -474,7 +480,8 @@ const state = createAppState();
       } else if (window.WATCHLIST_CONFIG.needsUsername) {
         // No name and no scan yet: say what to do instead of a scan that must fail (Tonight lists the steps).
         results.setAttribute('aria-busy', 'false');
-        results.innerHTML = '<p class="empty">Enter your Letterboxd user name under <a href="/settings">Settings</a>, then your watchlist loads here.</p>';
+        // One span: Tabler's .empty is a flex column and would put every link on its own line.
+        results.innerHTML = '<p class="empty"><span>No watchlist yet. Enter your Letterboxd user name under <a href="/settings">Settings</a>, add films with the search (<kbd>/</kbd>), or import a CSV under <a href="/settings/data#add-watchlist">Settings → Data</a>.</span></p>';
         document.getElementById('tonight-rows')?.replaceChildren();
         updateSyncLabel();
       } else if (!snapshot || snapshot.stale) {

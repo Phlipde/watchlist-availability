@@ -134,7 +134,7 @@ class TestHeader:
         html = client.get("/settings/data").get_data(as_text=True)
         start = html.index('<nav class="page-nav"')
         nav = html[start : html.index("</nav>", start)]
-        assert nav.count("<a ") == 4 and "/settings" not in nav
+        assert nav.count("<a ") == 5 and "/settings" not in nav
         menu = html[html.index('id="profile-pop"') :]
         assert '<a class="menu-item" href="/settings" aria-current="page">' in menu
         assert 'href="/settings" aria-current' not in client.get("/").get_data(as_text=True)
@@ -220,6 +220,13 @@ class TestFirstStart:
         assert "Set up in a minute" in page and "Letterboxd user name" in page
         settings.update({"letterboxd_username": "someone"})
         assert "Set up in a minute" not in client.get("/").get_data(as_text=True)
+
+    def test_a_film_added_here_is_a_watchlist_too(self, client, store):
+        page = client.get("/").get_data(as_text=True)
+        assert "Import a CSV export from Letterboxd or IMDb" in page and "Search for films" in page
+        store.add_watchlist_item(949, "Heat", 1995, profile_id=1)
+        assert "Set up in a minute" not in client.get("/").get_data(as_text=True)
+        assert "Films you add here count too: 1 so far" in client.get("/settings").get_data(as_text=True)
 
 
 class TestFlagPictures:

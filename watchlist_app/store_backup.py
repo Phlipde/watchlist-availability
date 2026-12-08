@@ -11,11 +11,11 @@ from .store_schema import CHANGE_IDENTITY, INTERNAL_SETTINGS, MATCHES_CHANGED_SE
 
 _CHANGE_NAMES = ("created", "country", "film_key", "title", "year", "provider", "change")
 # The lists one person owns in a backup: v1 has them at the top, v2 in each entry of "profiles".
-_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans")
+_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans", "watchlist", "seen")
 
 
 def _personal_parts(entry) -> list[list] | None:
-    """The four lists of one person (a missing one is empty); None when one is not a list."""
+    """The lists of one person (a missing one is empty); None when one is not a list."""
     if not isinstance(entry, dict):
         return None
     parts = [entry.get(name) or [] for name in _PERSONAL_PARTS]
@@ -28,22 +28,22 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
     def _public_settings(self, sql: str, parameters=()) -> dict[str, str]:
         return {key: value for key, value in self._read(sql, parameters) if key not in INTERNAL_SETTINGS}
 
-    def export_backup(self) -> dict:
+    def export_backup(self, only_profile: int | None = None) -> dict:
         """Everything worth keeping: global settings, match corrections and per profile its settings,
-        favorites, flags, change history and the last scan per country.
+        favorites, flags, own watchlist, seen films and change history.
 
-        Film data and offers are left out; the next scan fetches them again.
+        With only_profile: that one person, without the parts everyone shares (a friend's own export).
+
+        Film data, offers and scans are left out; the next scan fetches them again. Old backups that
+        still hold scans restore them.
         """
         from . import store as store_module  # read at call time, so tests can change the version
 
         profiles = []
-        for profile_id, name, email in self._read("SELECT id, name, email FROM profiles ORDER BY id"):
-            latest_ids = [
-                row[0]
-                for row in self._read(
-                    "SELECT max(id) FROM scans WHERE profile_id = ? GROUP BY country", (profile_id,)
-                )
-            ]
+        where, parameters = ("WHERE id = ?", (only_profile,)) if only_profile is not None else ("", ())
+        for profile_id, name, email in self._read(
+            f"SELECT id, name, email FROM profiles {where} ORDER BY id", parameters
+        ):
             changes = self._read(
                 f"SELECT {', '.join(_CHANGE_NAMES)} FROM changes WHERE profile_id = ? ORDER BY id",
                 (profile_id,),
@@ -56,11 +56,23 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                         "SELECT key, value FROM profile_settings WHERE profile_id = ?", (profile_id,)
                     ),
                     "favorites": self.list_favorites(profile_id=profile_id),
+                    "watchlist": self.list_watchlist_items(profile_id=profile_id),
+                    "seen": [
+                        {key: value for key, value in entry.items() if key != "id"}
+                        for entry in self.list_seen(profile_id=profile_id)
+                    ],
                     "flags": self.list_flags(profile_id=profile_id),
                     "changes": [dict(zip(_CHANGE_NAMES, row, strict=True)) for row in changes],
-                    "scans": [self.get_scan(scan_id) for scan_id in latest_ids],
                 }
             )
+        if only_profile is not None:
+            return {
+                "version": store_module.BACKUP_VERSION,
+                "exported_at": time.time(),
+                "settings": {},
+                "matches": [],
+                "profiles": profiles,
+            }
         return {
             "version": store_module.BACKUP_VERSION,
             "exported_at": time.time(),
@@ -118,9 +130,17 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             take_over = take_over and profile_id != 1
             people.append((profile_id if profile_id is not None else self._new_profile(profile, now), parts))
 
-        counts = {"favorites": 0, "changes": 0, "scans": 0, "matches": 0, "skipped": skipped}
-        for profile_id, (favorites, flags, changes, scans) in people:
-            for name, value in self._import_person(profile_id, favorites, flags, changes, scans, now).items():
+        counts = {
+            "favorites": 0,
+            "watchlist": 0,
+            "seen": 0,
+            "changes": 0,
+            "scans": 0,
+            "matches": 0,
+            "skipped": skipped,
+        }
+        for profile_id, parts in people:
+            for name, value in self._import_person(profile_id, *parts, now=now).items():
                 counts[name] += value
 
         for raw_match in matches:
@@ -153,7 +173,16 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
         return bool(rows[0][0])
 
     def _import_person(
-        self, profile_id: int, favorites: list, flags: list, changes: list, scans: list, now: float
+        self,
+        profile_id: int,
+        favorites: list,
+        flags: list,
+        changes: list,
+        scans: list,
+        watchlist: list,
+        seen: list,
+        *,
+        now: float,
     ) -> dict[str, int]:
         skipped = 0
         imported_favorites = 0
@@ -165,12 +194,37 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             self.add_favorite(favorite, profile_id=profile_id)
             imported_favorites += 1
 
+        imported_watchlist = 0
+        for raw_item in watchlist:
+            item = validation.clean_watchlist_item(raw_item, now)
+            if item is None:
+                skipped += 1
+                continue
+            self.add_watchlist_item(
+                item["tmdb_id"], item["title"], item["year"], item["added_at"], profile_id=profile_id
+            )
+            imported_watchlist += 1
+
         for raw_flag in flags:
             flag = validation.clean_flag(raw_flag, now)
             if flag is None:
                 skipped += 1
                 continue
             self.set_flag(flag["key"], flag["flag"], flag["until"], profile_id=profile_id)
+        if any(isinstance(raw, dict) and raw.get("flag") == "seen" for raw in flags):
+            self.adopt_seen_flags()  # a backup from before layout 6
+
+        known_seen = {(entry["tmdb_id"], entry["seen_on"]) for entry in self.list_seen(profile_id=profile_id)}
+        imported_seen = 0
+        for raw_seen in seen:
+            entry = validation.clean_seen(raw_seen, now)
+            if entry is None:
+                skipped += 1
+                continue
+            if (entry["tmdb_id"], entry["seen_on"]) not in known_seen:  # a restore twice adds nothing
+                known_seen.add((entry["tmdb_id"], entry["seen_on"]))
+                self.add_seen(entry, profile_id=profile_id)
+                imported_seen += 1
 
         known = {
             tuple(row)
@@ -218,6 +272,8 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             imported_scans += 1
         return {
             "favorites": imported_favorites,
+            "watchlist": imported_watchlist,
+            "seen": imported_seen,
             "changes": sum(len(group) for group in new_changes.values()),
             "scans": imported_scans,
             "skipped": skipped,

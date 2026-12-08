@@ -155,7 +155,7 @@ cp .env.example .env   # put TMDB_API_KEY and LETTERBOXD_USERNAME into it
 docker compose up -d --build
 ```
 
-The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` (default 99/100, Unraid's *nobody*/*users*). `/health` checks the database and the schedule and is the Docker healthcheck. A backup of settings, favorites, history and the last scan is written once a day to `/data/backups/` (the newest 7 stay); restore one with *Settings → Restore backup*.
+The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` (default 99/100, Unraid's *nobody*/*users*). `/health` checks the database and the schedule and is the Docker healthcheck. A backup of settings, favorites, flags and history (no film data; the next scan fetches it) is written once a day to `/data/backups/` (the newest 7 stay); restore one with *Settings → Restore backup*.
 
 **Unraid:** build the image on the server (`docker build -t watchlist-availability .` from a clone), add `unraid-template.xml` under *Docker → Add Container → Template*, and map `/data` to `/mnt/user/appdata/watchlist-availability`. To update: pull, build again, recreate the container; the data stays in `/data`. GitHub builds and starts the image on every push (`.github/workflows/docker.yml`).
 
@@ -173,6 +173,34 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 | `WATCHLIST_DISABLE_SCHEDULER` | not set | `1` switches off automatic scans in this process |
 | `WATCHLIST_DEV` | not set | `1` opens `/dev/ui`, a page with every button, menu and chip in every state (also open in debug mode) |
 | `WATCHLIST_TRUSTED_HOSTS` | not set | Host names you reach the app under behind a proxy that changes `Host`, comma-separated |
+| `WATCHLIST_CF_TEAM_DOMAIN`, `WATCHLIST_CF_AUD` | not set | Login mode behind Cloudflare Access: your team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag. Both set: every request needs a valid Access token, and each person sees only the profile with their e-mail |
+| `WATCHLIST_TMDB_DAILY_LIMIT` | `20000` | Most TMDB requests per day; above it scans stop until midnight (`0` = no limit). The status page shows today's count |
+| `WATCHLIST_SCAN_ACTIVE_DAYS` | `0` | Scan automatically only profiles that opened the app in this many days (`0` = every profile). Useful with friends who rarely look |
+| `WATCHLIST_ADMIN_EMAILS` | not set | In login mode, the e-mails (comma-separated) that may switch profiles, manage them, restore backups and change shared settings |
+| `WATCHLIST_HEALTHCHECK_URL` | not set | A healthchecks.io ping URL or Uptime Kuma push URL. Pinged once a day after the backup is written, `<url>/fail` when it fails; no ping for a day means the app or its backup is down |
+
+### Backups
+
+Once a day the app writes `/data/backups/backup-<date>.json` (the newest 7 stay). To keep an encrypted copy elsewhere, the `offsite-backup` service copies that folder with rclone once a day:
+
+1. Create a bucket at a storage service (Backblaze B2 has 10 GB free) and an application key for it.
+2. Run `docker run --rm -it -v ./rclone:/config/rclone rclone/rclone config` and create two remotes: `offsite` (type `b2`, your key) and `offsite-crypt` (type `crypt`, remote `offsite:<bucket>`, with a password). **Keep the crypt password somewhere else, too: without it the copies cannot be read.** The `rclone/` folder holds the keys and is git-ignored.
+3. Start it: `docker compose --profile offsite up -d`. Check the first copy: `docker compose run --rm offsite-backup "rclone ls offsite-crypt:watchlist"`.
+4. Optional: set `WATCHLIST_HEALTHCHECK_URL` to get a message when no backup was written for a day. It does not see the upload; an expired storage key shows only in `docker compose logs offsite-backup`.
+
+To restore, fetch a file into `./restore`: `docker run --rm -v ./rclone:/config/rclone -v ./restore:/restore rclone/rclone copy offsite-crypt:watchlist/backup-<date>.json /restore`. Then *Settings → Restore backup*. Into a fresh install the backup's first profile becomes profile 1. Not in a backup: film data and scans (the next scan fetches them again) and the secret feed addresses (friends get new calendar and RSS links).
+
+### Share with friends (Cloudflare Access)
+
+The app has no login of its own. To let friends in, put it behind Cloudflare Access (free for up to 50 people); the plan is in `docs/PLAN-server-freunde.md`.
+
+1. In Cloudflare Zero Trust create a **tunnel** and copy its token into `.env` as `CLOUDFLARE_TUNNEL_TOKEN`. Point the tunnel's public host name at `http://watchlist-availability:5000`.
+2. Create an **Access application** for that host name with a policy that allows your friends' e-mail addresses. Copy its *Application Audience (AUD) tag*.
+3. Add a second policy with action **Bypass** for the paths `/calendar.ics`, `/feed.xml`, `/tile` and `/api/sensors`: calendar apps and Home Assistant cannot sign in. These addresses carry a secret `?token=` instead (Settings → Data & status).
+4. In `.env` set `WATCHLIST_CF_TEAM_DOMAIN=https://<team>.cloudflareaccess.com`, `WATCHLIST_CF_AUD=<the tag>` and `WATCHLIST_ADMIN_EMAILS=<your e-mail>`.
+5. Give each friend a profile with their e-mail (Settings → Profiles), remove `ports:` from `docker-compose.yml` and start with `docker compose --profile tunnel up -d`.
+
+Each friend then sees only the profile with their e-mail; an address without a profile is turned away.
 
 ### Install on Android
 

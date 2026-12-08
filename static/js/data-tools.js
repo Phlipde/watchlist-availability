@@ -91,22 +91,11 @@ async function refresh() {
 
 // The hidden films one by one, each with its own Unhide.
 const list = document.getElementById('hidden-list');
-const seenList = document.getElementById('seen-list');
-const seenSection = document.getElementById('seen-section');
 async function showList() {
   const flags = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'watched');
   const titles = new Map(((await (await fetch('/api/latest')).json()).results || []).map(film => [film.key, film.title]));
-  const seen = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'seen');
-  seenSection.hidden = seen.length === 0;
-  seenList.innerHTML = seen.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unmark="${escapeHtml(item.key)}">Unmark</button></li>`).join('');
   list.innerHTML = flags.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unhide="${escapeHtml(item.key)}">Unhide</button></li>`).join('');
 }
-seenList?.addEventListener('click', async event => {
-  const unmark = event.target.closest('[data-unmark]');
-  if (!unmark) return;
-  const response = await fetch(`/api/flags/${encodeURIComponent(unmark.dataset.unmark)}`, {method: 'DELETE'});
-  if (response.ok) showList();
-});
 list?.addEventListener('click', async event => {
   const unhide = event.target.closest('[data-unhide]');
   if (!unhide) return;
@@ -125,3 +114,62 @@ button?.addEventListener('click', async () => {
 });
 
 refresh();
+
+// Add a watchlist or films seen: the server finds the films on TMDB and says what it would add; the button saves them.
+const postJson = async (url, body) => {
+  const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Could not read this file.');
+  return data;
+};
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+function wireImport({input, text, go, api, noun, saved}) {
+  let found = [];
+  document.getElementById(input)?.addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    found = [];
+    go.hidden = true;
+    text.hidden = false;
+    text.textContent = 'Finding the films on TMDB…';
+    try {
+      const preview = await postJson(`${api}/import/preview`, {csv: await file.text()});
+      found = preview.new;
+      const missing = preview.missing.length
+        ? ` Not found: ${preview.missing.slice(0, 10).join(', ')}${preview.missing.length > 10 ? ` and ${preview.missing.length - 10} more` : ''}.`
+        : '';
+      text.textContent = `${preview.found} found · ${preview.already} already there · ${preview.new.length} new.${missing}`;
+      go.textContent = `Add ${plural(found.length, noun)}`;
+      go.hidden = !found.length;
+    } catch (error) {
+      text.textContent = error.message;
+    }
+  });
+  go?.addEventListener('click', async () => {
+    go.disabled = true;
+    try {
+      const answer = await postJson(`${api}/import`, {films: found});
+      found = [];
+      go.hidden = true;
+      text.textContent = await saved(answer);
+    } catch (error) {
+      text.textContent = error.message;
+    }
+    go.disabled = false;
+  });
+}
+wireImport({
+  input: 'import-watchlist', text: document.getElementById('watchlist-preview'), go: document.getElementById('watchlist-go'),
+  api: '/api/watchlist', noun: 'film',
+  saved: async ({added}) => {
+    // The films need their offers: a scan fetches them (it reconnects to one already running).
+    const scan = await fetch('/api/scan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    return `Added ${plural(added, 'film')}. ${scan.ok ? 'A scan has started; they show on the watchlist when it is done.' : 'They show after the next scan.'}`;
+  },
+});
+wireImport({
+  input: 'import-seen', text: document.getElementById('seen-preview'), go: document.getElementById('seen-go'),
+  api: '/api/seen', noun: 'viewing',
+  saved: async ({added, dated}) => `Added ${plural(added, 'viewing')}${dated ? `; ${plural(dated, 'viewing')} got its day` : ''}. They are on the Seen page.`,
+});

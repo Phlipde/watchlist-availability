@@ -15,4 +15,43 @@ services:
       TZ: ${TZ:-Europe/Berlin}
       PUID: ${PUID:-99}
       PGID: ${PGID:-100}
+      # Sharing with friends behind Cloudflare Access (README, "Share with friends"). Empty: no login.
+      WATCHLIST_CF_TEAM_DOMAIN: ${WATCHLIST_CF_TEAM_DOMAIN:-}
+      WATCHLIST_CF_AUD: ${WATCHLIST_CF_AUD:-}
+      WATCHLIST_ADMIN_EMAILS: ${WATCHLIST_ADMIN_EMAILS:-}
+      # A healthchecks.io or Uptime Kuma push URL, pinged after each daily backup (README, "Backups").
+      WATCHLIST_HEALTHCHECK_URL: ${WATCHLIST_HEALTHCHECK_URL:-}
     restart: unless-stopped
+
+  # The tunnel to Cloudflare: start with `docker compose --profile tunnel up -d`. Then remove the
+  # `ports:` above, so the app is only reachable through Cloudflare (where Access checks the login).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - watchlist-availability
+    restart: unless-stopped
+    profiles: ["tunnel"]
+
+  # Off-site copy of the daily backups (README, "Backups"): `docker compose --profile offsite up -d`.
+  # `copy`, never `sync`: a wiped local folder must not remove the copies. Remote files older than
+  # 150 days go.
+  offsite-backup:
+    image: rclone/rclone:latest
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        while true; do
+        rclone copy /backups "$${RCLONE_REMOTE}" &&
+        rclone delete --min-age 150d "$${RCLONE_REMOTE}";
+        sleep 86400;
+        done
+    volumes:
+      - ./data/backups:/backups:ro
+      - ./rclone:/config/rclone
+    environment:
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-offsite-crypt:watchlist}
+    restart: unless-stopped
+    profiles: ["offsite"]

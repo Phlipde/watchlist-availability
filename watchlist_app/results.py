@@ -15,8 +15,8 @@ from .tmdb import clean_year
 
 DEFAULT_SCAN_WORKERS = 6
 
-# lookup(title, year, slug, country, api_key) -> dict | None, see watchlist_app.lookup.
-Lookup = Callable[[str, int | None, str | None, str, str | None], dict | None]
+# lookup(title, year, slug, country, api_key[, tmdb_id=]) -> dict | None, see watchlist_app.lookup.
+Lookup = Callable[..., dict | None]
 
 
 def scan_workers() -> int:
@@ -55,6 +55,7 @@ def make_film(entry: WatchlistEntry, found: dict, targets: dict[str, str] | None
         vote_count=details.get("vote_count"),
         director=details.get("director"),
         original_title=details.get("original_title"),
+        local_title=found.get("local_title"),
         imdb_id=details.get("imdb_id"),
         cast=list(details.get("cast") or []),
         keywords=list(details.get("keywords") or []),
@@ -104,7 +105,9 @@ def build_results(
             return "cancelled", None
         entry = entries[index]
         try:
-            found = lookup(entry.title, clean_year(entry.year), entry.slug, country, api_key)
+            details = (entry.title, clean_year(entry.year), entry.slug, country, api_key)
+            # Only entries with an id pass it on, so lookups that do not know the keyword keep working.
+            found = lookup(*details, tmdb_id=entry.tmdb_id) if entry.tmdb_id else lookup(*details)
         except Exception as exc:  # one broken film must not stop the scan
             return "failed", exc
         if found is None:

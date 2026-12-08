@@ -2,7 +2,7 @@
 
 import time
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 
 from watchlist_app import costs, providers, validation
 from watchlist_app.config import valid_country
@@ -59,14 +59,37 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         flag = validation.clean_flag(
             {"key": movie_key, "flag": body.get("flag"), "until": now + validation.NOT_NOW_SECONDS}, now
         )
-        if flag is None:
-            return jsonify({"error": "The flag must be watched, seen or not_now."}), 400
+        if flag is None or flag["flag"] == "seen":  # seen films have their own table since layout 6
+            return jsonify({"error": "The flag must be watched or not_now."}), 400
         store.set_flag(flag["key"], flag["flag"], flag["until"], profile_id=active_profile_id())
         return jsonify({"ok": True, **flag})
 
     @app.delete("/api/flags/<path:movie_key>")
     def clear_flag(movie_key: str):
         store.clear_flag(movie_key, profile_id=active_profile_id())
+        return jsonify({"ok": True})
+
+    # ----- films seen -----
+
+    @app.get("/api/seen")
+    def list_seen():
+        return jsonify(store.list_seen(profile_id=active_profile_id()))
+
+    @app.post("/api/seen")
+    def add_seen():
+        """One viewing. A film of the watchlist kept here leaves it; the answer says so, for an undo."""
+        entry = validation.clean_seen({**(request.get_json(silent=True) or {}), "source": "app"})
+        if entry is None:
+            return jsonify({"error": "A film needs a TMDB id and a title; the day must not be ahead."}), 400
+        pid = active_profile_id()
+        entry["id"] = store.add_seen(entry, profile_id=pid)
+        left_watchlist = store.remove_watchlist_item(entry["tmdb_id"], profile_id=pid)
+        return jsonify({**entry, "left_watchlist": left_watchlist}), 201
+
+    @app.delete("/api/seen/<int:seen_id>")
+    def remove_seen(seen_id: int):
+        if not store.remove_seen(seen_id, profile_id=active_profile_id()):
+            return jsonify({"error": "This viewing is not stored."}), 404
         return jsonify({"ok": True})
 
     @app.get("/api/changes/<path:movie_key>")
@@ -122,7 +145,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.get("/api/profiles")
     def list_profiles():
-        return jsonify(store.list_profiles())
+        return jsonify(g.profiles)  # a friend in login mode sees only their own
 
     @app.post("/api/profiles")
     def add_profile():

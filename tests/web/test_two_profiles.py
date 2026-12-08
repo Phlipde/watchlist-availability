@@ -200,14 +200,18 @@ class TestStatsAndDataPerProfile:
         assert "This profile (Anna)" in html and "Shared by all profiles" in html
         assert "Favorites: <strong>2</strong>" in html and "Recent scans of Anna" in html
 
-    def test_data_page_links_feeds_and_sensors_to_the_active_profile(self, client, anna_data):
+    def test_data_page_links_feeds_and_sensors_to_the_active_profile(self, client, store, anna_data):
+        from web import auth
+
         anna = anna_data
         html = client.get(f"/settings/data?profile={anna}").get_data(as_text=True)
+        token = auth.feed_token(store, anna)
         for path in ("calendar.ics", "feed.xml", "tile", "api/sensors"):
-            assert f"http://localhost/{path}?profile={anna}</code>" in html, path
-        assert "/feed.xml?profile=1</code>" in client.get("/settings/data").get_data(as_text=True)
+            assert f"http://localhost/{path}?token={token}</code>" in html, path
+        mine = auth.feed_token(store, 1)
+        assert f"/feed.xml?token={mine}</code>" in client.get("/settings/data").get_data(as_text=True)
         subscriptions = client.get(f"/subscriptions?profile={anna}").get_data(as_text=True)
-        assert f'href="/calendar.ics?profile={anna}"' in subscriptions
+        assert f'href="/calendar.ics?token={token}"' in subscriptions
 
     def test_notifications_are_labelled_and_tested_per_profile(self, client, settings, anna, monkeypatch):
         settings.update({"notify_kind": "ntfy", "notify_url": "https://ntfy.example/me"})
@@ -215,7 +219,9 @@ class TestStatsAndDataPerProfile:
             {"notify_kind": "webhook", "notify_url": "https://hook.example/anna"}
         )
         sent = []
-        monkeypatch.setattr(routes.notifications, "send", lambda kind, url, *rest: sent.append((kind, url)))
+        monkeypatch.setattr(
+            routes.notifications, "send", lambda kind, url, *rest, **options: sent.append((kind, url))
+        )
         assert "Notifications for Anna" in client.get(f"/settings?profile={anna}").get_data(as_text=True)
         client.set_cookie("wl_profile", str(anna))
         assert client.post("/api/notify/test").status_code == 200

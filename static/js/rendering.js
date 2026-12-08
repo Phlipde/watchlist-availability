@@ -125,12 +125,13 @@ export function filmCard(film, section, context) {
   const grey = context.greyKeys.has(key) ? ' rescan-unavailable' : '';
   // Status and note only in the favorites view (and in the details), so the cards do not jump.
   const favoriteControls = favorite && context.favoritesOnly ? favoriteFields(key, film.title, savedFavorite) : '';
-  // At most one status on the poster, as text: watched beats new.
+  // At most one status on the poster, as text: hidden beats seen, seen beats new.
   const {added, removed} = selectedChanges(film, context.selected);
   const watched = savedFavorite.status === 'watched' || Boolean(context.watched?.has(key));
   const hidden = Boolean(context.hiddenKeys?.has(key));
   const badge = watched
     ? '<span class="poster-badge">Hidden</span>'
+    : context.seenKeys?.has(key) ? '<span class="poster-badge">Seen</span>'
     : added.length ? `<span class="poster-badge poster-badge-new" title="New on ${escapeHtml(added.join(', '))}">New<span class="visually-hidden"> on ${escapeHtml(added.join(', '))}</span></span>`
       : removed.length ? `<span class="poster-badge poster-badge-gone" title="Gone from ${escapeHtml(removed.join(', '))}">Gone<span class="visually-hidden"> from ${escapeHtml(removed.join(', '))}</span></span>` : '';
   // Heart at the top right of the poster; compare, not now and hide on a bar at its foot (hover, focus, long press).

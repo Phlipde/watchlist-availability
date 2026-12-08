@@ -7,8 +7,20 @@ REGIONS_SETTING = "tmdb_regions"  # the countries TMDB has offers for, as JSON w
 # The highest profile id ever given out: ids are not reused, so an old cookie or device value
 # never opens a new person's profile.
 LAST_PROFILE_SETTING = "profile_last_id"
+# A profile's secret for its feed addresses (calendar, RSS, tile, sensors): those apps cannot sign in.
+FEED_TOKEN_SETTING = "feed_token"
+# When the profile last opened the app; with WATCHLIST_SCAN_ACTIVE_DAYS only recent ones are scanned.
+LAST_SEEN_SETTING = "last_seen"
 INTERNAL_SETTINGS = frozenset(
-    {MATCHES_CHANGED_SETTING, "notify_token", "notify_state", REGIONS_SETTING, LAST_PROFILE_SETTING}
+    {
+        MATCHES_CHANGED_SETTING,
+        "notify_token",
+        "notify_state",
+        REGIONS_SETTING,
+        LAST_PROFILE_SETTING,
+        FEED_TOKEN_SETTING,
+        LAST_SEEN_SETTING,
+    }
 )
 # Settings of one person, kept in profile_settings; every other key stays global in settings.
 PROFILE_SETTING_KEYS = frozenset(
@@ -60,7 +72,28 @@ JOB_FIELDS = (
     "scan_id",
 )
 
-_SCHEMA = """
+# The films a profile has seen: one row per viewing; title and poster stay when film data is purged.
+_SEEN_TABLE = """
+CREATE TABLE IF NOT EXISTS seen_films (
+    id INTEGER PRIMARY KEY,
+    profile_id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    title VARCHAR(300) NOT NULL,
+    year INTEGER,
+    poster_path VARCHAR(100),
+    runtime INTEGER,
+    seen_on VARCHAR(10),
+    rating REAL,
+    note VARCHAR(1000) NOT NULL DEFAULT '',
+    source VARCHAR(20) NOT NULL DEFAULT 'app',
+    added_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS seen_by_film ON seen_films (profile_id, tmdb_id);
+CREATE INDEX IF NOT EXISTS seen_by_day ON seen_films (profile_id, seen_on);
+"""
+
+_SCHEMA = (
+    """
 CREATE TABLE IF NOT EXISTS film_ids (
     film_key TEXT PRIMARY KEY,
     tmdb_id INTEGER,
@@ -191,6 +224,34 @@ CREATE TABLE IF NOT EXISTS watched (
     film_key TEXT NOT NULL,
     PRIMARY KEY (profile_id, film_key)
 );
+CREATE TABLE IF NOT EXISTS watchlist_items (
+    profile_id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    title VARCHAR(300) NOT NULL,
+    year INTEGER,
+    added_at REAL NOT NULL,
+    PRIMARY KEY (profile_id, tmdb_id)
+);
+"""
+    + _SEEN_TABLE
+)
+
+# The old "seen" marks (flags, no date) become seen films; titles and posters from the stored film data.
+# Used by migration 6 and by restoring a backup made before it.
+ADOPT_SEEN_FLAGS_SQL = """
+INSERT INTO seen_films (profile_id, tmdb_id, title, year, poster_path, source, added_at)
+SELECT f.profile_id, CAST(f.movie_key AS INTEGER),
+    COALESCE(
+        (SELECT i.title FROM film_ids i WHERE i.tmdb_id = CAST(f.movie_key AS INTEGER) LIMIT 1), f.movie_key
+    ),
+    (SELECT i.year FROM film_ids i WHERE i.tmdb_id = CAST(f.movie_key AS INTEGER) LIMIT 1),
+    (SELECT m.poster_path FROM films m WHERE m.tmdb_id = CAST(f.movie_key AS INTEGER)),
+    'app', (julianday('now') - 2440587.5) * 86400.0
+FROM flags f
+WHERE f.flag = 'seen' AND f.movie_key NOT GLOB '*[^0-9]*' AND f.movie_key != ''
+    AND NOT EXISTS (SELECT 1 FROM seen_films s
+        WHERE s.profile_id = f.profile_id AND s.tmdb_id = CAST(f.movie_key AS INTEGER));
+DELETE FROM flags WHERE flag = 'seen' AND movie_key NOT GLOB '*[^0-9]*' AND movie_key != '';
 """
 
 # The database layout is versioned with SQLite's `user_version`. Version 1 is the baseline of 2026-11-22 (the
@@ -198,7 +259,7 @@ CREATE TABLE IF NOT EXISTS watched (
 # and only runs on an empty database; an older one goes through the migrations.
 # A later change: put the SQL from version N-1 to N into _MIGRATIONS[N] (in BEGIN; ... COMMIT; with its
 # user_version, so a crash leaves the old layout), raise SCHEMA_VERSION to N and change _SCHEMA the same way.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 6
 _MIGRATIONS: dict[int, str] = {
     # 2: profiles; favorites, flags and service_history get profile_id in their key, scans, changes and jobs
     # an owner column. Everything that exists belongs to profile 1.
@@ -296,7 +357,37 @@ CREATE TABLE watched (
 PRAGMA user_version = 4;
 COMMIT;
 """,
+    # 5: films a profile put on its watchlist in the app, next to (or instead of) Letterboxd.
+    5: """
+BEGIN;
+CREATE TABLE IF NOT EXISTS watchlist_items (
+    profile_id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    title VARCHAR(300) NOT NULL,
+    year INTEGER,
+    added_at REAL NOT NULL,
+    PRIMARY KEY (profile_id, tmdb_id)
+);
+PRAGMA user_version = 5;
+COMMIT;
+""",
+    # 6: the films a profile has seen, with date, stars and note; the old "seen" marks move there.
+    6: "BEGIN;" + _SEEN_TABLE + ADOPT_SEEN_FLAGS_SQL + "PRAGMA user_version = 6;\nCOMMIT;\n",
 }
+
+SEEN_FIELDS = (
+    "id",
+    "tmdb_id",
+    "title",
+    "year",
+    "poster_path",
+    "runtime",
+    "seen_on",
+    "rating",
+    "note",
+    "source",
+    "added_at",
+)
 
 MATCH_FIELDS = ("film_key", "title", "year", "tmdb_id", "source", "checked_at", "last_seen")
 

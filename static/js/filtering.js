@@ -53,10 +53,9 @@ function runtimeMatches(maximum, minutes) {
   return !maximum || (minutes > 0 && minutes <= maximum);
 }
 
-// Films that drop out of the grid and Tonight: "Not now" until its date, and "seen" (marked watched here)
-// until a Letterboxd sync lists the film and the server removes the mark.
-export function hiddenFlagKeys(flags, nowSeconds) {
-  return new Set([...flags].filter(([, entry]) => entry.flag === 'seen' || (entry.flag === 'not_now' && entry.until > nowSeconds)).map(([key]) => key));
+// Films that drop out of the grid and Tonight: "Not now" until its date, and the films seen (seen.js keys).
+export function hiddenFlagKeys(flags, nowSeconds, seenKeys = []) {
+  return new Set([...[...flags].filter(([, entry]) => entry.flag === 'not_now' && entry.until > nowSeconds).map(([key]) => key), ...seenKeys]);
 }
 
 // Genres: any of the included ones, none of the excluded ones.
@@ -71,13 +70,14 @@ function commonMatches(film, filters, context) {
   if (!linkMatches(film, filters.link, context.availabilityOf)) return false;
   // Films set aside with "Not now" stay away until their date, unless asked for.
   if (!filters.showHidden && context.hiddenKeys?.has(key)) return false;
+  if (!filters.showSeen && context.seenKeys?.has(key)) return false;  // films marked watched (seen.js)
   const year = Number(film.year) || 0;
   const favoriteMatch = !filters.favoritesOnly || (
     context.favorites.has(key)
     && (filters.favoriteStatus === 'all' || context.favorites.get(key)?.status === filters.favoriteStatus)
   );
   return favoriteMatch
-    && [film.title, film.director, ...(film.cast || []), ...(film.keywords || [])]
+    && [film.title, film.local_title, film.director, ...(film.cast || []), ...(film.keywords || [])]
       .filter(Boolean)
       .some(value => String(value).toLowerCase().includes(filters.query))
     && genresMatch(filters.genres, film.genres)

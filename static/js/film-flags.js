@@ -1,3 +1,5 @@
+import {loadOwnList} from './own-list.js';
+import {loadSeen} from './seen.js';
 // Favorites and the Watched / Not now flags: loading, toggling with "Undo", and the status and note fields.
 import {favoriteFields} from './rendering.js';
 import {filmKey} from './filtering.js';
@@ -5,16 +7,20 @@ import {filmKey} from './filtering.js';
 export function createFilmFlags({state, results, showToast, renderFilms}) {
   async function loadFavorites() {
     // Both requests at once: the page redraws when they are in, and a later redraw steals the keyboard focus.
-    const [response, flags] = await Promise.all([
+    const [response, flags, ownList, seen] = await Promise.all([
       fetch('/api/favorites'),
       fetch('/api/flags').then(answer => (answer.ok ? answer.json() : []), () => []),
+      loadOwnList(),
+      loadSeen(),
     ]);
+    state.ownList = ownList;
+    state.seen = seen;
     const favorites = await response.json();
     state.favorites = new Map(favorites.map(movie => [movie.key, movie]));
     state.flags = new Map(flags.map(entry => [entry.key, entry]));
   }
   // A Not now that ran out counts as off.
-  const hasFlag = (key, flag) => { const entry = state.flags.get(key); return entry?.flag === flag && (flag === 'watched' || flag === 'seen' || entry.until > Date.now() / 1000); };
+  const hasFlag = (key, flag) => { const entry = state.flags.get(key); return entry?.flag === flag && (flag === 'watched' || entry.until > Date.now() / 1000); };
   // One film's flag on the server and in the state (`kind` null takes it off); false when it failed.
   async function saveFlag(key, kind) {
     const url = `/api/flags/${encodeURIComponent(key)}`;
@@ -72,21 +78,9 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     };
     if (!(await apply(turnOff ? null : flag))) return;
     const title = [...state.films, ...state.unavailable].find(film => filmKey(film) === key)?.title || 'Film';
-    const message = turnOff ? `${title}: back on the list` : flag === 'seen' ? `${title}: marked as watched` : flag === 'watched' ? `${title}: hidden away` : `${title}: set aside for 30 days`;
-    showToast(message, false, async () => { if (await apply(before?.flag ?? null)) { renderFilms(); syncSeenButton(key); } });
+    const message = turnOff ? `${title}: back on the list` : flag === 'watched' ? `${title}: hidden away` : `${title}: set aside for 30 days`;
+    showToast(message, false, async () => { if (await apply(before?.flag ?? null)) renderFilms(); });
     renderFilms();
-    syncSeenButton(key);
-  }
-  // The open drawer is not redrawn: its "Mark watched" button and the Letterboxd link follow the flag.
-  function syncSeenButton(key) {
-    const on = state.flags.get(key)?.flag === 'seen';
-    document.querySelectorAll(`.modal-flag[data-flag="seen"][data-key="${CSS.escape(key)}"]`).forEach(button => {
-      button.setAttribute('aria-pressed', String(on));
-      button.title = on ? 'Unmark watched' : 'Mark watched';
-      button.setAttribute('aria-label', button.title);
-    });
-    const log = document.getElementById('log-letterboxd');
-    if (log && document.getElementById('film-history')?.dataset.key === key) log.hidden = !on;
   }
   async function toggleFavorite(button) {
     const card = button.closest('.film');

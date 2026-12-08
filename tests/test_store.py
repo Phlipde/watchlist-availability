@@ -8,7 +8,6 @@ from tests.helpers import BUNDLE
 from tests.test_store_migration import _v1_database
 from watchlist_app import store as store_module
 from watchlist_app import store_base
-from watchlist_app.models import Film
 from watchlist_app.store import SCHEMA_VERSION, Store
 
 
@@ -174,10 +173,7 @@ class TestBackup:
         assert (profile["name"], profile["email"], profile["settings"]) == ("Me", None, {"country": "GB"})
         assert profile["favorites"][0]["notes"] == "n"
         assert profile["changes"][0]["provider"] == "Arte"
-        assert sorted((scan["country"], scan["created"]) for scan in profile["scans"]) == [
-            ("DE", 20.0),
-            ("GB", 30.0),
-        ]
+        assert "scans" not in profile  # film data: the next scan fetches it again
         assert "offers" not in backup and "films" not in backup
         # Only corrections made by hand are kept; the other matches are found again.
         assert backup["matches"] == [
@@ -186,10 +182,15 @@ class TestBackup:
 
     def test_restore_into_empty_database_and_again(self, store):
         self._fill(store)
-        backup = json.loads(json.dumps(store.export_backup()))
+        backup = store.export_backup()
+        # Backups made before 2026-12-08 still hold the last scan per country; they restore.
+        backup["profiles"][0]["scans"] = [store.latest_scan(c, profile_id=1) for c in ("DE", "GB")]
+        backup = json.loads(json.dumps(backup))
         fresh = Store(":memory:")
         assert fresh.import_backup(backup) == {
             "favorites": 1,
+            "watchlist": 0,
+            "seen": 0,
             "changes": 1,
             "scans": 2,
             "matches": 1,
@@ -201,14 +202,16 @@ class TestBackup:
         assert fresh.recent_changes("DE", 0, profile_id=1)[0]["created"] == 50.0
         restored = fresh.latest_scan("DE", profile_id=1)
         assert restored["created"] == 20.0
-        assert restored["results"][0] == {
-            **Film(title="Heat", year=1995, tmdb_id=949).to_dict(),
-            "providers": {"Netflix": ["flatrate"]},
-        }
+        # The scan reads Heat's details from the films table of the store it came from.
+        heat = restored["results"][0]
+        assert (heat["title"], heat["runtime"], heat["overview"]) == ("Heat", 148, "A thief.")
+        assert heat["providers"] == {"Netflix": ["flatrate"]}
         assert fresh.get_id("lb:heat-1995")["source"] == "manual"
         # Restoring the same file twice adds nothing.
         assert fresh.import_backup(backup) == {
             "favorites": 1,
+            "watchlist": 0,
+            "seen": 0,
             "changes": 0,
             "scans": 0,
             "matches": 0,
@@ -280,7 +283,15 @@ class TestBackup:
             "matches": [{"film_key": "lb:x", "tmdb_id": "7"}, {"film_key": "lb:y", "tmdb_id": attack}],
         }
         counts = store.import_backup(backup)
-        assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 1, "skipped": 6}
+        assert counts == {
+            "favorites": 1,
+            "watchlist": 0,
+            "seen": 0,
+            "changes": 1,
+            "scans": 1,
+            "matches": 1,
+            "skipped": 6,
+        }
         favorite = store.list_favorites(profile_id=1)[0]
         assert (favorite["year"], favorite["rating"], favorite["status"]) == (None, None, "plan")
         scan = store.latest_scan("DE", profile_id=1)

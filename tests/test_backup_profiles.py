@@ -9,6 +9,7 @@ import pytest
 from watchlist_app.config import Settings
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
+from watchlist_app.validation import clean_favorite
 
 HEAT = {"key": "949", "tmdb_id": 949, "title": "Heat", "year": 1995, "providers": {"Netflix": ["flatrate"]}}
 V1_BACKUP = {
@@ -71,7 +72,16 @@ def _add_profile(store, name, email=None):
 
 def test_a_version_1_backup_restores_into_profile_1(store, tmp_path):
     counts = _restore(store, tmp_path, copy.deepcopy(V1_BACKUP))
-    assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 1, "skipped": 0, "settings": 4}
+    assert counts == {
+        "favorites": 1,
+        "watchlist": 0,
+        "seen": 0,
+        "changes": 1,
+        "scans": 1,
+        "matches": 1,
+        "skipped": 0,
+        "settings": 4,
+    }
     assert store.list_favorites(profile_id=1)[0]["notes"] == "n"
     assert store.list_flags(profile_id=1) == [{"key": "348", "flag": "watched", "until": None}]
     assert store.recent_changes("DE", 0, profile_id=1)[0]["provider"] == "Arte"
@@ -92,7 +102,16 @@ def test_a_version_1_backup_with_target_profile_2_lands_in_profile_2_only(store,
     second = _add_profile(store, "ben")
     counts = _restore(store, tmp_path, copy.deepcopy(V1_BACKUP), target_profile=second)
     # Already in profile 1 is no reason to skip: profile 2 gets its own copy (matches are shared).
-    assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 0, "skipped": 0, "settings": 4}
+    assert counts == {
+        "favorites": 1,
+        "watchlist": 0,
+        "seen": 0,
+        "changes": 1,
+        "scans": 1,
+        "matches": 0,
+        "skipped": 0,
+        "settings": 4,
+    }
     assert store.list_favorites(profile_id=second)[0]["key"] == "949"
     assert store.list_flags(profile_id=second)[0]["key"] == "348"
     assert len(store.recent_changes("DE", 0, profile_id=second)) == 1
@@ -125,7 +144,7 @@ def _two_profiles(store, tmp_path):
 
 
 def _summary(backup):
-    """What a backup holds per profile; scans are rebuilt on import (new ids, filled-in film fields)."""
+    """What a backup holds per profile."""
     return [
         (
             profile["name"],
@@ -134,7 +153,6 @@ def _summary(backup):
             [(f["key"], f["status"], f["notes"]) for f in profile["favorites"]],
             profile["flags"],
             profile["changes"],
-            sorted((scan["country"], scan["created"], len(scan["results"])) for scan in profile["scans"]),
         )
         for profile in backup["profiles"]
     ] + [backup["settings"], backup["matches"]]
@@ -145,13 +163,19 @@ def test_two_profiles_survive_a_round_trip(store, tmp_path):
     backup = json.loads(json.dumps(store.export_backup()))
     assert backup["version"] == 2 and backup["settings"] == {"scan_interval_hours": "24"}
     assert [(p["name"], p["email"]) for p in backup["profiles"]] == [("Me", None), ("ben", "ben@example.org")]
-    assert sorted((s["country"], s["created"]) for s in backup["profiles"][1]["scans"]) == [
-        ("DE", 20.0),
-        ("GB", 40.0),
-    ]
+    assert all("scans" not in p for p in backup["profiles"])
     fresh = Store(":memory:")
     counts = _restore(fresh, tmp_path, backup)
-    assert counts == {"favorites": 2, "changes": 2, "scans": 3, "matches": 1, "skipped": 0, "settings": 5}
+    assert counts == {
+        "favorites": 2,
+        "watchlist": 0,
+        "seen": 0,
+        "changes": 2,
+        "scans": 0,
+        "matches": 1,
+        "skipped": 0,
+        "settings": 5,
+    }
     assert fresh._read("SELECT id, name, email FROM profiles ORDER BY id") == [
         (1, "Me", None),
         (2, "ben", "ben@example.org"),
@@ -226,3 +250,13 @@ def test_a_new_profile_is_created_with_its_email_and_settings(store, tmp_path):
 def test_a_damaged_version_2_backup_is_refused(store, backup):
     with pytest.raises(ValueError):
         store.import_backup(backup)
+
+
+def test_a_restored_favorite_keeps_the_day_it_was_added():
+    store = Store(":memory:")
+    store.add_favorite({"key": "949", "title": "Heat", "added_at": "2026-11-17 21:03:26"}, profile_id=1)
+    backup = json.loads(json.dumps(store.export_backup()))
+    fresh = Store(":memory:")
+    fresh.import_backup(backup)
+    assert fresh.list_favorites(profile_id=1)[0]["added_at"] == "2026-11-17 21:03:26"
+    assert clean_favorite({"key": "348", "title": "Alien", "added_at": "yesterday"})["added_at"] is None

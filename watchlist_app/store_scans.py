@@ -3,8 +3,14 @@
 import json
 import time
 
+from .models import DETAIL_FIELDS, LIST_DETAIL_FIELDS
 from .store_base import StoreBase
 from .store_schema import JOB_FIELDS
+
+
+def _moved_down(film: dict) -> dict:
+    position = film.get("watchlist_position")
+    return film if position is None else {**film, "watchlist_position": position + 1}
 
 
 class ScanStore(StoreBase):
@@ -34,8 +40,8 @@ class ScanStore(StoreBase):
                 country,
                 source_name,
                 watchlist_key,
-                json.dumps(results),
-                json.dumps(unavailable),
+                json.dumps(self._slim(results)),
+                json.dumps(self._slim(unavailable)),
                 json.dumps(stats),
             ),
         )
@@ -48,6 +54,47 @@ class ScanStore(StoreBase):
         assert cursor.lastrowid is not None
         return cursor.lastrowid
 
+    def _details_of(self, films: list[dict]) -> dict[int, dict]:
+        """The stored TMDB details of these films, by tmdb_id."""
+        ids = sorted({film["tmdb_id"] for film in films if isinstance(film.get("tmdb_id"), int)})
+        found: dict[int, dict] = {}
+        for start in range(0, len(ids), 500):  # stay below the limit of query parameters
+            part = ids[start : start + 500]
+            marks = ", ".join("?" * len(part))
+            for tmdb_id, details in self._read(
+                f"SELECT tmdb_id, details FROM films WHERE tmdb_id IN ({marks})", part
+            ):
+                found[tmdb_id] = json.loads(details or "{}")
+        return found
+
+    def _slim(self, films: list[dict]) -> list[dict]:
+        """Leave out what the films table holds; a film without a row there stays whole."""
+        stored = self._details_of(films)
+        return [
+            {name: value for name, value in film.items() if name not in DETAIL_FIELDS}
+            if film.get("tmdb_id") in stored
+            else film
+            for film in films
+        ]
+
+    def _fill(self, films: list[dict]) -> list[dict]:
+        """Put the details back (as make_film shapes them); scans saved whole pass unchanged."""
+        slim = [film for film in films if any(name not in film for name in DETAIL_FIELDS)]
+        stored = self._details_of(slim)
+        for film in slim:
+            details = stored.get(film.get("tmdb_id") or 0, {})  # purged meanwhile: the empty defaults
+            for name in DETAIL_FIELDS:
+                if name not in film:
+                    value = details.get(name)
+                    film[name] = (
+                        list(value or [])
+                        if name in LIST_DETAIL_FIELDS
+                        else (value or "")
+                        if name == "overview"
+                        else value
+                    )
+        return films
+
     def _scan_from_row(self, row) -> dict:
         scan_id, created, country, source_name, watchlist_key, results, unavailable, stats = row
         return {
@@ -56,8 +103,8 @@ class ScanStore(StoreBase):
             "country": country,
             "source_name": source_name,
             "watchlist_key": watchlist_key,
-            "results": json.loads(results),
-            "unavailable": json.loads(unavailable),
+            "results": self._fill(json.loads(results)),
+            "unavailable": self._fill(json.loads(unavailable)),
             "stats": json.loads(stats or "{}"),
         }
 
@@ -80,6 +127,38 @@ class ScanStore(StoreBase):
             parameters,
         )
         return self._scan_from_row(rows[0]) if rows else None
+
+    def _replace_scan_films(self, scan: dict, results: list[dict], unavailable: list[dict]) -> None:
+        self._write(
+            "UPDATE scans SET results = ?, unavailable = ? WHERE id = ?",
+            (json.dumps(self._slim(results)), json.dumps(self._slim(unavailable)), scan["id"]),
+        )
+
+    def put_into_latest_scan(self, country: str, film: dict, *, profile_id: int) -> bool:
+        """Add (or replace) one film in the newest scan of a country; False when there is none yet."""
+        scan = self.latest_scan(country, profile_id=profile_id)
+        if scan is None:
+            return False
+        # Position 0 is the film added last: the new one takes it, the others move one down.
+        film = {**film, "watchlist_position": 0}
+        # As in a scan: buying alone is not streaming, so such a film goes with the unavailable ones.
+        streams = any(kind != "buy" for kinds in film["providers"].values() for kind in kinds)
+        results, unavailable = (
+            [_moved_down(item) for item in scan[part] if item["key"] != film["key"]]
+            for part in ("results", "unavailable")
+        )
+        (results if streams else unavailable).append(film)
+        self._replace_scan_films(scan, results, unavailable)
+        return True
+
+    def take_out_of_latest_scan(self, country: str, key: str, *, profile_id: int) -> None:
+        scan = self.latest_scan(country, profile_id=profile_id)
+        if scan is not None:
+            self._replace_scan_films(
+                scan,
+                [item for item in scan["results"] if item["key"] != key],
+                [item for item in scan["unavailable"] if item["key"] != key],
+            )
 
     def latest_scan_created(self, country: str, *, profile_id: int) -> float | None:
         """When the newest scan of a country was made, without loading its films (asked on every page)."""

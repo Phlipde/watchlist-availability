@@ -3,10 +3,138 @@
 import time
 
 from .store_base import StoreBase
-from .store_schema import FAVORITE_FIELDS
+from .store_schema import ADOPT_SEEN_FLAGS_SQL, FAVORITE_FIELDS, SEEN_FIELDS
+
+# Imported viewings come without a poster: take it from the film data a scan stored, where there is one.
+_FILL_POSTERS = (
+    "UPDATE seen_films SET poster_path = "
+    "(SELECT m.poster_path FROM films m WHERE m.tmdb_id = seen_films.tmdb_id) "
+    "WHERE profile_id = ? AND poster_path IS NULL"
+)
 
 
 class MarkStore(StoreBase):
+    # ----- films seen: one row per viewing, part of the backup -----
+
+    def add_seen(self, entry: dict, *, profile_id: int) -> int:
+        """Store one viewing (an entry from validation.clean_seen); returns its id."""
+        names = SEEN_FIELDS[1:]
+        marks = ", ".join("?" * (len(names) + 1))
+        cursor = self._write(
+            f"INSERT INTO seen_films (profile_id, {', '.join(names)}) VALUES ({marks})",
+            (profile_id, *(entry[name] for name in names)),
+        )
+        return int(cursor.lastrowid or 0)
+
+    def import_seen(self, entries: list[dict], *, profile_id: int) -> tuple[int, int]:
+        """Add imported viewings (from validation.clean_seen); returns (added, dated).
+
+        A dated viewing of a film that has one without a day fills in that day instead of adding a row;
+        a viewing already there (same film, same day) is skipped, so an import can run twice.
+        """
+        added = dated = 0
+        names = SEEN_FIELDS[1:]
+        with self._lock, self._db:
+            have = {
+                (row[0], row[1])
+                for row in self._db.execute(
+                    "SELECT tmdb_id, seen_on FROM seen_films WHERE profile_id = ?", (profile_id,)
+                )
+            }
+            seen = {key[0] for key in have}
+            for entry in entries:
+                film, day = entry["tmdb_id"], entry["seen_on"]
+                if (film, day) in have or (day is None and film in seen):
+                    continue
+                if day and (film, None) in have:
+                    self._db.execute(
+                        "UPDATE seen_films SET seen_on = ?, rating = COALESCE(rating, ?) "
+                        "WHERE id = (SELECT MIN(id) FROM seen_films WHERE profile_id = ? AND tmdb_id = ? "
+                        "AND seen_on IS NULL)",
+                        (day, entry["rating"], profile_id, film),
+                    )
+                    have.discard((film, None))
+                    dated += 1
+                else:
+                    self._db.execute(
+                        f"INSERT INTO seen_films (profile_id, {', '.join(names)}) "
+                        f"VALUES ({', '.join('?' * (len(names) + 1))})",
+                        (profile_id, *(entry[name] for name in names)),
+                    )
+                    added += 1
+                have.add((film, day))
+                seen.add(film)
+            self._db.execute(_FILL_POSTERS, (profile_id,))
+        return added, dated
+
+    def adopt_letterboxd_seen(self, now: float, *, profile_id: int) -> int:
+        """Films Letterboxd lists as watched (table `watched`) whose TMDB id a scan knows become viewings
+        without a day, once per film; returns how many were added."""
+        with self._lock, self._db:
+            cursor = self._db.execute(
+                "INSERT INTO seen_films (profile_id, tmdb_id, title, year, source, added_at) "
+                "SELECT w.profile_id, i.tmdb_id, MIN(i.title), MIN(i.year), 'letterboxd', ? "
+                "FROM watched w JOIN film_ids i ON i.film_key = w.film_key "
+                "WHERE w.profile_id = ? AND i.tmdb_id IS NOT NULL AND NOT EXISTS "
+                "(SELECT 1 FROM seen_films s WHERE s.profile_id = w.profile_id AND s.tmdb_id = i.tmdb_id) "
+                "GROUP BY w.profile_id, i.tmdb_id",
+                (now, profile_id),
+            )
+            self._db.execute(_FILL_POSTERS, (profile_id,))
+        return cursor.rowcount
+
+    def list_seen(self, *, profile_id: int) -> list[dict]:
+        """Newest viewing first; the ones without a day after those with one, newest added first."""
+        rows = self._read(
+            f"SELECT {', '.join(SEEN_FIELDS)} FROM seen_films WHERE profile_id = ? "
+            "ORDER BY seen_on IS NULL, seen_on DESC, added_at DESC",
+            (profile_id,),
+        )
+        return [dict(zip(SEEN_FIELDS, row, strict=True)) for row in rows]
+
+    def remove_seen(self, seen_id: int, *, profile_id: int) -> bool:
+        cursor = self._write("DELETE FROM seen_films WHERE profile_id = ? AND id = ?", (profile_id, seen_id))
+        return cursor.rowcount > 0
+
+    def adopt_seen_flags(self) -> None:
+        """Turn old "seen" marks (from a backup made before layout 6) into seen films."""
+        with self._lock:
+            self._db.executescript(ADOPT_SEEN_FLAGS_SQL)
+            self._db.commit()
+
+    # ----- the watchlist kept in the app (next to Letterboxd) -----
+
+    def add_watchlist_item(
+        self, tmdb_id: int, title: str, year: int | None, added_at: float | None = None, *, profile_id: int
+    ) -> None:
+        """Put a film on the profile's own watchlist; a film already there keeps its date."""
+        with self._lock, self._db:
+            updated = self._db.execute(
+                "UPDATE watchlist_items SET title = ?, year = ? WHERE profile_id = ? AND tmdb_id = ?",
+                (title, year, profile_id, tmdb_id),
+            ).rowcount
+            if not updated:  # an upsert both SQLite and MariaDB understand
+                self._db.execute(
+                    "INSERT INTO watchlist_items (profile_id, tmdb_id, title, year, added_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (profile_id, tmdb_id, title, year, added_at if added_at is not None else time.time()),
+                )
+
+    def remove_watchlist_item(self, tmdb_id: int, *, profile_id: int) -> bool:
+        cursor = self._write(
+            "DELETE FROM watchlist_items WHERE profile_id = ? AND tmdb_id = ?", (profile_id, tmdb_id)
+        )
+        return cursor.rowcount > 0
+
+    def list_watchlist_items(self, *, profile_id: int) -> list[dict]:
+        """The own watchlist, oldest first (the order films were added)."""
+        rows = self._read(
+            "SELECT tmdb_id, title, year, added_at FROM watchlist_items WHERE profile_id = ? "
+            "ORDER BY added_at, tmdb_id",
+            (profile_id,),
+        )
+        return [dict(zip(("tmdb_id", "title", "year", "added_at"), row, strict=True)) for row in rows]
+
     # ----- favorites -----
 
     def list_favorites(self, *, profile_id: int) -> list[dict]:
@@ -20,8 +148,9 @@ class MarkStore(StoreBase):
     def add_favorite(self, movie: dict, *, profile_id: int) -> None:
         self._write(
             "INSERT OR REPLACE INTO favorites "
-            "(profile_id, movie_key, title, year, poster_path, tmdb_url, trailer_url, rating, status, notes) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(profile_id, movie_key, title, year, poster_path, tmdb_url, trailer_url, rating, status, notes, "
+            "added_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))",
             (
                 profile_id,
                 movie["key"],
@@ -33,6 +162,7 @@ class MarkStore(StoreBase):
                 movie.get("rating"),
                 movie.get("status", "plan"),
                 movie.get("notes", ""),
+                movie.get("added_at"),  # kept from a backup
             ),
         )
 

@@ -5,6 +5,7 @@ and a size limit before it is stored, so the page never receives text where it
 expects a number, a link to another site, or an unknown offer type.
 """
 
+import datetime
 import math
 import re
 import time
@@ -25,6 +26,7 @@ FUTURE_TOLERANCE_SECONDS = 24 * 60 * 60
 
 _IMAGE_PATH_RE = re.compile(r"^/[A-Za-z0-9._-]{1,200}$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")  # SQL CURRENT_TIMESTAMP
 _LANGUAGE_RE = re.compile(r"^[a-z]{2,3}$")
 _IMDB_RE = re.compile(r"^tt\d{5,12}$")
 _COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
@@ -108,6 +110,7 @@ def clean_film(data) -> dict | None:
         vote_count=integer(data.get("vote_count"), 0, 10**9),
         director=text(data.get("director"), 200),
         original_title=text(data.get("original_title"), 300),
+        local_title=text(data.get("local_title"), 300),
         imdb_id=_matching(data.get("imdb_id"), _IMDB_RE),
         cast=[person[:200] for person in cast[:MAX_PEOPLE] if isinstance(person, str)]
         if isinstance(cast, list)
@@ -195,12 +198,66 @@ def clean_favorite(data) -> dict | None:
         "rating": number(data.get("rating"), 0, 10),
         "status": data.get("status") if data.get("status") in FAVORITE_STATUSES else "plan",
         "notes": text(data.get("notes"), MAX_NOTES) or "",
+        "added_at": _matching(data.get("added_at"), _TIMESTAMP_RE),  # None: now
     }
 
 
-# "seen" = marked watched here; it goes when a Letterboxd sync lists the film (store.replace_watched).
+# "seen" = the old mark for watched films; since layout 6 they live in seen_films (old backups still have it).
 FLAGS = ("watched", "not_now", "seen")
 NOT_NOW_SECONDS = 30 * 24 * 3600
+
+
+def clean_watchlist_item(data, now: float | None = None) -> dict | None:
+    """A film of the own watchlist: a TMDB id and a title; a missing or odd date becomes now."""
+    if not isinstance(data, dict):
+        return None
+    tmdb_id, title = integer(data.get("tmdb_id"), 1, 10**9), text(data.get("title"), 300)
+    if tmdb_id is None or not title:
+        return None
+    now = now if now is not None else time.time()
+    added_at = number(data.get("added_at"), 0, now)
+    return {"tmdb_id": tmdb_id, "title": title, "year": year(data.get("year")), "added_at": added_at or now}
+
+
+SEEN_SOURCES = ("app", "letterboxd", "import")
+MAX_SEEN_NOTE = 1000
+
+
+def clean_seen(data, now: float | None = None) -> dict | None:
+    """One viewing of a film: a TMDB id and a title; the day (YYYY-MM-DD, not ahead), stars 0.5-5
+    in half steps and a note are optional. A wrong day or rating makes the whole entry None."""
+    if not isinstance(data, dict):
+        return None
+    tmdb_id, title = integer(data.get("tmdb_id"), 1, 10**9), text(data.get("title"), 300)
+    if tmdb_id is None or not title:
+        return None
+    now = now if now is not None else time.time()
+    seen_on = data.get("seen_on") or None
+    if seen_on is not None:
+        latest = datetime.date.fromtimestamp(now + FUTURE_TOLERANCE_SECONDS).isoformat()
+        try:
+            datetime.date.fromisoformat(_matching(seen_on, _DATE_RE) or "")
+        except ValueError:
+            return None
+        if seen_on > latest:
+            return None
+    rating = data.get("rating")
+    if rating not in (None, ""):
+        rating = number(rating, 0.5, 5)
+        if rating is None or not (rating * 2).is_integer():
+            return None
+    return {
+        "tmdb_id": tmdb_id,
+        "title": title,
+        "year": year(data.get("year")),
+        "poster_path": image_path(data.get("poster_path")),
+        "runtime": integer(data.get("runtime"), 1, 1000),
+        "seen_on": seen_on,
+        "rating": rating or None,
+        "note": text(data.get("note"), MAX_SEEN_NOTE) or "",
+        "source": data.get("source") if data.get("source") in SEEN_SOURCES else "app",
+        "added_at": number(data.get("added_at"), 0, now) or now,
+    }
 
 
 def clean_flag(data, now: float | None = None) -> dict | None:

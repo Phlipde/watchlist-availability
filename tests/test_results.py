@@ -240,6 +240,11 @@ def test_tmdb_details_reach_the_film():
     found = {"tmdb_id": 27205, "details": bundle["details"], "providers": {}}
     film = make_film(WatchlistEntry("Inception", 2010), found, None).to_dict()
     for name, value in bundle["details"].items():
-        # release_dates holds every country; the scanned one arrives as "release" (see lookup).
-        if name not in {"tmdb_title", "release_dates"}:
+        # release_dates and titles hold every country; lookup turns them into "release" and "local_title".
+        if name not in {"tmdb_title", "release_dates", "titles"}:
             assert film[name] == value, name
+
+
+def test_the_local_title_becomes_a_film_field():
+    found = {**_found({"Netflix": {"flatrate"}}), "local_title": "Der Titel"}
+    assert results.make_film(WatchlistEntry("Title", 2010), found, None).local_title == "Der Titel"

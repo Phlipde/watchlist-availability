@@ -26,7 +26,7 @@
         <h2 class="h4">Watchlist</h2>
         <label class="form-label" for="letterboxd-username">Letterboxd username</label>
         <input class="form-control" id="letterboxd-username" name="letterboxd_username" value="{{ settings.letterboxd_username }}" placeholder="your_username" autocomplete="off">
-        <p class="hint">Your watchlist must be public. Leave empty to use an exported <code>watchlist*.csv</code> from the downloads folder.</p>
+        <p class="hint">Optional; the watchlist must be public. Films you add here count too: {{ own_films }} so far. Add more with the search (<kbd>/</kbd>) or <a href="/settings/data#add-watchlist">import a CSV from Letterboxd or IMDb</a>.{% if active_profile.id == 1 %} Without a name, an exported <code>watchlist*.csv</code> in the downloads folder is read too.{% endif %}</p>
         <p class="form-label mb-1" id="country-label">Country</p>
         <div class="settings-country" role="group" aria-labelledby="country-label">{% with picker_id="settings", current=settings.country, codes=header_countries %}{% include "partials/country-picker.html" %}{% endwith %}</div>
         <p class="hint">Used for the page, the automatic scan and the command line. A new country starts a scan and opens the watchlist.</p>
@@ -73,9 +73,10 @@
       <section class="settings-section">
         <h2 class="h4">Automatic scan</h2>
         <label class="form-label" for="scan-interval">Scan the watchlist</label>
-        <select class="form-select w-auto mw-100" id="scan-interval" name="scan_interval_hours">
+        <select class="form-select w-auto mw-100" id="scan-interval" name="scan_interval_hours"{% if not is_admin %} disabled aria-describedby="scan-admin"{% endif %}>
           {% for hours in intervals %}<option value="{{ hours }}" {% if hours == settings.scan_interval_hours %}selected{% endif %}>{% if hours == 0 %}Never (only when the page is opened){% elif hours == 168 %}Once a week{% elif hours == 24 %}Once a day{% else %}Every {{ hours }} hours{% endif %}</option>{% endfor %}
         </select>
+        {% if not is_admin %}<p class="hint" id="scan-admin">The admin sets this for everyone.</p>{% endif %}
         <p class="hint" id="scan-hint-auto"{% if not settings.scan_interval_hours %} hidden{% endif %}>Runs in the background while the app is running, also when nobody has the page open.</p>
         <p class="hint" id="scan-hint-never"{% if settings.scan_interval_hours %} hidden{% endif %}>No scan runs by itself: a page starts one when you open it and the data is a day old.</p>
       </section>
@@ -84,13 +85,13 @@
 
     <section class="settings-section">
       <h2 class="h4">Backup</h2>
-      <p class="hint">One file with your settings, favorites, the change history and the last scan of each country. Film data is not included; the next scan fetches it again. The TMDB key is never part of a backup.</p>
+      <p class="hint">One file with your settings, favorites, hidden films and the change history. Film data and scans are not included; the next scan fetches them again. The TMDB key is never part of a backup.</p>
       <div class="toolbar">
         <a class="btn btn-outline-secondary" href="/api/backup" download><i class="ti ti-download" aria-hidden="true"></i> Download backup</a>
-        <label class="btn btn-outline-secondary mb-0" for="backup-file"><i class="ti ti-upload" aria-hidden="true"></i> Restore from file<input class="visually-hidden" id="backup-file" type="file" accept=".json,application/json"></label>
+        {% if is_admin %}<label class="btn btn-outline-secondary mb-0" for="backup-file"><i class="ti ti-upload" aria-hidden="true"></i> Restore from file<input class="visually-hidden" id="backup-file" type="file" accept=".json,application/json"></label>{% endif %}
         <span class="feedback" id="backup-message" role="status"></span>
       </div>
-      <p class="hint" id="backup-target">An old backup (one person) is restored into the active profile, {{ active_profile.name }}. A newer backup restores every profile in it by name.</p>
+      {% if is_admin %}<p class="hint" id="backup-target">An old backup (one person) is restored into the active profile, {{ active_profile.name }}. A newer backup restores every profile in it by name.</p>{% endif %}
     </section>
   </main>
   <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>Undo</button><button class="film-link" id="toast-rescan" type="button" hidden>Rescan now</button></div>

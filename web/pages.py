@@ -1,5 +1,6 @@
 """The HTML pages, the service worker and the manifest."""
 
+import datetime
 import os
 import subprocess
 from pathlib import Path
@@ -8,6 +9,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 from watchlist_app import base, costs, providers
 from watchlist_app.scan_service import ScanService
+from watchlist_app.seen_stats import seen_stats
 from watchlist_app.settings import SCAN_INTERVALS_HOURS, AppSettings
 from watchlist_app.store import Store
 from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
@@ -60,7 +62,12 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 )["recommendations"],
                 symbol=costs.currency(s.country),
             )
-        needs_username = not s.letterboxd_username and not latest
+        # No list yet: no Letterboxd name, no films added here and no scan to show.
+        needs_username = (
+            not s.letterboxd_username
+            and not latest
+            and not store.list_watchlist_items(profile_id=s.profile_id)
+        )
         return page(
             "index.html",
             view=view,
@@ -94,13 +101,17 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             "settings.html",
             settings=active_settings(settings).as_dict(),
             intervals=SCAN_INTERVALS_HOURS,
+            own_films=len(store.list_watchlist_items(profile_id=active_profile_id())),
         )
 
     @app.get("/stats")
     def stats_page():
         s = active_settings(settings)
+        entries = store.list_seen(profile_id=s.profile_id)
+        details = store.details_for(sorted({entry["tmdb_id"] for entry in entries}))
         return page(
             "stats.html",
+            seen=seen_stats(entries, details, datetime.date.today()),
             client_config={
                 "country": s.country,
                 "imageBaseUrl": _TMDB_IMAGE_BASE_URL,
@@ -111,6 +122,23 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     if entry.get("price") is not None
                 },
             },
+        )
+
+    @app.get("/seen")
+    def seen_page():
+        """The viewings of this profile, newest first, grouped by month ("Some day" without a date)."""
+        months: dict[str, list[dict]] = {}
+        entries = store.list_seen(profile_id=active_profile_id())
+        for entry in entries:
+            day = datetime.date.fromisoformat(entry["seen_on"]) if entry["seen_on"] else None
+            entry["day_text"] = f"{day.day} {day:%b %Y}" if day else "Some day"
+            months.setdefault(f"{day:%B %Y}" if day else "Some day", []).append(entry)
+        return page(
+            "seen.html",
+            months=months,
+            viewings=len(entries),
+            films=len({entry["tmdb_id"] for entry in entries}),
+            poster_base=_TMDB_IMAGE_BASE_URL.replace("w500", "w185"),
         )
 
     @app.get("/settings/data")

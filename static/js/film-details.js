@@ -5,8 +5,10 @@ import {favoriteFields, filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 import {abroadHtml, abroadRows, filterFlags} from './abroad.js';
 import {drawerHtml, historyHtml, seriesOrder} from './drawer.js';
+import {addToWatchlist, removeFromWatchlist} from './own-list.js';
+import {addSeen, removeSeen, today} from './seen.js';
 
-export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together = () => null}) {
+export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest = async () => {}, together = () => null}) {
   const pageTitle = document.title;
   // "Availability history": the film's stored changes, shown from two events on; the drawer may show another film by then.
   async function showHistory(key) {
@@ -87,7 +89,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   const backStack = [];
   let shownKey = null;
   const outside = new Map();  // key -> film, filled by showOutsideFilm
-  // how: 'jump' (a film picked inside the drawer), 'back' (the back button) or '' (anything else).
+  // how: 'jump' (a film picked inside the drawer), 'back' (the back button), 'stay' (the same film redrawn) or ''.
   function showFilmDetails(key, opener = document.activeElement, how = '') {
     // Together on Tonight (tonight-page.js): the partners' films too, the members' services, whose each one is.
     const mode = together();
@@ -101,7 +103,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     document.querySelector('#film-details-modal .drawer-nav').hidden = external;
     const detailsOpen = document.getElementById('film-details-modal').classList.contains('show');
     if (how === 'jump' && detailsOpen && shownKey && shownKey !== key) backStack.push(shownKey);
-    else if (how !== 'back') backStack.length = 0;
+    else if (how !== 'back' && how !== 'stay') backStack.length = 0;
     shownKey = key;
     const backFilm = backStack.length ? [...all, ...(mode?.films || [])].find(item => filmKey(item) === backStack.at(-1)) : null;
     document.getElementById('film-details-title').textContent = film.title;
@@ -121,7 +123,8 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       isFavorite: state.favorites.has(key),
       isSeen: state.flags.get(key)?.flag === 'watched' || saved?.status === 'watched',
       isHidden: state.flags.get(key)?.flag === 'not_now' && state.flags.get(key).until > Date.now() / 1000,
-      isMarkedSeen: state.flags.get(key)?.flag === 'seen',
+      seen: state.seen.get(String(film.tmdb_id)) || [],
+      today: today(),
       inCompare: state.compareKeys.has(key),
       series: film.collection ? seriesOrder(all.filter(item => item.collection === film.collection)) : [],
       similar: similarOnServices(film, state.films, own, watched),
@@ -132,12 +135,13 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       favoriteFields: saved ? favoriteFields(key, film.title, saved) : '',
       whose: mode?.whose,
       external,
+      onOwnList: !external && !mode && state.ownList.has(film.tmdb_id),
     };
     const content = document.getElementById('film-details-content');
     const back = backFilm ? `<button class="drawer-back film-link" type="button" data-back><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to ${escapeHtml(backFilm.title)}</button>` : '';
     content.innerHTML = back + drawerHtml(film, ctx);
     // Another film in an open drawer starts at the top and fades in (no motion with reduced motion).
-    if (detailsOpen) {
+    if (detailsOpen && how !== 'stay') {
       content.scrollTop = 0;
       content.classList.remove('is-switching');
       void content.offsetWidth;
@@ -255,7 +259,30 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const card = event.target.closest('.film');
     if (card) showFilmDetails(card.dataset.key);
   });
+  // Add a film from the search to the own watchlist, or take one off it; the grid shows it without a rescan.
+  async function changeOwnList(button, adding) {
+    const tmdbId = Number(button.dataset.watchlistAdd || button.dataset.tmdb);
+    button.disabled = true;
+    try {
+      const answer = adding ? await addToWatchlist(tmdbId) : await removeFromWatchlist(tmdbId);
+      if (adding) state.ownList.add(tmdbId); else state.ownList.delete(tmdbId);
+      await reloadLatest();
+      if (adding && !answer.shown) {
+        showToast('Added to your watchlist. It shows after the next scan.');
+        button.textContent = 'Added';
+        return;
+      }
+      showToast(adding ? 'Added to your watchlist.' : 'Removed from your watchlist.');
+      if (adding) showFilmDetails(String(tmdbId), button);  // now a film of the list, with its actions
+      else bootstrap.Modal.getInstance(document.getElementById('film-details-modal'))?.hide();
+    } catch (error) {
+      showToast(error.message, true);
+      button.disabled = false;
+    }
+  }
   document.getElementById('film-details-content').addEventListener('click', event => {
+    const own = event.target.closest('[data-watchlist-add], .modal-watchlist-remove');
+    if (own) changeOwnList(own, own.hasAttribute('data-watchlist-add'));
     const button = event.target.closest('.modal-favorite');
     if (button) {
       event.preventDefault();
@@ -313,5 +340,74 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     if (event.target.closest('[data-back]') && backStack.length) showFilmDetails(backStack.pop(), modalOpeners.get('film-details-modal'), 'back');
   });
   document.getElementById('film-details-content').addEventListener('change', event => { if (event.target.matches('.favorite-status, .favorite-note')) updateFavoriteField(event.target).then(renderFilms); });
-  return {showFilmDetails, showOutsideFilm, openPendingFilm};
+  // "Watched": a viewing is saved with its day, stars and note; a seen film leaves the own watchlist (the server does it).
+  function filmOf(key) {
+    return [...state.films, ...state.unavailable].find(item => filmKey(item) === key) || outside.get(key);
+  }
+  function redraw(key) {
+    renderFilms();
+    if (shownKey !== key || !document.getElementById('film-details-modal').classList.contains('show')) return;
+    const top = content.scrollTop;
+    showFilmDetails(key, undefined, 'stay');
+    content.scrollTop = top;
+    content.querySelector('.modal-seen')?.focus({preventScroll: true});
+  }
+  // A film without viewings leaves the map: its keys are the films kept off the grid.
+  function dropViewing(key, id) {
+    const left = (state.seen.get(key) || []).filter(item => String(item.id) !== String(id));
+    if (left.length) state.seen.set(key, left); else state.seen.delete(key);
+  }
+  async function markSeen(key, values = {}) {
+    const film = filmOf(key);
+    if (!film?.tmdb_id) return;
+    const seenKey = String(film.tmdb_id);  // viewings are kept by TMDB id; listed films have it as their key
+    try {
+      const entry = await addSeen(film, values);
+      state.seen.set(seenKey, [entry, ...(state.seen.get(seenKey) || [])]);
+      if (entry.left_watchlist) state.ownList.delete(Number(film.tmdb_id));
+      redraw(key);
+      showToast(`${film.title}: marked as watched.`, false, async () => {
+        try {
+          await removeSeen(entry.id);
+          if (entry.left_watchlist) { await addToWatchlist(Number(film.tmdb_id)); state.ownList.add(Number(film.tmdb_id)); }
+          dropViewing(seenKey, entry.id);
+          redraw(key);
+        } catch (error) { showToast(error.message, true); }
+      });
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  }
+  const content = document.getElementById('film-details-content');
+  content.addEventListener('click', async event => {
+    const open = event.target.closest('.modal-seen');
+    const form = content.querySelector('#seen-form');
+    if (open && form) {
+      form.hidden = !form.hidden;
+      open.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector('input').focus();
+    }
+    if (event.target.closest('[data-seen-cancel]') && form) {
+      form.hidden = true;
+      content.querySelector('.modal-seen')?.setAttribute('aria-expanded', 'false');
+      content.querySelector('.modal-seen')?.focus();
+    }
+    const remove = event.target.closest('[data-seen-remove]');
+    if (remove) {
+      const key = shownKey;
+      try {
+        await removeSeen(remove.dataset.seenRemove);
+        dropViewing(String(filmOf(key)?.tmdb_id), remove.dataset.seenRemove);
+        redraw(key);
+        showToast('Viewing removed.');
+      } catch (error) { showToast(error.message, true); }
+    }
+  });
+  content.addEventListener('submit', event => {
+    if (!event.target.matches('#seen-form')) return;
+    event.preventDefault();
+    const data = new FormData(event.target);
+    markSeen(event.target.dataset.key, {seen_on: data.get('seen_on'), rating: data.get('rating'), note: data.get('note').trim()});
+  });
+  return {showFilmDetails, showOutsideFilm, openPendingFilm, markSeen};
 }

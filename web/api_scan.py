@@ -72,7 +72,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     "results": films["results"],
                     "unavailable": films["unavailable"],
                     "watched": watched
-                    | {str(tmdb_id) for tmdb_id in store.watched_tmdb_ids(profile_id=member)},
+                    | {str(tmdb_id) for tmdb_id in store.watched_tmdb_ids(profile_id=member)}
+                    | {str(entry["tmdb_id"]) for entry in store.list_seen(profile_id=member)},
                     "hidden": hidden,
                     "subscriptions": settings.for_profile(member).subscriptions(country),
                     "changes": films.get("changes", []),

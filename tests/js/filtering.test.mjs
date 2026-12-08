@@ -23,6 +23,13 @@ test('films appear in each section with a selected provider', () => {
   assert.deepEqual(titles(view.sections.Paid), ['Alpha', 'Beta']);
 });
 
+test('seen films stay out unless "Also show films I have seen" is ticked; "set aside" does not bring them', () => {
+  const seen = {...context(['Netflix', 'Arte']), hiddenKeys: new Set(), seenKeys: new Set(['Beta|1999'])};
+  assert.deepEqual(titles(filterFilms(films, [], baseFilters, seen).sections.Paid), ['Alpha']);
+  assert.deepEqual(titles(filterFilms(films, [], {...baseFilters, showHidden: true}, seen).sections.Paid), ['Alpha']);
+  assert.deepEqual(titles(filterFilms(films, [], {...baseFilters, showSeen: true}, seen).sections.Paid), ['Alpha', 'Beta']);
+});
+
 test('visible count counts each available film once and skips unavailable films', () => {
   const view = filterFilms(films, unavailable, baseFilters, context(['Netflix', 'Arte']));
   assert.equal(view.visibleCount, 2);
@@ -187,7 +194,7 @@ test('every set filter gets a chip and reset clears them all', async () => {
     'change-filter': select('all', ['all', 'added']),
   };
   const doc = {getElementById: id => controls[id] ?? null};
-  assert.equal(FILTER_CONTROLS.length, 20);
+  assert.equal(FILTER_CONTROLS.length, 21);
   assert.deepEqual(activeFilters(doc).map(chip => chip.label), ['Search', 'Cost', 'TMDB', 'Trailer', 'Services']);
   assert.equal(activeFilters(doc).find(chip => chip.id === 'tmdb-filter').text, '7+');
   // A hidden input behind a custom control carries its readable text and its default.

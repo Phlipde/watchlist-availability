@@ -67,6 +67,29 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 
 **Grobe Rechnung:** 10 Freunde mit je 300 Filmen ergeben vielleicht 2 000 verschiedene Filme. Heute: höchstens 2 000 Anfragen pro Tag. Mit den Punkten 2 und 3: eher 100 bis 300 pro Tag. Beides liegt weit unter jedem Limit.
 
+### Was TMDB noch bietet (Anwendungsbereiche)
+
+Stand 08.12.2026. „Günstig“ heißt: kommt in derselben Anfrage pro Film mit (`append_to_response`), kostet also keine zusätzliche Anfrage.
+
+**Schon da (gleiche Anfrage):** Trailer (`videos`), Regie und Besetzung (`credits`), Schlagwörter (`keywords`), ähnliche Filme (`recommendations`, `similar` → `similar_ids`), Kino- und Heimstart pro Land (`release_dates` → „in cinemas“, „at home“), Altersfreigabe mit Filter, Suche nach Regie, Besetzung und Schlagwort, Anbieter (`watch/providers`).
+
+**Neu gebaut:** Titel im eigenen Land (`translations` → `local_title`). Der Drawer zeigt ihn unter dem Titel, die Suche und der Suchfilter finden Filme auch über ihn. Wirkt erst nach dem nächsten Scan (`FILM_FORMAT` 5).
+
+**Möglich, gleiche Anfrage (günstig, noch nicht gebaut):**
+- Beschreibung auf Deutsch: steckt schon in `translations` (`overview` pro Sprache). Anwendung: Drawer zeigt die Beschreibung in der Sprache des Landes. Bewusst noch nicht gebaut, weil die Oberfläche Englisch ist; erst zusammen mit einer deutschen Oberfläche sinnvoll.
+
+**Möglich, aber mit Extra-Anfragen (nicht günstig):**
+- Discover mit `with_watch_providers` und `watch_region`: „Was läuft auf meinen Diensten“ über die Watchlist hinaus. Eine Anfrage pro Seite und Land; nur bei Bedarf laden und kurz cachen.
+- Trending und Upcoming: je eine Anfrage pro Tag und Land, für eine Startseite mit Vorschlägen.
+- Serien (`/tv`): eigener Datentyp, Staffeln, eigene Anbieter. Großer Umbau.
+- „Ähnliche Filme“ mit Anbietern: braucht eine Anfrage pro Vorschlag (darum bisher offen).
+
+**Beachten:**
+- Anbieterdaten kommen von JustWatch. Hinweis „Daten von JustWatch“ steht auf der About-Seite und muss bleiben.
+- Die API liefert keine direkten Links zu den Diensten, nur die TMDB-Seite „Where to watch“.
+- Anbieterdaten sind lückenhaft, vor allem bei Leih-Shops und kleinen Ländern.
+- Ein Schlüssel für alle (siehe oben), Cache höchstens 6 Monate (die Löschung nach 5 Monaten läuft schon).
+
 ## 3. Wo die App laufen kann (kostenlos)
 
 | Option | Kosten | Vorteile | Nachteile |
@@ -138,6 +161,30 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 | Updates | Neue Versionen einspielen | Wie heute über `git pull` und einen Neustart. Später ein fertiges Image über GitHub Actions in die GitHub Container Registry (kostenlos). |
 | Logs | Fehler finden | Die Docker-Logs reichen. Dazu der Zähler der TMDB- und Letterboxd-Anfragen auf der Status-Seite. |
 
+### Datenbank: SQLite jetzt, MariaDB/MySQL später
+
+Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht migriert. Neuer Code ist ab sofort so geschrieben, dass er auch mit MariaDB oder MySQL läuft.
+
+**Regeln für neues SQL** (nur in den `store_*.py`-Mixins):
+- Nur Standard-SQL, das beide verstehen: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `JOIN`, `GROUP BY`, `LIMIT n`.
+- Kein `INSERT OR REPLACE`, kein `INSERT OR IGNORE` und kein `ON CONFLICT`. Ein Upsert ist ein `UPDATE`; ändert es keine Zeile, folgt ein `INSERT`, beides in derselben Transaktion.
+- Keine Datumsfunktionen in SQL (`strftime`, `datetime()`, `julianday`). Zeiten rechnet Python aus und übergibt sie als Parameter.
+- Kein `rowid`, kein `PRAGMA`, kein `sqlite_master`, kein `||` zum Verketten und kein `LIMIT -1`.
+- Neue Tabellen bekommen kein `AUTOINCREMENT`. Ids vergibt der Code, so wie `profile_last_id` es schon tut.
+- Text, der Schlüssel, eindeutig (`UNIQUE`) oder indiziert ist, wird als `VARCHAR(n)` mit Länge angelegt. MySQL kann `TEXT` nicht ohne Länge indizieren, SQLite nimmt `VARCHAR` an.
+- Keine Spaltennamen, die in MySQL reserviert sind (`key`, `rank`, `order`, `values`, `range`, `interval`).
+- Nicht auf Groß- und Kleinschreibung bei Vergleichen oder `UNIQUE` verlassen: MariaDB vergleicht standardmäßig ohne Unterschied.
+- Werte so speichern, wie der Spaltentyp sagt. SQLite nimmt alles an, MySQL nicht.
+- Platzhalter bleiben `?`. Beim Umzug übersetzt sie eine Stelle in `store_base.py` (PyMySQL nutzt `%s`).
+
+**Was beim Umzug umgebaut werden muss** (Stand 08.12.2026):
+- `INSERT OR REPLACE`: 5 Stellen (`store_films`, `store_marks`, `store_profiles`, `store_scans`).
+- `INSERT OR IGNORE`: 2 Stellen. `ON CONFLICT`: 4 Stellen.
+- `AUTOINCREMENT`: 2 Tabellen. `rowid` und `lastrowid`: in `store_scans`.
+- `PRAGMA`, `executescript` und `sqlite_master`: in `store_base` und `store_schema` (Schema-Upgrades).
+- Die Spalte `key` in 3 Tabellen; alle `TEXT PRIMARY KEY`.
+- Dazu: ein Umzugsskript für die Daten, ein Test-Lauf gegen MariaDB in CI, Sicherungen über `mysqldump` statt Dateikopie.
+
 ## 6. Apps und Einbindung für die Freunde
 
 - **Keine eigene App nötig.** Die App ist schon eine PWA: auf dem Handy über „Zum Startbildschirm hinzufügen“. Nach dem Login bei Cloudflare läuft sie wie eine normale App.
@@ -159,17 +206,34 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 ## 8. Offene Fragen (bitte entscheiden)
 
 1. ~~Server: zu Hause bleiben (A) oder umziehen (B oder C)?~~ Entschieden: C, ein günstiger VPS.
-2. Login: Cloudflare Access (empfohlen) oder ein eigener Login in der App?
-3. Neue Freunde: nur über eine Einladungsliste (empfohlen) oder legt jede erlaubte E-Mail automatisch ein Profil an?
+2. ~~Login: Cloudflare Access oder ein eigener Login in der App?~~ Für F1 so gebaut: Cloudflare Access.
+3. ~~Neue Freunde: Einladungsliste oder automatisch ein Profil?~~ Für F1 so gebaut: Einladungsliste. Eine E-Mail ohne Profil bekommt „Ask the admin to add you“.
 4. Together: sollen Freunde einander sehen können? Wenn ja, nur mit Zustimmung (empfohlen).
 5. Etwa wie viele Personen? Bei mehr als 50 kostet Cloudflare Access Geld.
 
 ## 9. Reihenfolge der Umsetzung (später)
 
-1. **F1 Sicherheit:** Profil-Wahl im Login-Modus, JWT-Prüfung, `is_admin`, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten.
+1. **F1 Sicherheit (erledigt 2026-12-08):** Profil-Wahl im Login-Modus, JWT-Prüfung, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten (`tests/web/test_auth.py`).
+   - Code: `web/auth.py`. Der Login-Modus ist an, wenn `WATCHLIST_CF_TEAM_DOMAIN` und `WATCHLIST_CF_AUD` gesetzt sind; ohne sie verhält sich die App wie bisher.
+   - Abweichung: Admin ist, wer in `WATCHLIST_ADMIN_EMAILS` steht, statt eines Felds `is_admin` in der Datenbank. So braucht es keine Migration der Daten.
+   - Jeder Endpunkt steht in genau einer Liste in `web/auth.py` (öffentlich, eigenes Profil, nur Admin). Ein neuer Endpunkt ohne Eintrag lässt einen Test scheitern.
+   - Nur Admin: Profile verwalten und wechseln, Backup einspielen, Titel-Korrekturen, TMDB-Test, `/dev/ui`, Together (bis F5 die Zustimmung bringt), das Scan-Intervall.
+   - Benachrichtigungen eines Freundes gehen nicht an private, Loopback- oder Link-Local-Adressen und folgen keinen Weiterleitungen (`notifications.check_public`). Rest-Risiko: DNS-Rebinding zwischen Prüfung und Senden.
+   - Freunde sehen die Admin-Links nicht („Manage profiles“, „Unmatched films“, „Restore from file“); das Scan-Intervall ist für sie ausgegraut.
+   - Bekannte Lücke bis F2: Kalender (ICS), RSS, `/tile` und `/api/sensors` brauchen im Login-Modus ein Token, das Kalender-Apps nicht schicken. Für Freunde gehen sie erst mit den Tokens aus F2.
 2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
+   - Im Code erledigt (2026-12-08): Feed-Adressen mit geheimem `?token=` pro Profil (nicht im Backup), Abmelde-Link „Sign out“ im Profilmenü im Login-Modus, `cloudflared` als Dienst in `docker-compose.yml` (Profil `tunnel`), Anleitung im README („Share with friends“). gunicorn läuft schon mit einem Worker, der Scheduler startet also nicht doppelt.
+   - Von Hand bleibt: VPS mieten und absichern, Tunnel und Access-Anwendung im Cloudflare-Dashboard anlegen (mit Bypass für die Feed-Pfade), `.env` füllen, Daten umziehen.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
+   - Erledigt (2026-12-08): Tageszähler und -grenze (`WATCHLIST_TMDB_DAILY_LIMIT`, Standard 20 000, Anzeige auf der Status-Seite), geplante Scans nur für Profile, die die App in den letzten N Tagen geöffnet haben (`WATCHLIST_SCAN_ACTIVE_DAYS`, Standard aus), und ein täglicher Aufräum-Lauf, der Film-Details und Angebote älter als 150 Tage löscht.
+   - Nicht gebaut: die Änderungsliste (`/movie/changes`). Die Angebote kommen von JustWatch; nichts in den Quellen zeigt, dass sie dort als Änderung auftauchen. Die Anbieter bleiben deshalb bei 24 h. Wer es genau wissen will, prüft es einmal mit einem bekannten Film.
+   - Offen: Gespeicherte Scans (`scans.results`) enthalten auch TMDB-Daten und werden nicht gelöscht, weil sie die Verlaufs-Historie tragen. Für strenge 6 Monate müssten Scans älter als 5 Monate gekürzt werden; erst mit Zustimmung, weil das Nutzerdaten sind.
+   - Abweichung: Der Tageszähler lebt im Speicher und beginnt nach einem Neustart bei 0.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
+   - Im Code erledigt (2026-12-08): Dienst `offsite-backup` in `docker-compose.yml` (Profil `offsite`): rclone kopiert `data/backups` täglich verschlüsselt (crypt) an einen anderen Ort, nur `copy`, nie `sync`; dort älter als 150 Tage wird gelöscht. Seit 08.12.2026 speichern Scans pro Profil nur noch Verweise (Film-ID, Anbieter, Daten des Landes); die TMDB-Details lesen sie beim Laden aus der gemeinsamen Tabelle `films` (auf der Kopie der echten Daten 9,3 MB → 2,4 MB). Der tägliche Aufräumlauf löscht auch Scans, die älter als 150 Tage sind. Seit 08.12.2026 enthält die Sicherung keine Scans mehr (Filmdaten holt der nächste Scan neu), nur Einstellungen, Favoriten, Marken, Verlauf und Titel-Korrekturen. Anleitung im README („Backups“). `rclone/` und `data/` sind in `.gitignore`.
+   - Überwachung: `WATCHLIST_HEALTHCHECK_URL` (healthchecks.io oder Uptime Kuma) wird nach jedem neuen Tages-Backup gepingt, bei einem Fehler `/fail`.
+   - Einspielen getestet auf einer Kopie der echten Daten: alles kam gleich zurück. Dabei gefunden und behoben: Favoriten verloren ihr Hinzufüge-Datum.
+   - Offen (braucht den Admin): B2-Konto und `rclone config` anlegen, den ersten Upload und ein Einspielen aus der Kopie einmal echt prüfen. Der Ping sieht den Upload nicht; ein abgelaufener Schlüssel zeigt sich nur im Log von `offsite-backup`.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
 6. **Test mit 1 bis 2 Freunden**, eine Woche lang Anfragen und Fehler beobachten, dann die übrigen einladen.
 
