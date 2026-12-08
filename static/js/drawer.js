@@ -96,7 +96,7 @@ export function seenHtml(key, ctx) {
     + `<label class="seen-field">Stars<select class="form-select form-select-sm" name="rating"><option value="">None</option>${options}</select></label>`
     + '<label class="seen-field seen-field-note">Note<input class="form-control form-control-sm" name="note" maxlength="1000" autocomplete="off"></label>'
     + '<p class="hint seen-hint">Leave the day empty if you do not know it.</p>'
-    + '<div class="seen-actions"><button class="btn btn-sm btn-accent" type="submit">Save</button><button class="btn btn-sm btn-outline-secondary" type="button" data-seen-cancel>Cancel</button></div></form></div>';
+    + '<div class="seen-actions"><button class="btn btn-sm btn-outline-secondary" type="submit">Save viewing</button><button class="btn btn-sm btn-outline-secondary" type="button" data-seen-cancel>Cancel</button></div></form></div>';
 }
 
 // The complete content of the drawer. ctx: own (Set), country, regionName, logos, logoBaseUrl, imageBaseUrl,
