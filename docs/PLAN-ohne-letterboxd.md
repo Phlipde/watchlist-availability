@@ -60,6 +60,7 @@ Stand 08.12.2026. Noch nicht gebaut, nur geplant.
 ## Schritte
 
 1. **L1 Liste speichern:** Tabelle, Store-Methoden, Sicherung, Tests. Der Scan nimmt beide Quellen.
+   - Erledigt (08.12.2026): Tabelle `watchlist_items` (Layout-Version 5, nach den MariaDB-Regeln), `add/remove/list_watchlist_item(s)`, Teil der Sicherung (`watchlist`) und beim Löschen eines Profils entfernt. Der Scan hängt die eigenen Filme an die Letterboxd-Liste (oder das CSV) an; sie werden über ihre TMDB-ID ohne Titelsuche geladen; steht ein Film in beiden, zeigt er sich einmal. Ohne Letterboxd-Namen reicht die eigene Liste (Quelle „Own watchlist“); ein Letterboxd-Fehler wird nicht durch die eigene Liste verdeckt. Noch ohne Oberfläche (L2).
 2. **L2 Hinzufügen und entfernen:** Knopf in der Suche, im Karten-Menü und im Drawer. Danach ein Scan nur für den neuen Film, nicht für die ganze Liste.
 3. **L3 Import:** Letterboxd-CSV und IMDb-CSV in die eigene Liste, mit Vorschau.
 4. **L4 Erster Start und Settings:** die drei Wege, dazu der Bereich „Watchlist“.

@@ -206,6 +206,18 @@ FLAGS = ("watched", "not_now", "seen")
 NOT_NOW_SECONDS = 30 * 24 * 3600
 
 
+def clean_watchlist_item(data, now: float | None = None) -> dict | None:
+    """A film of the own watchlist: a TMDB id and a title; a missing or odd date becomes now."""
+    if not isinstance(data, dict):
+        return None
+    tmdb_id, title = integer(data.get("tmdb_id"), 1, 10**9), text(data.get("title"), 300)
+    if tmdb_id is None or not title:
+        return None
+    now = now if now is not None else time.time()
+    added_at = number(data.get("added_at"), 0, now)
+    return {"tmdb_id": tmdb_id, "title": title, "year": year(data.get("year")), "added_at": added_at or now}
+
+
 def clean_flag(data, now: float | None = None) -> dict | None:
     """A "watched" (shown as Hide), "seen" or "not now" mark; not now needs a date at most 30 days ahead."""
     if not isinstance(data, dict) or data.get("flag") not in FLAGS:

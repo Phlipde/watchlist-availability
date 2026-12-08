@@ -10,6 +10,7 @@ from .store_schema import LAST_PROFILE_SETTING
 # Every table with rows owned by one profile; deleting the profile empties them for it.
 _OWNED_TABLES = (
     "favorites",
+    "watchlist_items",
     "flags",
     "service_history",
     "scans",

@@ -86,8 +86,17 @@ def refresh_watched(store: Store, settings: AppSettings, max_age: float = WATCHE
 
 def watchlist_key(entries: list[WatchlistEntry], source_name: str, country: str) -> str:
     """Fingerprint of a watchlist, used to reuse a recent scan of the same list."""
-    rows = "|".join(f"{entry.title}:{entry.year}" for entry in entries)
+    rows = "|".join(
+        f"{entry.title}:{entry.year}" + (f":{entry.tmdb_id}" if entry.tmdb_id else "") for entry in entries
+    )
     return hashlib.sha256(f"{country}|{source_name}|{rows}".encode()).hexdigest()
+
+
+def _first_of_each(films: list[dict]) -> list[dict]:
+    unique: dict[str, dict] = {}
+    for film in films:
+        unique.setdefault(film["key"], film)
+    return list(unique.values())
 
 
 def result_stats(results: list[dict]) -> dict:
@@ -127,7 +136,29 @@ def with_changes(
     }
 
 
-def load_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str]:
+OWN_SOURCE = "Own watchlist"
+
+
+def load_watchlist(
+    settings: AppSettings, own: list[WatchlistEntry] | None = None
+) -> tuple[list[WatchlistEntry], str]:
+    """The Letterboxd (or exported CSV) watchlist followed by the films added in the app.
+
+    Without a Letterboxd name, a profile with films of its own needs no other source. A Letterboxd
+    problem is still an error: a scan without those films would drop them from the page.
+    """
+    own = own or []
+    try:
+        entries, source_name = _outside_watchlist(settings)
+    except (FileNotFoundError, ValueError, letterboxd.LetterboxdError):
+        if not own or settings.letterboxd_username:
+            raise
+        entries, source_name = [], OWN_SOURCE
+    # The name stays the same when films are added: the next scan is compared with the last one.
+    return entries + own, source_name
+
+
+def _outside_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str]:
     """The watchlist from Letterboxd, or (first profile only) from an exported CSV in the downloads folder."""
     username = settings.letterboxd_username
     error = None
@@ -194,6 +225,7 @@ def perform_scan(
     seen = [
         (film_key(entry.title, clean_year(entry.year), entry.slug), entry.title, clean_year(entry.year))
         for entry in entries
+        if not entry.tmdb_id  # added in the app: not a match to remember
     ]
     recent = store.find_scan(country, key, RESULT_REUSE_SECONDS, profile_id=profile_id)
     reusable = (
@@ -250,7 +282,10 @@ def perform_scan(
     )
     if is_cancelled and is_cancelled():
         return None
-    results = [film.to_dict() for film in films]
+    # A film on Letterboxd and on the own list shows once, where Letterboxd lists it.
+    results = _first_of_each([film.to_dict() for film in films])
+    listed = {film["key"] for film in results}
+    unavailable[:] = [film for film in _first_of_each(unavailable) if film["key"] not in listed]
     earlier = store.recent_scans(country, source_name, profile_id=profile_id)
     previous = earlier[0] if earlier else None
     older = earlier[1] if len(earlier) > 1 else None

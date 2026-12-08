@@ -48,6 +48,7 @@ class WatchlistEntry:
     title: str
     year: int | None = None
     slug: str | None = None
+    tmdb_id: int | None = None  # films added in the app: no title search needed
 
 
 @dataclass

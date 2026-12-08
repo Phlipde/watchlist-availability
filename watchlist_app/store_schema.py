@@ -203,6 +203,14 @@ CREATE TABLE IF NOT EXISTS watched (
     film_key TEXT NOT NULL,
     PRIMARY KEY (profile_id, film_key)
 );
+CREATE TABLE IF NOT EXISTS watchlist_items (
+    profile_id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    title VARCHAR(300) NOT NULL,
+    year INTEGER,
+    added_at REAL NOT NULL,
+    PRIMARY KEY (profile_id, tmdb_id)
+);
 """
 
 # The database layout is versioned with SQLite's `user_version`. Version 1 is the baseline of 2026-11-22 (the
@@ -210,7 +218,7 @@ CREATE TABLE IF NOT EXISTS watched (
 # and only runs on an empty database; an older one goes through the migrations.
 # A later change: put the SQL from version N-1 to N into _MIGRATIONS[N] (in BEGIN; ... COMMIT; with its
 # user_version, so a crash leaves the old layout), raise SCHEMA_VERSION to N and change _SCHEMA the same way.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 _MIGRATIONS: dict[int, str] = {
     # 2: profiles; favorites, flags and service_history get profile_id in their key, scans, changes and jobs
     # an owner column. Everything that exists belongs to profile 1.
@@ -306,6 +314,20 @@ CREATE TABLE watched (
     PRIMARY KEY (profile_id, film_key)
 );
 PRAGMA user_version = 4;
+COMMIT;
+""",
+    # 5: films a profile put on its watchlist in the app, next to (or instead of) Letterboxd.
+    5: """
+BEGIN;
+CREATE TABLE IF NOT EXISTS watchlist_items (
+    profile_id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    title VARCHAR(300) NOT NULL,
+    year INTEGER,
+    added_at REAL NOT NULL,
+    PRIMARY KEY (profile_id, tmdb_id)
+);
+PRAGMA user_version = 5;
 COMMIT;
 """,
 }

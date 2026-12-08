@@ -108,6 +108,7 @@ def _fill(store, profile_id: int) -> None:
     """One row of every kind for the profile."""
     store.add_favorite(_movie("lb:heat"), profile_id=profile_id)
     store.set_flag("lb:heat", "watched", profile_id=profile_id)
+    store.add_watchlist_item(949, "Heat", 1995, profile_id=profile_id)
     _scan(store, 1, profile_id=profile_id)
     change = {"film_key": "lb:heat", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "added"}
     store.add_changes("DE", [change], created=1, profile_id=profile_id)
@@ -153,7 +154,7 @@ class TestProfiles:
         _fill(store, 1)
         _fill(store, anna)
         tables = _owned_tables(store)
-        assert len(tables) == 8
+        assert len(tables) == 9
         assert store.delete_profile(anna)
         for table in tables:
             count = f"SELECT count(*) FROM {table} WHERE profile_id = ?"

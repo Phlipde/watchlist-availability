@@ -7,6 +7,39 @@ from .store_schema import FAVORITE_FIELDS
 
 
 class MarkStore(StoreBase):
+    # ----- the watchlist kept in the app (next to Letterboxd) -----
+
+    def add_watchlist_item(
+        self, tmdb_id: int, title: str, year: int | None, added_at: float | None = None, *, profile_id: int
+    ) -> None:
+        """Put a film on the profile's own watchlist; a film already there keeps its date."""
+        with self._lock, self._db:
+            updated = self._db.execute(
+                "UPDATE watchlist_items SET title = ?, year = ? WHERE profile_id = ? AND tmdb_id = ?",
+                (title, year, profile_id, tmdb_id),
+            ).rowcount
+            if not updated:  # an upsert both SQLite and MariaDB understand
+                self._db.execute(
+                    "INSERT INTO watchlist_items (profile_id, tmdb_id, title, year, added_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (profile_id, tmdb_id, title, year, added_at if added_at is not None else time.time()),
+                )
+
+    def remove_watchlist_item(self, tmdb_id: int, *, profile_id: int) -> bool:
+        cursor = self._write(
+            "DELETE FROM watchlist_items WHERE profile_id = ? AND tmdb_id = ?", (profile_id, tmdb_id)
+        )
+        return cursor.rowcount > 0
+
+    def list_watchlist_items(self, *, profile_id: int) -> list[dict]:
+        """The own watchlist, oldest first (the order films were added)."""
+        rows = self._read(
+            "SELECT tmdb_id, title, year, added_at FROM watchlist_items WHERE profile_id = ? "
+            "ORDER BY added_at, tmdb_id",
+            (profile_id,),
+        )
+        return [dict(zip(("tmdb_id", "title", "year", "added_at"), row, strict=True)) for row in rows]
+
     # ----- favorites -----
 
     def list_favorites(self, *, profile_id: int) -> list[dict]:

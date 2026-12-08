@@ -72,7 +72,15 @@ def _add_profile(store, name, email=None):
 
 def test_a_version_1_backup_restores_into_profile_1(store, tmp_path):
     counts = _restore(store, tmp_path, copy.deepcopy(V1_BACKUP))
-    assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 1, "skipped": 0, "settings": 4}
+    assert counts == {
+        "favorites": 1,
+        "watchlist": 0,
+        "changes": 1,
+        "scans": 1,
+        "matches": 1,
+        "skipped": 0,
+        "settings": 4,
+    }
     assert store.list_favorites(profile_id=1)[0]["notes"] == "n"
     assert store.list_flags(profile_id=1) == [{"key": "348", "flag": "watched", "until": None}]
     assert store.recent_changes("DE", 0, profile_id=1)[0]["provider"] == "Arte"
@@ -93,7 +101,15 @@ def test_a_version_1_backup_with_target_profile_2_lands_in_profile_2_only(store,
     second = _add_profile(store, "ben")
     counts = _restore(store, tmp_path, copy.deepcopy(V1_BACKUP), target_profile=second)
     # Already in profile 1 is no reason to skip: profile 2 gets its own copy (matches are shared).
-    assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 0, "skipped": 0, "settings": 4}
+    assert counts == {
+        "favorites": 1,
+        "watchlist": 0,
+        "changes": 1,
+        "scans": 1,
+        "matches": 0,
+        "skipped": 0,
+        "settings": 4,
+    }
     assert store.list_favorites(profile_id=second)[0]["key"] == "949"
     assert store.list_flags(profile_id=second)[0]["key"] == "348"
     assert len(store.recent_changes("DE", 0, profile_id=second)) == 1
@@ -148,7 +164,15 @@ def test_two_profiles_survive_a_round_trip(store, tmp_path):
     assert all("scans" not in p for p in backup["profiles"])
     fresh = Store(":memory:")
     counts = _restore(fresh, tmp_path, backup)
-    assert counts == {"favorites": 2, "changes": 2, "scans": 0, "matches": 1, "skipped": 0, "settings": 5}
+    assert counts == {
+        "favorites": 2,
+        "watchlist": 0,
+        "changes": 2,
+        "scans": 0,
+        "matches": 1,
+        "skipped": 0,
+        "settings": 5,
+    }
     assert fresh._read("SELECT id, name, email FROM profiles ORDER BY id") == [
         (1, "Me", None),
         (2, "ben", "ben@example.org"),

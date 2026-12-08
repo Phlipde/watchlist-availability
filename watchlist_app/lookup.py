@@ -36,6 +36,7 @@ def lookup_film(
     api_key: str | None,
     cache: Store | None = None,
     providers_ttl: float = PROVIDERS_TTL_SECONDS,
+    tmdb_id: int | None = None,
 ) -> dict | None:
     """Return TMDB id, poster, details and providers ({TMDB name: set(kinds)}) for one country.
 
@@ -44,7 +45,8 @@ def lookup_film(
     """
     now = time.time()
     key = film_key(title, year, slug)
-    known = cache.get_id(key) if cache else None
+    # A film added in the app brings its TMDB id: no title search, no wrong match.
+    known = {"tmdb_id": tmdb_id} if tmdb_id else cache.get_id(key) if cache else None
     if known is not None and known["tmdb_id"] is None:
         if now - (known["checked_at"] or 0) < NOT_FOUND_TTL_SECONDS:
             return None

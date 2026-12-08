@@ -189,6 +189,7 @@ class TestBackup:
         fresh = Store(":memory:")
         assert fresh.import_backup(backup) == {
             "favorites": 1,
+            "watchlist": 0,
             "changes": 1,
             "scans": 2,
             "matches": 1,
@@ -208,6 +209,7 @@ class TestBackup:
         # Restoring the same file twice adds nothing.
         assert fresh.import_backup(backup) == {
             "favorites": 1,
+            "watchlist": 0,
             "changes": 0,
             "scans": 0,
             "matches": 0,
@@ -279,7 +281,14 @@ class TestBackup:
             "matches": [{"film_key": "lb:x", "tmdb_id": "7"}, {"film_key": "lb:y", "tmdb_id": attack}],
         }
         counts = store.import_backup(backup)
-        assert counts == {"favorites": 1, "changes": 1, "scans": 1, "matches": 1, "skipped": 6}
+        assert counts == {
+            "favorites": 1,
+            "watchlist": 0,
+            "changes": 1,
+            "scans": 1,
+            "matches": 1,
+            "skipped": 6,
+        }
         favorite = store.list_favorites(profile_id=1)[0]
         assert (favorite["year"], favorite["rating"], favorite["status"]) == (None, None, "plan")
         scan = store.latest_scan("DE", profile_id=1)

@@ -11,11 +11,11 @@ from .store_schema import CHANGE_IDENTITY, INTERNAL_SETTINGS, MATCHES_CHANGED_SE
 
 _CHANGE_NAMES = ("created", "country", "film_key", "title", "year", "provider", "change")
 # The lists one person owns in a backup: v1 has them at the top, v2 in each entry of "profiles".
-_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans")
+_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans", "watchlist")
 
 
 def _personal_parts(entry) -> list[list] | None:
-    """The four lists of one person (a missing one is empty); None when one is not a list."""
+    """The lists of one person (a missing one is empty); None when one is not a list."""
     if not isinstance(entry, dict):
         return None
     parts = [entry.get(name) or [] for name in _PERSONAL_PARTS]
@@ -30,7 +30,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
 
     def export_backup(self, only_profile: int | None = None) -> dict:
         """Everything worth keeping: global settings, match corrections and per profile its settings,
-        favorites, flags and change history.
+        favorites, flags, own watchlist and change history.
 
         With only_profile: that one person, without the parts everyone shares (a friend's own export).
 
@@ -56,6 +56,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                         "SELECT key, value FROM profile_settings WHERE profile_id = ?", (profile_id,)
                     ),
                     "favorites": self.list_favorites(profile_id=profile_id),
+                    "watchlist": self.list_watchlist_items(profile_id=profile_id),
                     "flags": self.list_flags(profile_id=profile_id),
                     "changes": [dict(zip(_CHANGE_NAMES, row, strict=True)) for row in changes],
                 }
@@ -125,9 +126,9 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             take_over = take_over and profile_id != 1
             people.append((profile_id if profile_id is not None else self._new_profile(profile, now), parts))
 
-        counts = {"favorites": 0, "changes": 0, "scans": 0, "matches": 0, "skipped": skipped}
-        for profile_id, (favorites, flags, changes, scans) in people:
-            for name, value in self._import_person(profile_id, favorites, flags, changes, scans, now).items():
+        counts = {"favorites": 0, "watchlist": 0, "changes": 0, "scans": 0, "matches": 0, "skipped": skipped}
+        for profile_id, parts in people:
+            for name, value in self._import_person(profile_id, *parts, now=now).items():
                 counts[name] += value
 
         for raw_match in matches:
@@ -160,7 +161,15 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
         return bool(rows[0][0])
 
     def _import_person(
-        self, profile_id: int, favorites: list, flags: list, changes: list, scans: list, now: float
+        self,
+        profile_id: int,
+        favorites: list,
+        flags: list,
+        changes: list,
+        scans: list,
+        watchlist: list,
+        *,
+        now: float,
     ) -> dict[str, int]:
         skipped = 0
         imported_favorites = 0
@@ -171,6 +180,17 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                 continue
             self.add_favorite(favorite, profile_id=profile_id)
             imported_favorites += 1
+
+        imported_watchlist = 0
+        for raw_item in watchlist:
+            item = validation.clean_watchlist_item(raw_item, now)
+            if item is None:
+                skipped += 1
+                continue
+            self.add_watchlist_item(
+                item["tmdb_id"], item["title"], item["year"], item["added_at"], profile_id=profile_id
+            )
+            imported_watchlist += 1
 
         for raw_flag in flags:
             flag = validation.clean_flag(raw_flag, now)
@@ -225,6 +245,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             imported_scans += 1
         return {
             "favorites": imported_favorites,
+            "watchlist": imported_watchlist,
             "changes": sum(len(group) for group in new_changes.values()),
             "scans": imported_scans,
             "skipped": skipped,
