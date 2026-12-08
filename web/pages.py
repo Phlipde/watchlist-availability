@@ -60,7 +60,12 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 )["recommendations"],
                 symbol=costs.currency(s.country),
             )
-        needs_username = not s.letterboxd_username and not latest
+        # No list yet: no Letterboxd name, no films added here and no scan to show.
+        needs_username = (
+            not s.letterboxd_username
+            and not latest
+            and not store.list_watchlist_items(profile_id=s.profile_id)
+        )
         return page(
             "index.html",
             view=view,
@@ -94,6 +99,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             "settings.html",
             settings=active_settings(settings).as_dict(),
             intervals=SCAN_INTERVALS_HOURS,
+            own_films=len(store.list_watchlist_items(profile_id=active_profile_id())),
         )
 
     @app.get("/stats")

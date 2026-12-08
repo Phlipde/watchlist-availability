@@ -67,7 +67,8 @@ Stand 08.12.2026. Noch nicht gebaut, nur geplant.
    - Erledigt (08.12.2026): Settings → Data, Abschnitt „Add a watchlist“. `POST /api/watchlist/import/preview` liest das CSV (`watchlist_app/list_import.py`) und sucht die Filme bei TMDB: IMDb über `/find/{imdb_id}`, Letterboxd über den Titel (eine schon bekannte oder von Hand korrigierte Zuordnung wird ohne Suche genommen). Die Vorschau sagt „12 found · 3 already there · 9 new“ und nennt die nicht gefundenen Titel. „Add 9 films“ speichert sie über `POST /api/watchlist/import` und startet einen Scan. Die Reihenfolge der Datei bleibt (neueste zuerst; IMDb nach `Created`). Höchstens 5000 Filme und 2 MB pro Datei.
    - Dazu behoben: Ein hinzugefügter Film galt bisher als der älteste. Jetzt gilt er als zuletzt hinzugefügt. Im Scan stehen die eigenen Filme vor der Letterboxd-Liste, weil die Seite von Letterboxd kein Datum hat.
 4. **L4 Erster Start und Settings:** die drei Wege, dazu der Bereich „Watchlist“.
-5. **L5 Gesehen:** die Wahl „Bei gesehen von der Liste nehmen“, und Together prüfen.
+   - Erledigt (08.12.2026): Ohne Letterboxd-Namen, ohne eigene Filme und ohne Scan zeigt Tonight „Set up in a minute“: Dienste wählen, dann Letterboxd-Name, Suche (`/`) oder CSV-Import. Die leere Watchlist sagt dasselbe in einem Satz. Ein Profil mit eigenen Filmen gilt als eingerichtet. Settings → Watchlist: der Letterboxd-Name ist freiwillig, darunter die Zahl der eigenen Filme und der Link zum Import. Abweichungen: Import und Export bleiben unter Settings → Data (Link dorthin), kein eigener Export der eigenen Liste (sie steckt in der Sicherung).
+5. **L5 Gesehen:** die Wahl „Bei gesehen von der Liste nehmen“, und Together prüfen. Ersetzt durch `docs/PLAN-gesehen.md` (G1–G5).
 
 ## Offene Fragen
 

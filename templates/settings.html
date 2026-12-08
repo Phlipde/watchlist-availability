@@ -26,7 +26,7 @@
         <h2 class="h4">Watchlist</h2>
         <label class="form-label" for="letterboxd-username">Letterboxd username</label>
         <input class="form-control" id="letterboxd-username" name="letterboxd_username" value="{{ settings.letterboxd_username }}" placeholder="your_username" autocomplete="off">
-        <p class="hint">Your watchlist must be public. Leave empty to use an exported <code>watchlist*.csv</code> from the downloads folder.</p>
+        <p class="hint">Optional; the watchlist must be public. Films you add here count too: {{ own_films }} so far. Add more with the search (<kbd>/</kbd>) or <a href="/settings/data#add-watchlist">import a CSV from Letterboxd or IMDb</a>.{% if active_profile.id == 1 %} Without a name, an exported <code>watchlist*.csv</code> in the downloads folder is read too.{% endif %}</p>
         <p class="form-label mb-1" id="country-label">Country</p>
         <div class="settings-country" role="group" aria-labelledby="country-label">{% with picker_id="settings", current=settings.country, codes=header_countries %}{% include "partials/country-picker.html" %}{% endwith %}</div>
         <p class="hint">Used for the page, the automatic scan and the command line. A new country starts a scan and opens the watchlist.</p>

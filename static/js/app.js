@@ -474,7 +474,8 @@ const state = createAppState();
       } else if (window.WATCHLIST_CONFIG.needsUsername) {
         // No name and no scan yet: say what to do instead of a scan that must fail (Tonight lists the steps).
         results.setAttribute('aria-busy', 'false');
-        results.innerHTML = '<p class="empty">Enter your Letterboxd user name under <a href="/settings">Settings</a>, then your watchlist loads here.</p>';
+        // One span: Tabler's .empty is a flex column and would put every link on its own line.
+        results.innerHTML = '<p class="empty"><span>No watchlist yet. Enter your Letterboxd user name under <a href="/settings">Settings</a>, add films with the search (<kbd>/</kbd>), or import a CSV under <a href="/settings/data#add-watchlist">Settings → Data</a>.</span></p>';
         document.getElementById('tonight-rows')?.replaceChildren();
         updateSyncLabel();
       } else if (!snapshot || snapshot.stale) {

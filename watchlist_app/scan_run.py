@@ -176,7 +176,9 @@ def _outside_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str
             raise error
         if username:
             raise ValueError(f"The Letterboxd watchlist of @{username} is empty.")
-        raise ValueError("Add your Letterboxd username in Settings or upload a watchlist CSV.")
+        raise ValueError(
+            "Add your Letterboxd username in Settings, add films with the search, or import a watchlist CSV."
+        )
     try:
         csv_path = letterboxd.find_watchlist_csv(settings.downloads_dir)
     except FileNotFoundError:
