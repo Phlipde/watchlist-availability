@@ -81,3 +81,20 @@ Zehntel) ueber das Netz und kein JSON-Parsen im Browser.
 | `/` | 179 / 153 / 135 | 99 / 91 / 79 | 153 | 91 |
 
 - `cProfile` einer `/subscriptions`-Anfrage: `overview` 0,84 s auf 0,30 s, die Anfrage 1,06 s auf 0,68 s.
+
+## Messung 3: `/settings/data`, Titel-Abgleich nur bei Aenderung
+
+- Datum: 2026-12-09, gleicher Rechner und gleiche Daten wie Messung 1, `--runs 30`.
+- Die Zaehlungen (`store.counts`, `profile_counts`) waren schon `COUNT(*)` in SQL; sie waren nicht das Problem.
+  `cProfile` (5 Anfragen, 0,85 s): `matches.list_matches` 0,55 s. Es liest die gespeicherten Details aller
+  Filme (6425 `json.loads`) nur, um die Treffer zu zaehlen, die geprueft werden muessen.
+- Aenderung: `web/common._uncertain_matches` behaelt die letzte Antwort, Schluessel ist `store.matches_signature()`
+  (Zeilenzahl, letztes `checked_at`/`last_seen` von `film_ids`, `offers_version`) und der Tag.
+  Die Seite zeigt die Treffer weiter nur dem Admin.
+- Drei Paare alt/neu direkt hintereinander (Median in ms, p95 in Klammern):
+
+| Seite | alt | neu |
+|---|---|---|
+| `/settings/data` | 125,5 (142) / 127,9 (145) / 144,5 (265) | 41,6 (62) / 38,6 (51) / 37,5 (45) |
+
+- Erste Anfrage nach einer Aenderung der Treffer (oder dem ersten Aufruf nach Neustart) kostet weiter die alte Zeit.
