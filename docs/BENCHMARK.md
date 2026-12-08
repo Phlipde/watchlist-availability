@@ -48,3 +48,18 @@ Sperre waehrend eines (gespielten) Scans, `/api/latest`:
 - Die Seiten werden ohne Browser gemessen: kein Rendern, kein JS, kein Netz. Das ist die Serverzeit.
 - Rundlauf-Test fuer Sicherung und Wiederherstellung gibt es schon: `tests/test_backup_profiles.py`
   (`test_two_profiles_survive_a_round_trip`). Er nimmt nur Testdaten, keine Scans (die sind nicht Teil der Sicherung).
+
+## Messung 2: Kostenübersicht, Gruppen einmal pro Film
+
+- Datum: 2026-12-09, gleicher Rechner und gleiche Daten wie Messung 1, `--runs 30`.
+- Aenderung: `costs._kinds_by_group(film)` wird einmal pro Film gerechnet und an `_watchable` und
+  `only_on_my_services` weitergegeben (vorher rund 15 500 Aufrufe pro `/subscriptions`, bei `cProfile` 0,58 von
+  0,84 s in `overview`). `/` rechnet dieselbe Uebersicht.
+- Der Rechner schwankt stark; darum drei Paare alt/neu direkt hintereinander (Median in ms):
+
+| Seite | alt (3 Laeufe) | neu (3 Laeufe) | alt, Mitte | neu, Mitte |
+|---|---|---|---|---|
+| `/subscriptions` | 207 / 168 / 151 | 102 / 93 / 92 | 168 | 93 |
+| `/` | 179 / 153 / 135 | 99 / 91 / 79 | 153 | 91 |
+
+- `cProfile` einer `/subscriptions`-Anfrage: `overview` 0,84 s auf 0,30 s, die Anfrage 1,06 s auf 0,68 s.
