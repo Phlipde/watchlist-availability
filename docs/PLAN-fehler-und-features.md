@@ -155,7 +155,7 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 ## B3. Benachrichtigungen, Stats, Stimmung
 
 - [x] (ntfy/Gotify, Ruhezeiten in `notifications.py`) **Digest** wöchentlich (Fr 17 Uhr, einstellbar) per ntfy/Gotify-Webhook: neu verfügbar, bald weg, ein Abo-Tipp. Max. 1 Nachricht/Tag, Ruhezeiten 22–8 Uhr.
-- [~] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage vorher; offen: 1 Tag vorher; gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
+- [x] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage und 1 Tag vorher, Tippen öffnet die Abos-Seite (2026-12-08); gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
 - [ ] **Home Assistant:** Endpunkte `films_leaving_soon`, `next_subscription_deadline`, `watchlist_coverage` (JSON, mit Token).
 - [~] (Kacheln und Balken führen gefiltert zur Watchlist; Verläufe über Monate offen) **Stats-Seite** (jede Zahl mit Aktion): Abdeckung über Zeit → „Show uncovered films“; exklusive Filme pro Dienst über Monate → „Plan a Disney+ month“; Watchlist-Zuwachs vs. gesehene Filme pro Monat (aus Letterboxd gelesen); Ø Wartezeit bis ein Film gratis/im Abo verfügbar wird.
 - [x] (gebaut 29.11.2026: vier Chips hinter „Free only“, Regeln als Datenobjekt in `static/js/moods.js`, Tests `tests/js/moods.test.mjs`) **Stimmungs-Chips** auf Tonight mit festen Regeln aus Genres + Schlagwörtern (keine KI): `Light`, `Dark`, `Mind-bending`, `Feel-good`; Regeln in einer Konfigurationsdatei, Unit-Tests mit Beispielfilmen.
@@ -163,8 +163,8 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 
 ## B4. Filmabend zu zweit (nur wenn B1–B3 abgenommen)
 
-- [ ] **Zweites Profil:** Letterboxd-Name + eigene Dienste der zweiten Person in Settings.
-- [ ] **Together-Modus** (Schalter auf Tonight): Filme auf **beiden** Watchlists zuerst, danach Filme auf einer Watchlist, die laut Letterboxd keiner von beiden gesehen hat. Dienste = Vereinigung; Karte zeigt, wessen Dienst es ist.
+- [x] (als Profile gebaut, `docs/PLAN-multi-user.md` M1–M5) **Zweites Profil:** Letterboxd-Name + eigene Dienste der zweiten Person in Settings.
+- [x] (gebaut, M4/M5: Together auf Tonight und im Raster) **Together-Modus** (Schalter auf Tonight): Filme auf **beiden** Watchlists zuerst, danach Filme auf einer Watchlist, die laut Letterboxd keiner von beiden gesehen hat. Dienste = Vereinigung; Karte zeigt, wessen Dienst es ist.
 - [ ] **Optional — Swipe-Abstimmung:** Link teilen, beide wischen durch 10 Vorschläge (♥ / ✕), Ergebnis „You both liked 3 films“ mit Haupt-Button. Kein Konto nötig (Token-Link, 24 h gültig).
 
 ## Abnahme Teil B
