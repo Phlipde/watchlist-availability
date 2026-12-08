@@ -1,8 +1,10 @@
 """The scan API, title matches and the stored offers of a film per country."""
 
+import hashlib
 import time
 
 from flask import Flask, jsonify, request
+from werkzeug.wrappers import Response
 
 from watchlist_app import costs, letterboxd, matches, providers, tmdb, together
 from watchlist_app.config import valid_country
@@ -10,6 +12,16 @@ from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
 from web.common import active_profile_id, active_settings
+
+
+def revalidated(response: Response, profile_id: int) -> Response:
+    """Weak ETag = hash of the body + profile, so it changes whenever the answer does (scan, offers, services,
+    stale flag, format) and cannot go stale. A matching If-None-Match gets a 304 without the ~900 KB; weak
+    because gzip follows."""
+    tag = hashlib.blake2b(response.get_data(), digest_size=16, salt=str(profile_id).encode()).hexdigest()
+    response.set_etag(tag, weak=True)
+    response.headers["Cache-Control"] = "no-cache"  # keep it, but ask again every time
+    return response.make_conditional(request)
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -25,12 +37,14 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         # The country's own services come along, so a country switch needs no reload.
         own = s.subscriptions(country)
         if not scan:
-            return jsonify({"available": False, "stale": True, "subscriptions": own})
+            return revalidated(jsonify({"available": False, "stale": True, "subscriptions": own}), pid)
         annotated = with_changes(store, scan["country"], scan["results"], scan["unavailable"], profile_id=pid)
         annotated["results"] = costs.mark_only_on_my_services(annotated["results"], own)
         # Older than a day (or the schedule interval) counts as stale, also with the schedule off.
         stale = time.time() >= scan["created"] + max(s.scan_interval_hours, 24) * 3600
-        return jsonify({"available": True, "stale": stale, **scan, **annotated, "subscriptions": own})
+        return revalidated(
+            jsonify({"available": True, "stale": stale, **scan, **annotated, "subscriptions": own}), pid
+        )
 
     @app.get("/api/together")
     def together_result():

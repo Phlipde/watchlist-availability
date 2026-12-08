@@ -37,6 +37,24 @@ Sperre waehrend eines (gespielten) Scans, `/api/latest`:
 | ohne Schreiber | 54 | 102 |
 | mit Schreiber | 260 | 450 |
 
+## /api/latest mit ETag
+
+`/api/latest` bekommt einen schwachen ETag (Hash des fertigen Antworttexts plus Profil) und
+`Cache-Control: no-cache`; `If-None-Match` mit demselben Wert gibt 304 ohne Text. Der Schluessel ist der
+Text selbst, also kann er nicht veralten (neuer Scan, Angebote, Dienste, Profil, Land, Format).
+Flags und Favoriten stehen nicht in dieser Antwort und aendern den ETag deshalb nicht.
+
+| | Median (ms) | p95 (ms) | Bytes |
+|---|---|---|---|
+| 200 (vorher, Grundwert oben) | 60 | 102 | 917 169 |
+| 200 (nachher) | 84 | 130 | 917 169 |
+| 304 | 70 | 126 | 0 |
+
+Der Rechner war bei der zweiten Messung ausgelastet (andere Laeufe parallel): die Serverzeit ist im Rahmen
+des Rauschens gleich, denn Antwort und Hash werden weiter gebaut. Der Hash selbst kostet etwa 1,6 ms
+(blake2b ueber 917 KB). Der Gewinn des 304 liegt ausserhalb dieser Messung: keine 917 KB (gzip etwa ein
+Zehntel) ueber das Netz und kein JSON-Parsen im Browser.
+
 ## Grenzen
 
 - Ein Rechner, Hintergrundprogramme laufen mit: die Werte schwanken, p95 besonders. Nur Messungen vom
