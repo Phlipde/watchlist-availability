@@ -97,6 +97,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const film = listed || outside.get(key);
     if (!film) return;
     const external = !listed;
+    if (listed) document.dispatchEvent(new CustomEvent('film-viewed', {detail: {key, title: film.title, year: film.year, poster_path: film.poster_path}}));  // search.js lists it under "Recently viewed"
     document.querySelector('#film-details-modal .drawer-nav').hidden = external;
     const detailsOpen = document.getElementById('film-details-modal').classList.contains('show');
     if (how === 'jump' && detailsOpen && shownKey && shownKey !== key) backStack.push(shownKey);
