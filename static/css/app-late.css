@@ -454,4 +454,6 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .trend-services > li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .trend-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .histo.trend-spark { height: 32px; margin: 0; }
+.trend-spark li { flex: 0 1 16px; }
+.trend-legend { margin: 0 0 10px; }
 .histo-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
