@@ -66,18 +66,18 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 ### Welle 2 (nach Welle 1, weil sie `rendering.js` und `app.js` teilen)
 
 **W5. Filmkarte** — `rendering.js`, CSS
-- [ ] Eine Statuszeile: „On your services“ oder „Extra cost“ (Leihen/Kaufen/Ausland).
-- [ ] Die Quelle der Bewertung sichtbar (Letterboxd oder TMDB).
-- [ ] Endzeit auf dem Handy nicht abgeschnitten.
+- [x] Eine Statuszeile: „On your services“ oder „Extra cost“ (Leihen/Kaufen/Ausland).
+- [x] Die Quelle der Bewertung sichtbar (Letterboxd oder TMDB).
+- [x] Endzeit auf dem Handy nicht abgeschnitten.
 
 **W6. Mehrfachauswahl** — `app.js`, `film-flags.js`
-- [ ] Auswahlmodus in der Watchlist; Leiste „5 selected · Hide · Not now · Favorite“ mit Undo.
+- [x] Auswahlmodus in der Watchlist; Leiste „5 selected · Hide · Not now · Favorite“ mit Undo.
 
 **W7. Fertige Sammlungen** — `saved-views.js`
-- [ ] Eingebaute Ansichten im Views-Menü: „Hidden gems“ (hoch bewertet, wenige TMDB-Stimmen), „Short but highly rated“, „Only on one of my services“, „Forgotten favorites“ (Favoriten, die am längsten auf der Liste stehen).
+- [x] Eingebaute Ansichten im Views-Menü: „Hidden gems“ (hoch bewertet, wenige TMDB-Stimmen), „Short but highly rated“, „Only on one of my services“, „Forgotten favorites“ (Favoriten, die am längsten auf der Liste stehen).
 
 **W8. Zuletzt angesehen und Suchverlauf** — `search.js`, `profile-storage.js`
-- [ ] Die letzten 10 geöffneten Filme und die letzten Suchen im Suchdialog, pro Profil im Browser gespeichert, mit „Clear“.
+- [x] Die letzten 10 geöffneten Filme und die letzten Suchen im Suchdialog, pro Profil im Browser gespeichert, mit „Clear“.
 
 **W9. Swipe auf Karten — abgelehnt (Entscheidung 2026-12-07)**
 - [–] Nur im Watchlist-Raster auf dem Handy: rechts = Favorit, links = Not now, immer mit Undo. Auf Tonight nicht (kollidiert mit den waagrechten Reihen und der Zurück-Geste des Handys).
