@@ -11,6 +11,8 @@ def test_header_keeps_an_offline_note_while_the_network_is_gone(app_server, page
     expect = playwright_api.expect
     for path in ("/watchlist", "/subscriptions"):
         page.goto(app_server["url"] + path)
+        if path == "/watchlist":  # the scan still polls; offline mid-poll is a stray fetch error
+            expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
         note = page.locator("#offline-note")
         expect(note).to_be_hidden()
         page.context.set_offline(True)
