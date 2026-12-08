@@ -36,6 +36,10 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     expect(page.locator("#film-details-content .pick-reason")).to_contain_text("Picked for you")
     page.get_by_role("button", name="Pick another").click()
     expect(page.locator("#film-details-title")).to_have_text("Heat")  # the only film that fits
+    # The skipped film is remembered on this device for a week (keyed per profile).
+    assert (
+        page.evaluate("Object.keys(JSON.parse(localStorage.getItem('p1:pickSkipped') || '{}')).length") == 1
+    )
 
 
 def test_deadline_banner_and_hidden_recommendation(app_server, page):
