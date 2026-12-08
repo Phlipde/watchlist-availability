@@ -126,7 +126,7 @@ def _two_profiles(store, tmp_path):
 
 
 def _summary(backup):
-    """What a backup holds per profile; scans are rebuilt on import (new ids, filled-in film fields)."""
+    """What a backup holds per profile."""
     return [
         (
             profile["name"],
@@ -135,7 +135,6 @@ def _summary(backup):
             [(f["key"], f["status"], f["notes"]) for f in profile["favorites"]],
             profile["flags"],
             profile["changes"],
-            sorted((scan["country"], scan["created"], len(scan["results"])) for scan in profile["scans"]),
         )
         for profile in backup["profiles"]
     ] + [backup["settings"], backup["matches"]]
@@ -146,13 +145,10 @@ def test_two_profiles_survive_a_round_trip(store, tmp_path):
     backup = json.loads(json.dumps(store.export_backup()))
     assert backup["version"] == 2 and backup["settings"] == {"scan_interval_hours": "24"}
     assert [(p["name"], p["email"]) for p in backup["profiles"]] == [("Me", None), ("ben", "ben@example.org")]
-    assert sorted((s["country"], s["created"]) for s in backup["profiles"][1]["scans"]) == [
-        ("DE", 20.0),
-        ("GB", 40.0),
-    ]
+    assert all("scans" not in p for p in backup["profiles"])
     fresh = Store(":memory:")
     counts = _restore(fresh, tmp_path, backup)
-    assert counts == {"favorites": 2, "changes": 2, "scans": 3, "matches": 1, "skipped": 0, "settings": 5}
+    assert counts == {"favorites": 2, "changes": 2, "scans": 0, "matches": 1, "skipped": 0, "settings": 5}
     assert fresh._read("SELECT id, name, email FROM profiles ORDER BY id") == [
         (1, "Me", None),
         (2, "ben", "ben@example.org"),

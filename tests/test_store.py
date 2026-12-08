@@ -174,10 +174,7 @@ class TestBackup:
         assert (profile["name"], profile["email"], profile["settings"]) == ("Me", None, {"country": "GB"})
         assert profile["favorites"][0]["notes"] == "n"
         assert profile["changes"][0]["provider"] == "Arte"
-        assert sorted((scan["country"], scan["created"]) for scan in profile["scans"]) == [
-            ("DE", 20.0),
-            ("GB", 30.0),
-        ]
+        assert "scans" not in profile  # film data: the next scan fetches it again
         assert "offers" not in backup and "films" not in backup
         # Only corrections made by hand are kept; the other matches are found again.
         assert backup["matches"] == [
@@ -186,7 +183,10 @@ class TestBackup:
 
     def test_restore_into_empty_database_and_again(self, store):
         self._fill(store)
-        backup = json.loads(json.dumps(store.export_backup()))
+        backup = store.export_backup()
+        # Backups made before 2026-12-08 still hold the last scan per country; they restore.
+        backup["profiles"][0]["scans"] = [store.latest_scan(c, profile_id=1) for c in ("DE", "GB")]
+        backup = json.loads(json.dumps(backup))
         fresh = Store(":memory:")
         assert fresh.import_backup(backup) == {
             "favorites": 1,

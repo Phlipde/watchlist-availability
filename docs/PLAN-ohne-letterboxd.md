@@ -1,0 +1,72 @@
+# Plan: Die App ohne Letterboxd nutzen
+
+Stand 08.12.2026. Noch nicht gebaut, nur geplant.
+
+## Ziel
+
+- Wer kein Letterboxd hat, führt seine Watchlist direkt in der App: Filme suchen, hinzufügen, entfernen, importieren.
+- Wer Letterboxd hat, kann beides nutzen. Die eigene Liste ergänzt dann die Letterboxd-Liste.
+- Alles andere bleibt gleich: Dienste, Filter, Tonight, Together, Benachrichtigungen.
+
+## Wo Letterboxd heute steckt
+
+1. **Quelle der Watchlist** (`scan_run.load_watchlist`):
+   - Der Benutzername ruft die öffentliche Watchlist ab.
+   - Profil 1 kann stattdessen ein CSV-Export im Download-Ordner liefern.
+   - Im Scan-Panel lässt sich ein CSV hochladen; das startet aber nur einen Scan und wird nicht als Liste gespeichert.
+   - Ohne Namen und ohne CSV bricht der Scan ab: „Add your Letterboxd username in Settings or upload a watchlist CSV.“
+2. **Gesehene Filme:** Die Seite `/films/` wird täglich abgerufen. Sie ist für Together wichtig, damit gesehene Filme dort herausfallen.
+3. **Zuordnung zu TMDB:** Titel und Jahr aus Letterboxd werden bei TMDB gesucht. Daraus entstehen die unsicheren Treffer und die Seite „Unmatched films“.
+4. **Erster Start:** Die Startseite fragt nach dem Letterboxd-Namen (`needs_username` in `web/pages.py`).
+5. **Links:** Der Letterboxd-Link im Drawer und die Taste `l`. Das sind öffentliche Filmseiten, die gehen auch ohne Konto.
+
+## Was dafür gebraucht wird
+
+1. **Eine eigene Watchlist pro Profil.**
+   - Neue Tabelle `watchlist_items` mit `profile_id`, `tmdb_id`, `title`, `year`, `added_at`.
+   - Nach den MariaDB-Regeln anlegen: kein `INSERT OR REPLACE`, Schlüssel mit fester Länge.
+   - Die Tabelle ist Nutzerdaten, keine Filmdaten. Sie gehört deshalb **in die Sicherung**.
+2. **Hinzufügen und entfernen.**
+   - Die Suche nach anderen Filmen gibt es schon (`/api/search`, `/api/film/<id>` mit Anbietern). Dort kommt ein Knopf „Add to watchlist“ dazu.
+   - Im Karten-Menü und im Drawer kommt „Remove from watchlist“ dazu. Das geht nur bei Filmen aus der eigenen Liste, denn Letterboxd lässt sich von hier aus nicht ändern (keine API).
+3. **Der Scan nimmt beide Quellen.**
+   - Letterboxd-Liste und eigene Liste werden zusammengelegt; ein Film, der in beiden steht, zählt einmal (`tmdb_id`).
+   - `WatchlistEntry` bekommt `tmdb_id`. Eigene Einträge brauchen deshalb keine Titelsuche. Das bedeutet keine falschen Treffer und eine TMDB-Anfrage weniger pro Film.
+   - Ein Profil ohne Letterboxd-Namen mit eigener Liste ist kein Fehler mehr.
+4. **Import, damit niemand alles abtippt.**
+   - Ein Letterboxd-CSV landet in der eigenen Liste und ist dann dauerhaft gespeichert. Den Parser dafür gibt es schon.
+   - Für eine IMDb-Liste als CSV (Spalten `Const` = `tt…`, `Title`, `Year`) gibt TMDB `/find/{imdb_id}` den Film genau zurück. Das kostet einmalig eine Anfrage pro Film.
+   - Vor dem Import zeigt eine Vorschau „12 found · 3 already there · 9 new“, so wie es der Import der Favoriten schon macht.
+5. **„Gesehen“ ohne Letterboxd.**
+   - Die vorhandenen Marken „Hide“ (`watched`) und „seen“ reichen.
+   - Together beachtet sie schon, denn ein Film, den ein Mitglied ausgeblendet hat, fällt heraus.
+   - Neu ist nur ein Wahlpunkt: Ein Film, der als gesehen markiert wird, kann von der eigenen Liste verschwinden. Als Vorschlag gilt: er bleibt, aber ausgeblendet.
+6. **Erster Start ohne Letterboxd.**
+   - Statt nur nach dem Namen zu fragen, bietet die Startseite drei Wege an: „Letterboxd-Name eintragen“, „Filme suchen und hinzufügen“, „Liste importieren (CSV)“.
+   - Das passt zu F5 (Einstieg für Freunde): Wer kein Letterboxd hat, kommt trotzdem rein.
+7. **Settings:** Ein Bereich „Watchlist“ mit dem Letterboxd-Namen (freiwillig), der Anzahl der eigenen Filme, Import und Export.
+
+## Was gleich bleibt
+
+- Die Filmdaten, die Anbieter, alle Filter, Tonight, die Statistiken und die Feeds arbeiten auf dem Ergebnis des Scans. Woher die Liste kommt, ist ihnen egal.
+- Der Letterboxd-Link im Drawer bleibt. Er geht auf die öffentliche Filmseite.
+- Die Seite „Unmatched films“ betrifft nur noch Einträge aus Letterboxd und CSV-Importen ohne ID.
+
+## TMDB-Kosten
+
+- Ein eigener Eintrag mit `tmdb_id` spart die Titelsuche. Er kostet also weniger als ein Eintrag aus Letterboxd.
+- Ein IMDb-Import kostet einmalig eine Anfrage pro Film, danach nichts mehr.
+
+## Schritte
+
+1. **L1 Liste speichern:** Tabelle, Store-Methoden, Sicherung, Tests. Der Scan nimmt beide Quellen.
+2. **L2 Hinzufügen und entfernen:** Knopf in der Suche, im Karten-Menü und im Drawer. Danach ein Scan nur für den neuen Film, nicht für die ganze Liste.
+3. **L3 Import:** Letterboxd-CSV und IMDb-CSV in die eigene Liste, mit Vorschau.
+4. **L4 Erster Start und Settings:** die drei Wege, dazu der Bereich „Watchlist“.
+5. **L5 Gesehen:** die Wahl „Bei gesehen von der Liste nehmen“, und Together prüfen.
+
+## Offene Fragen
+
+1. Soll die eigene Liste die Letterboxd-Liste **ergänzen**, also beide zusammen (Vorschlag), oder pro Profil **ersetzen** (entweder Letterboxd oder die App)?
+2. Welcher Import zuerst: IMDb, oder auch Trakt und JustWatch? Für Trakt bräuchte es einen eigenen API-Schlüssel und OAuth.
+3. Soll ein gesehener Film von der eigenen Liste verschwinden oder nur ausgeblendet werden?

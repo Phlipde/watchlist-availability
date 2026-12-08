@@ -37,7 +37,7 @@ services:
 
   # Off-site copy of the daily backups (README, "Backups"): `docker compose --profile offsite up -d`.
   # `copy`, never `sync`: a wiped local folder must not remove the copies. Remote files older than
-  # 150 days go (the backups hold TMDB data, which may be kept 6 months at most).
+  # 150 days go.
   offsite-backup:
     image: rclone/rclone:latest
     entrypoint: ["sh", "-c"]

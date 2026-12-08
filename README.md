@@ -155,7 +155,7 @@ cp .env.example .env   # put TMDB_API_KEY and LETTERBOXD_USERNAME into it
 docker compose up -d --build
 ```
 
-The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` (default 99/100, Unraid's *nobody*/*users*). `/health` checks the database and the schedule and is the Docker healthcheck. A backup of settings, favorites, history and the last scan is written once a day to `/data/backups/` (the newest 7 stay); restore one with *Settings → Restore backup*.
+The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` (default 99/100, Unraid's *nobody*/*users*). `/health` checks the database and the schedule and is the Docker healthcheck. A backup of settings, favorites, flags and history (no film data; the next scan fetches it) is written once a day to `/data/backups/` (the newest 7 stay); restore one with *Settings → Restore backup*.
 
 **Unraid:** build the image on the server (`docker build -t watchlist-availability .` from a clone), add `unraid-template.xml` under *Docker → Add Container → Template*, and map `/data` to `/mnt/user/appdata/watchlist-availability`. To update: pull, build again, recreate the container; the data stays in `/data`. GitHub builds and starts the image on every push (`.github/workflows/docker.yml`).
 
@@ -188,7 +188,7 @@ Once a day the app writes `/data/backups/backup-<date>.json` (the newest 7 stay)
 3. Start it: `docker compose --profile offsite up -d`. Check the first copy: `docker compose run --rm offsite-backup "rclone ls offsite-crypt:watchlist"`.
 4. Optional: set `WATCHLIST_HEALTHCHECK_URL` to get a message when no backup was written for a day. It does not see the upload; an expired storage key shows only in `docker compose logs offsite-backup`.
 
-To restore, fetch a file into `./restore`: `docker run --rm -v ./rclone:/config/rclone -v ./restore:/restore rclone/rclone copy offsite-crypt:watchlist/backup-<date>.json /restore`. Then *Settings → Restore backup*. Into a fresh install the backup's first profile becomes profile 1. Not in a backup: the TMDB film data (the next scan fetches it again) and the secret feed addresses (friends get new calendar and RSS links).
+To restore, fetch a file into `./restore`: `docker run --rm -v ./rclone:/config/rclone -v ./restore:/restore rclone/rclone copy offsite-crypt:watchlist/backup-<date>.json /restore`. Then *Settings → Restore backup*. Into a fresh install the backup's first profile becomes profile 1. Not in a backup: film data and scans (the next scan fetches them again) and the secret feed addresses (friends get new calendar and RSS links).
 
 ### Share with friends (Cloudflare Access)
 

@@ -85,7 +85,7 @@
 
     <section class="settings-section">
       <h2 class="h4">Backup</h2>
-      <p class="hint">One file with your settings, favorites, the change history and the last scan of each country. Film data is not included; the next scan fetches it again. The TMDB key is never part of a backup.</p>
+      <p class="hint">One file with your settings, favorites, hidden films and the change history. Film data and scans are not included; the next scan fetches them again. The TMDB key is never part of a backup.</p>
       <div class="toolbar">
         <a class="btn btn-outline-secondary" href="/api/backup" download><i class="ti ti-download" aria-hidden="true"></i> Download backup</a>
         {% if is_admin %}<label class="btn btn-outline-secondary mb-0" for="backup-file"><i class="ti ti-upload" aria-hidden="true"></i> Restore from file<input class="visually-hidden" id="backup-file" type="file" accept=".json,application/json"></label>{% endif %}

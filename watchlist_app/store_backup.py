@@ -30,11 +30,12 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
 
     def export_backup(self, only_profile: int | None = None) -> dict:
         """Everything worth keeping: global settings, match corrections and per profile its settings,
-        favorites, flags, change history and the last scan per country.
+        favorites, flags and change history.
 
         With only_profile: that one person, without the parts everyone shares (a friend's own export).
 
-        Film data and offers are left out; the next scan fetches them again.
+        Film data, offers and scans are left out; the next scan fetches them again. Old backups that
+        still hold scans restore them.
         """
         from . import store as store_module  # read at call time, so tests can change the version
 
@@ -43,12 +44,6 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
         for profile_id, name, email in self._read(
             f"SELECT id, name, email FROM profiles {where} ORDER BY id", parameters
         ):
-            latest_ids = [
-                row[0]
-                for row in self._read(
-                    "SELECT max(id) FROM scans WHERE profile_id = ? GROUP BY country", (profile_id,)
-                )
-            ]
             changes = self._read(
                 f"SELECT {', '.join(_CHANGE_NAMES)} FROM changes WHERE profile_id = ? ORDER BY id",
                 (profile_id,),
@@ -63,7 +58,6 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                     "favorites": self.list_favorites(profile_id=profile_id),
                     "flags": self.list_flags(profile_id=profile_id),
                     "changes": [dict(zip(_CHANGE_NAMES, row, strict=True)) for row in changes],
-                    "scans": [self.get_scan(scan_id) for scan_id in latest_ids],
                 }
             )
         if only_profile is not None:
