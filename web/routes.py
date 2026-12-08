@@ -193,7 +193,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         g.profiles = store.list_profiles()
         g.admin = not auth.enabled()  # in login mode nobody is admin until the token says so
         owner = (
-            auth.feed_owner(store, g.profiles, request.args.get("token"))
+            auth.feed_owner(store, g.profiles, request.args.get("token") or auth.bearer_token())
             if request.endpoint in auth.FEEDS
             else None
         )

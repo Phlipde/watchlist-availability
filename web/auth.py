@@ -10,6 +10,7 @@ import os
 import secrets
 
 import jwt
+from flask import request
 
 from watchlist_app import config
 from watchlist_app.store import Store
@@ -158,3 +159,9 @@ def feed_owner(store: Store, profiles: list[dict], token: str | None) -> dict | 
         if known and hmac.compare_digest(known, token):
             return profile
     return None
+
+
+def bearer_token() -> str | None:
+    """The token of an `Authorization: Bearer <token>` header (Home Assistant), else None."""
+    header = request.headers.get("Authorization", "")
+    return header[7:].strip() if header.lower().startswith("bearer ") else None
