@@ -34,7 +34,7 @@
         </div>
         {% include "partials/results.html" %}
         {# Select mode (bulk-select.js moves the button beside the view switch). #}
-        <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="Select several films to hide, set aside or favorite"><i class="ti ti-checkbox" aria-hidden="true"></i> Select</button>
+        <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="Select several films to hide, set aside or favorite"><i class="ti ti-checkbox" aria-hidden="true"></i><span class="select-label"> Select</span></button>
         <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="Selected films" hidden><span id="select-count" aria-live="polite">0 selected</span><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">Hide</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">Not now</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">Favorite</button><button class="btn btn-sm btn-ghost" id="select-cancel" type="button">Cancel</button></div>
         {% include "partials/statistics.html" %}
         </div>

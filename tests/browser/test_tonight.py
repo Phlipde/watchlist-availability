@@ -1,5 +1,7 @@
 """Browser tests: the Tonight page."""
 
+import re
+
 import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
@@ -67,7 +69,9 @@ def test_a_saved_view_comes_back_as_a_chip_on_tonight(app_server, page):
     page.get_by_text("Save view", exact=True).click()  # the ghost button opens a small popover
     page.locator("#view-name").fill("Short before bed")
     page.locator(".save-pop").get_by_role("button", name="Save this view", exact=True).click()
-    expect(page.locator("#views-menu .menu-item")).to_have_count(1)  # now it is in the Views dropdown
+    expect(page.locator("#views-menu .menu-item:not([data-builtin-view])")).to_have_count(
+        1
+    )  # in Views, under the built-ins
     page.goto(app_server["url"])
     link = page.locator("#tonight-views .saved-view a")
     expect(link).to_have_text("Short before bed")
@@ -80,7 +84,9 @@ def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_s
     expect = playwright_api.expect
     page.clock.set_fixed_time("2026-11-29T20:00:00")  # local time; Heat runs 120 minutes
     page.goto(app_server["url"])
-    expect(page.locator(".film-row .year")).to_have_text("1995 · TMDB 8.0 · ends 22:00", timeout=15000)
+    year = page.locator(".film-row .year")
+    expect(year).to_have_text(re.compile(r"^1995 · ★ TMDB.* 8\.0 · ends 22:00$"), timeout=15000)
+    expect(year).to_contain_text("TMDB rating")  # the source, read out by screen readers
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
     page.clock.set_fixed_time("2026-11-29T22:00:00")  # would end at midnight, after the 23:30 cutoff
