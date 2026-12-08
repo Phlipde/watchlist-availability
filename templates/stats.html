@@ -18,6 +18,29 @@
     <h1 class="page-title">Stats</h1>
     <p class="hint" id="stats-meta"></p>
     <div id="stats-root" aria-busy="true" aria-live="polite"><div class="stats-skeleton" role="status" aria-label="Loading the statistics"><div class="sk-row"><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div></div><div class="sk-bar"></div></div></div>
+    {% if seen.viewings %}
+    <section class="stats-section" id="seen-stats">
+      <h2>What have I seen?</h2>
+      <p class="hint">From the <a href="/seen">Seen</a> page{% if seen.stars %}; stars only where you gave some{% endif %}.</p>
+      <div class="stat-tiles">
+        <a class="stat-tile" href="/seen"><strong>{{ seen.films }}</strong><span>films seen</span><small>{{ seen.viewings }} viewing{{ '' if seen.viewings == 1 else 's' }}</small></a>
+        <div class="stat-tile"><strong>~{{ seen.hours }} h</strong><span>watched</span><small>where the runtime is known</small></div>
+        <div class="stat-tile"><strong>{{ seen.stars if seen.stars else '–' }}</strong><span>stars on average</span><small>out of 5</small></div>
+      </div>
+      <h3 class="h4 mt-3">The last twelve months</h3>
+      <ol class="bars">
+        {% for label, count in seen.months %}<li title="{{ label }}: {{ count }} viewing{{ '' if count == 1 else 's' }}"><span class="bar-label">{{ label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ (count / seen.busiest * 100) if seen.busiest else 0 }}%"></span></span><span class="bar-value">{{ count }}</span></li>
+        {% endfor %}
+      </ol>
+      {% if seen.directors %}
+      <h3 class="h4 mt-3">Directors you have seen most</h3>
+      <ol class="bars">
+        {% for name, count in seen.directors %}<li title="{{ name }}: {{ count }} films"><span class="bar-label">{{ name }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ count / seen.directors[0][1] * 100 }}%"></span></span><span class="bar-value">{{ count }}</span></li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </section>
+    {% endif %}
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script>window.STATS_PAGE = {{ client_config|tojson }};</script>

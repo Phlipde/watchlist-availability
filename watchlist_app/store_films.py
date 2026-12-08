@@ -107,6 +107,18 @@ class FilmStore(StoreBase):
             "fetched_at": fetched_at,
         }
 
+    def details_for(self, tmdb_ids: list[int]) -> dict[int, dict]:
+        """The stored TMDB details of the given films (films a cleanup removed are missing)."""
+        found: dict[int, dict] = {}
+        for start in range(0, len(tmdb_ids), 500):  # SQLite limits the number of parameters
+            chunk = tmdb_ids[start : start + 500]
+            marks = ", ".join("?" for _ in chunk)
+            for tmdb_id, details in self._read(
+                f"SELECT tmdb_id, details FROM films WHERE tmdb_id IN ({marks})", tuple(chunk)
+            ):
+                found[tmdb_id] = json.loads(details or "{}")
+        return found
+
     def offers_by_country(self, tmdb_id: int) -> dict[str, dict[str, list[str]]]:
         """The stored offers of every country: {country: {TMDB provider name: kinds}}."""
         rows = self._read("SELECT country, providers FROM offers WHERE tmdb_id = ?", (tmdb_id,))

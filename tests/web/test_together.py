@@ -4,6 +4,8 @@ import time
 
 import pytest
 
+from watchlist_app import validation
+
 HEAT = {"key": "949", "tmdb_id": 949, "title": "Heat", "year": 1995, "providers": {"Netflix": ["flatrate"]}}
 ALIEN = {"key": "348", "tmdb_id": 348, "title": "Alien", "year": 1979, "providers": {"MUBI": ["flatrate"]}}
 UP = {"key": "14160", "tmdb_id": 14160, "title": "Up", "year": 2009, "providers": {"MUBI": ["flatrate"]}}
@@ -54,6 +56,11 @@ class TestTogether:
         assert [film["key"] for film in answer["results"]] == ["949"]
         assert answer["together"]["groups"] == {"both": ["949"], "one": []}
         assert [member["id"] for member in answer["together"]["members"]] == [1, anna, ben]
+
+    def test_a_film_a_member_has_seen_drops_out(self, client, store, anna):
+        store.add_seen(validation.clean_seen({"tmdb_id": 14160, "title": "Up"}, time.time()), profile_id=anna)
+        answer = client.get(f"/api/together?with={anna}").get_json()
+        assert [film["key"] for film in answer["results"]] == ["949", "348"]
 
     def test_the_active_profile_and_its_country_lead(self, client, store, settings, anna):
         settings.for_profile(anna).update({"country": "GB"})

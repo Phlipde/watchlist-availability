@@ -79,6 +79,8 @@ Der Name `watched` steht also schon für zwei andere Dinge. Die neue Tabelle hei
 
 **Erledigt (2026-12-08, Teil 3):** G4. Settings → Data „Add films you have seen“: Letterboxd `diary.csv`, `watched.csv`, `ratings.csv` und IMDb `ratings.csv` (nur Filme, keine Serien), mit Vorschau (`/api/seen/import/preview`, `/api/seen/import`, `list_import.parse_seen_csv`, `store.import_seen`). Doppelte (Film + Tag) werden übersprungen; ein Eintrag mit Tag füllt einen ohne Tag. Das Poster kommt aus `films`, wo vorhanden. Der tägliche `/films/`-Abruf trägt Filme mit bekannter TMDB-ID als `source = 'letterboxd'` ohne Tag ein (`adopt_letterboxd_seen`), einmal pro Film. Die Liste „Watched here“ unter Settings → Data ist weg; die Seite „Seen“ ersetzt sie. Grenze: Wer eine Letterboxd-Sichtung hier entfernt, bekommt sie beim nächsten Abruf zurück. Offen: Filter „Seen“ im Grid (Punkt 3), G5.
 
+**Erledigt (2026-12-08, Teil 4):** G5. `/stats` hat den Abschnitt „What have I seen?“ (`watchlist_app/seen_stats.py`, vom Server gezeichnet): gesehene Filme und Sichtungen, Stunden (Laufzeit aus der Sichtung oder den gespeicherten Filmdaten), Sterne im Schnitt, ein Balken je Monat der letzten zwölf, Regie ab zwei Filmen. Together: Ein Film fällt heraus, wenn ein Mitglied ihn in `seen_films` hat. Weggelassen: Darsteller, „von der Watchlist gesehen“ und die Wartezeit (Letterboxd liefert kein Datum, wann ein Film auf die Watchlist kam), „Nur ich habe ihn gesehen“ als Hinweis. Offen bleibt der Filter „Seen“ im Grid.
+
 ## Offene Fragen
 
 1. **Mehrmals sehen:** Jede Sichtung als eigene Zeile (Tagebuch, wie Letterboxd) oder nur „gesehen“ mit dem letzten Datum? Vorschlag: eigene Zeilen.

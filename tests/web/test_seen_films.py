@@ -176,3 +176,29 @@ def test_films_letterboxd_lists_as_watched_become_viewings_once(store):
     assert [(e["tmdb_id"], e["title"], e["source"]) for e in store.list_seen(profile_id=1)] == [
         (949, "Heat", "letterboxd")
     ]
+
+
+def test_seen_stats_count_hours_stars_months_and_directors():
+    import datetime
+
+    from watchlist_app.seen_stats import seen_stats
+
+    entries = [
+        _seen(seen_on="2027-01-14", rating=4, runtime=120),
+        _seen(seen_on="2026-02-03", rating=3),  # its runtime comes from the stored details
+        _seen(tmdb_id=1, seen_on="2025-12-31"),  # thirteen months back: not in the chart
+        _seen(tmdb_id=2),
+    ]
+    details = {949: {"runtime": 180, "director": "Michael Mann"}, 2: {"director": "Michael Mann"}}
+    stats = seen_stats(entries, details, datetime.date(2027, 1, 20))
+    assert (stats["viewings"], stats["films"], stats["hours"], stats["stars"]) == (4, 3, 5, 3.5)
+    assert stats["months"][0] == ("Feb 2026", 1) and stats["months"][-1] == ("Jan 2027", 1)
+    assert len(stats["months"]) == 12 and stats["busiest"] == 1
+    assert stats["directors"] == [("Michael Mann", 2)]
+
+
+def test_the_stats_page_shows_what_was_seen(client, store):
+    assert "What have I seen?" not in client.get("/stats").get_data(as_text=True)
+    store.add_seen(_seen(seen_on="2027-01-14", rating=4.5), profile_id=1)
+    html = client.get("/stats").get_data(as_text=True)
+    assert "What have I seen?" in html and "4.5" in html

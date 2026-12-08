@@ -4,7 +4,7 @@
 #   id, name       the profile
 #   results        films of the member's latest scan in the shared country (Film dicts), None without a scan
 #   unavailable    the scan's films without an offer
-#   watched        keys the member has seen: `lb:{slug}` and the film keys (str(tmdb_id)) they resolve to
+#   watched        keys the member has seen: `lb:{slug}`, their film keys (str(tmdb_id)), seen_films ids
 #   hidden         film keys the member has hidden or set aside ("not now")
 #   subscriptions  the member's services in that country
 
