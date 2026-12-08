@@ -111,6 +111,15 @@ class TestMigrationTo7:
         store = Store(path)
         assert store.save_scan("DE", "me", "k", [], [], {}, profile_id=1) == 91
 
+    def test_a_job_of_a_trimmed_scan_is_kept_without_its_scan(self, tmp_path, monkeypatch):
+        path = tmp_path / "old.sqlite3"
+        dangling = "UPDATE jobs SET scan_id = 39 WHERE id = 'ben0'"  # layout 6 trimmed scan 39
+        _v6_database(path, monkeypatch, extra=[dangling])
+        store = Store(path)
+        assert store.get_job("ben0")["scan_id"] is None
+        assert store.get_job("ben1")["scan_id"] == 40
+        assert store._read("SELECT count(*) FROM jobs") == [(3,)]
+
     def test_orphans_stop_the_migration_and_change_nothing(self, tmp_path, monkeypatch):
         path = tmp_path / "old.sqlite3"
         orphan = "INSERT INTO favorites (profile_id, movie_key, title) VALUES (7, 'lb:x', 'X')"

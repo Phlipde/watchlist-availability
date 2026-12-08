@@ -9,8 +9,15 @@ from .store_schema import _MIGRATIONS, _SCHEMA, SCHEMA_VERSION
 
 
 def _refuse_orphans(db: sqlite3.Connection, path: str) -> None:
-    """Layout 7 adds foreign keys: rows that point at nothing need a person's decision, not a guess."""
-    found = {name: count for name, (count, _) in orphans(db).items() if count}
+    """Layout 7 adds foreign keys: rows that point at nothing need a person's decision, not a guess.
+
+    Not a job's missing scan: migration 7 clears that link (layout 6 left it behind when trimming scans).
+    """
+    found = {
+        name: count
+        for name, (count, _) in orphans(db).items()
+        if count and name != "jobs.scan_id -> scans.id"
+    }
     if found:
         raise RuntimeError(
             f"Rows point at missing profiles, scans or films: {found}. Layout 7 was not applied; run "

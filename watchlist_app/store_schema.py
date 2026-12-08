@@ -313,6 +313,8 @@ def _relink_sql() -> str:
     for index in ("changes_by_country", "changes_by_owner", "scans_by_owner", "seen_by_film", "seen_by_day"):
         lines.append(f"DROP INDEX IF EXISTS {index};")
     lines.append(_LINKED_TABLES)
+    # Layout 6 trimmed and purged scans without touching their jobs: apply the new SET NULL rule to them.
+    lines.append("UPDATE jobs_v6 SET scan_id = NULL WHERE scan_id NOT IN (SELECT id FROM scans_v6);")
     for table, names in columns.items():
         lines.append(f"INSERT INTO {table} ({names}) SELECT {names} FROM {table}_v6;")
     # Keep the AUTOINCREMENT counters: a new scan must not get the id of a trimmed one.
