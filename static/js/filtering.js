@@ -53,10 +53,9 @@ function runtimeMatches(maximum, minutes) {
   return !maximum || (minutes > 0 && minutes <= maximum);
 }
 
-// Films that drop out of the grid and Tonight: "Not now" until its date, and "seen" (marked watched here)
-// until a Letterboxd sync lists the film and the server removes the mark.
-export function hiddenFlagKeys(flags, nowSeconds) {
-  return new Set([...flags].filter(([, entry]) => entry.flag === 'seen' || (entry.flag === 'not_now' && entry.until > nowSeconds)).map(([key]) => key));
+// Films that drop out of the grid and Tonight: "Not now" until its date, and the films seen (seen.js keys).
+export function hiddenFlagKeys(flags, nowSeconds, seenKeys = []) {
+  return new Set([...[...flags].filter(([, entry]) => entry.flag === 'not_now' && entry.until > nowSeconds).map(([key]) => key), ...seenKeys]);
 }
 
 // Genres: any of the included ones, none of the excluded ones.

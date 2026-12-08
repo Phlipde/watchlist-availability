@@ -197,7 +197,7 @@ class TestMigrationToProfiles:
         rows = _v1_database(path)
         Store(path).close()
         connection = sqlite3.connect(path)
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 5
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
         for table in ("favorites", "flags", "service_history"):
             stored = connection.execute(f"SELECT * FROM {table}").fetchall()
             assert sorted(stored) == sorted((1, *row) for row in rows[table])  # profile_id comes first

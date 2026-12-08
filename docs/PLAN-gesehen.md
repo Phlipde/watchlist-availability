@@ -73,6 +73,8 @@ Der Name `watched` steht also schon für zwei andere Dinge. Die neue Tabelle hei
 4. **G4 Import und Letterboxd:** `diary.csv`, `watched.csv`, IMDb `ratings.csv`; der tägliche `/films/`-Abruf trägt neue Filme ein.
 5. **G5 Statistik und Together.**
 
+**Erledigt (2026-12-08):** G1 ganz. G2: Drawer-Formular (Tag, Sterne, Notiz), Liste der Sichtungen mit „Remove“, Undo, Grid/Tonight blenden gesehene Filme aus, die eigene Liste wird gekürzt; Settings → Data listet die Sichtungen. Noch offen aus G2: Markieren aus der Suche und eine Taste (`w` ist wegen `g w` belegt). Die vier Fragen unten sind nach den Vorschlägen entschieden.
+
 ## Offene Fragen
 
 1. **Mehrmals sehen:** Jede Sichtung als eigene Zeile (Tagebuch, wie Letterboxd) oder nur „gesehen“ mit dem letzten Datum? Vorschlag: eigene Zeilen.

@@ -190,6 +190,7 @@ class TestBackup:
         assert fresh.import_backup(backup) == {
             "favorites": 1,
             "watchlist": 0,
+            "seen": 0,
             "changes": 1,
             "scans": 2,
             "matches": 1,
@@ -210,6 +211,7 @@ class TestBackup:
         assert fresh.import_backup(backup) == {
             "favorites": 1,
             "watchlist": 0,
+            "seen": 0,
             "changes": 0,
             "scans": 0,
             "matches": 0,
@@ -284,6 +286,7 @@ class TestBackup:
         assert counts == {
             "favorites": 1,
             "watchlist": 0,
+            "seen": 0,
             "changes": 1,
             "scans": 1,
             "matches": 1,

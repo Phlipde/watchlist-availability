@@ -11,7 +11,7 @@ from .store_schema import CHANGE_IDENTITY, INTERNAL_SETTINGS, MATCHES_CHANGED_SE
 
 _CHANGE_NAMES = ("created", "country", "film_key", "title", "year", "provider", "change")
 # The lists one person owns in a backup: v1 has them at the top, v2 in each entry of "profiles".
-_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans", "watchlist")
+_PERSONAL_PARTS = ("favorites", "flags", "changes", "scans", "watchlist", "seen")
 
 
 def _personal_parts(entry) -> list[list] | None:
@@ -30,7 +30,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
 
     def export_backup(self, only_profile: int | None = None) -> dict:
         """Everything worth keeping: global settings, match corrections and per profile its settings,
-        favorites, flags, own watchlist and change history.
+        favorites, flags, own watchlist, seen films and change history.
 
         With only_profile: that one person, without the parts everyone shares (a friend's own export).
 
@@ -57,6 +57,10 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                     ),
                     "favorites": self.list_favorites(profile_id=profile_id),
                     "watchlist": self.list_watchlist_items(profile_id=profile_id),
+                    "seen": [
+                        {key: value for key, value in entry.items() if key != "id"}
+                        for entry in self.list_seen(profile_id=profile_id)
+                    ],
                     "flags": self.list_flags(profile_id=profile_id),
                     "changes": [dict(zip(_CHANGE_NAMES, row, strict=True)) for row in changes],
                 }
@@ -126,7 +130,15 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
             take_over = take_over and profile_id != 1
             people.append((profile_id if profile_id is not None else self._new_profile(profile, now), parts))
 
-        counts = {"favorites": 0, "watchlist": 0, "changes": 0, "scans": 0, "matches": 0, "skipped": skipped}
+        counts = {
+            "favorites": 0,
+            "watchlist": 0,
+            "seen": 0,
+            "changes": 0,
+            "scans": 0,
+            "matches": 0,
+            "skipped": skipped,
+        }
         for profile_id, parts in people:
             for name, value in self._import_person(profile_id, *parts, now=now).items():
                 counts[name] += value
@@ -168,6 +180,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
         changes: list,
         scans: list,
         watchlist: list,
+        seen: list,
         *,
         now: float,
     ) -> dict[str, int]:
@@ -198,6 +211,20 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                 skipped += 1
                 continue
             self.set_flag(flag["key"], flag["flag"], flag["until"], profile_id=profile_id)
+        if any(isinstance(raw, dict) and raw.get("flag") == "seen" for raw in flags):
+            self.adopt_seen_flags()  # a backup from before layout 6
+
+        known_seen = {(entry["tmdb_id"], entry["seen_on"]) for entry in self.list_seen(profile_id=profile_id)}
+        imported_seen = 0
+        for raw_seen in seen:
+            entry = validation.clean_seen(raw_seen, now)
+            if entry is None:
+                skipped += 1
+                continue
+            if (entry["tmdb_id"], entry["seen_on"]) not in known_seen:  # a restore twice adds nothing
+                known_seen.add((entry["tmdb_id"], entry["seen_on"]))
+                self.add_seen(entry, profile_id=profile_id)
+                imported_seen += 1
 
         known = {
             tuple(row)
@@ -246,6 +273,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
         return {
             "favorites": imported_favorites,
             "watchlist": imported_watchlist,
+            "seen": imported_seen,
             "changes": sum(len(group) for group in new_changes.values()),
             "scans": imported_scans,
             "skipped": skipped,

@@ -1,5 +1,5 @@
 // The watchlist kept in the app, next to Letterboxd: put a TMDB film on it or take one off.
-async function send(url, options, failure) {
+export async function send(url, options, failure) {
   let response;
   try {
     response = await fetch(url, options);

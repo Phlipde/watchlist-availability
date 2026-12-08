@@ -5,6 +5,8 @@ import time
 
 import pytest
 
+from watchlist_app.validation import clean_seen
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -40,27 +42,41 @@ def test_history_shows_from_two_past_events(app_server, page):
     expect(rows.nth(1)).to_contain_text("New on Netflix")
 
 
-def test_mark_watched_hides_the_film_with_undo_and_a_letterboxd_link(app_server, page):
+def test_mark_watched_saves_a_viewing_hides_the_film_with_undo(app_server, page):
     expect = playwright_api.expect
+    store = app_server["store"]
     _open_drawer(app_server, page)
     expect(page.locator("#log-letterboxd")).to_be_hidden()
-    page.locator('.modal-flag[data-flag="seen"]').click()
+    page.locator(".modal-seen").click()
+    form = page.locator("#seen-form")
+    expect(form).to_be_visible()
+    form.locator('input[name="seen_on"]').fill("2026-11-02")
+    form.locator('select[name="rating"]').select_option("4.5")
+    form.locator('input[name="note"]').fill("Cinema")
+    form.locator("button", has_text="Save").click()
     expect(page.locator(".toast")).to_contain_text("marked as watched")
+    expect(page.locator(".seen-viewings li")).to_contain_text("Watched 2 Nov 2026")
     expect(page.locator("#log-letterboxd a")).to_have_attribute("href", re.compile("letterboxd.com"))
-    assert [f["flag"] for f in app_server["store"].list_flags(profile_id=1)] == ["seen"]
+    seen = store.list_seen(profile_id=1)
+    assert [(s["tmdb_id"], s["seen_on"], s["rating"], s["note"]) for s in seen] == [
+        (949, "2026-11-02", 4.5, "Cinema")
+    ]
     page.keyboard.press("Escape")
     expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)
     page.locator(".toast button", has_text="Undo").click()
     expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(1)
-    assert app_server["store"].list_flags(profile_id=1) == []
+    assert store.list_seen(profile_id=1) == []
 
 
-def test_marked_films_are_listed_in_settings_data_with_unmark(app_server, page):
+def test_watched_films_are_listed_in_settings_data_with_remove(app_server, page):
     expect = playwright_api.expect
-    app_server["store"].set_flag(KEY, "seen", profile_id=1)
+    store = app_server["store"]
+    entry = clean_seen({"tmdb_id": 949, "title": "Heat", "year": 1995}, time.time())
+    store.add_seen(entry, profile_id=1)
     page.goto(app_server["url"] + "/settings/data")
     row = page.locator("#seen-list li")
     expect(row).to_have_count(1)
-    row.locator("button", has_text="Unmark").click()
+    expect(row).to_contain_text("Heat (1995)")
+    row.locator("button", has_text="Remove").click()
     expect(page.locator("#seen-section")).to_be_hidden()
-    assert app_server["store"].list_flags(profile_id=1) == []
+    assert store.list_seen(profile_id=1) == []

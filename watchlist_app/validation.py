@@ -5,6 +5,7 @@ and a size limit before it is stored, so the page never receives text where it
 expects a number, a link to another site, or an unknown offer type.
 """
 
+import datetime
 import math
 import re
 import time
@@ -201,7 +202,7 @@ def clean_favorite(data) -> dict | None:
     }
 
 
-# "seen" = marked watched here; it goes when a Letterboxd sync lists the film (store.replace_watched).
+# "seen" = the old mark for watched films; since layout 6 they live in seen_films (old backups still have it).
 FLAGS = ("watched", "not_now", "seen")
 NOT_NOW_SECONDS = 30 * 24 * 3600
 
@@ -216,6 +217,47 @@ def clean_watchlist_item(data, now: float | None = None) -> dict | None:
     now = now if now is not None else time.time()
     added_at = number(data.get("added_at"), 0, now)
     return {"tmdb_id": tmdb_id, "title": title, "year": year(data.get("year")), "added_at": added_at or now}
+
+
+SEEN_SOURCES = ("app", "letterboxd", "import")
+MAX_SEEN_NOTE = 1000
+
+
+def clean_seen(data, now: float | None = None) -> dict | None:
+    """One viewing of a film: a TMDB id and a title; the day (YYYY-MM-DD, not ahead), stars 0.5-5
+    in half steps and a note are optional. A wrong day or rating makes the whole entry None."""
+    if not isinstance(data, dict):
+        return None
+    tmdb_id, title = integer(data.get("tmdb_id"), 1, 10**9), text(data.get("title"), 300)
+    if tmdb_id is None or not title:
+        return None
+    now = now if now is not None else time.time()
+    seen_on = data.get("seen_on") or None
+    if seen_on is not None:
+        latest = datetime.date.fromtimestamp(now + FUTURE_TOLERANCE_SECONDS).isoformat()
+        try:
+            datetime.date.fromisoformat(_matching(seen_on, _DATE_RE) or "")
+        except ValueError:
+            return None
+        if seen_on > latest:
+            return None
+    rating = data.get("rating")
+    if rating not in (None, ""):
+        rating = number(rating, 0.5, 5)
+        if rating is None or not (rating * 2).is_integer():
+            return None
+    return {
+        "tmdb_id": tmdb_id,
+        "title": title,
+        "year": year(data.get("year")),
+        "poster_path": image_path(data.get("poster_path")),
+        "runtime": integer(data.get("runtime"), 1, 1000),
+        "seen_on": seen_on,
+        "rating": rating or None,
+        "note": text(data.get("note"), MAX_SEEN_NOTE) or "",
+        "source": data.get("source") if data.get("source") in SEEN_SOURCES else "app",
+        "added_at": number(data.get("added_at"), 0, now) or now,
+    }
 
 
 def clean_flag(data, now: float | None = None) -> dict | None:

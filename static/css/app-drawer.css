@@ -146,6 +146,16 @@ summary.offer-heading { cursor: pointer; }
 .film-modal-toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .log-line { margin: 4px 0 0; font: var(--fs-body) system-ui, sans-serif; }
 .log-line a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.seen-viewings { margin: 8px 0 0; padding: 0; list-style: none; font: var(--fs-body) system-ui, sans-serif; }
+.seen-viewings li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.seen-note { color: var(--muted); }
+.seen-remove { padding: 0; }
+.seen-form { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; align-items: end; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.seen-form[hidden] { display: none; }
+.seen-field { display: grid; gap: 4px; color: var(--muted); font: var(--fs-small) system-ui, sans-serif; }
+.seen-hint, .seen-actions { grid-column: 1 / -1; margin: 0; }
+.seen-actions { display: flex; gap: 8px; }
+@media (max-width: 575.98px) { .seen-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .seen-field-note { grid-column: 1 / -1; } }
 .film-history { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .film-history-title { margin: 0 0 6px; color: var(--muted); font: 600 var(--fs-small) system-ui, sans-serif; }
 .film-history-list { margin: 0; padding: 0; list-style: none; color: var(--ink); font: var(--fs-body)/1.6 system-ui, sans-serif; font-variant-numeric: tabular-nums; }

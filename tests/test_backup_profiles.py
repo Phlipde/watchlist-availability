@@ -75,6 +75,7 @@ def test_a_version_1_backup_restores_into_profile_1(store, tmp_path):
     assert counts == {
         "favorites": 1,
         "watchlist": 0,
+        "seen": 0,
         "changes": 1,
         "scans": 1,
         "matches": 1,
@@ -104,6 +105,7 @@ def test_a_version_1_backup_with_target_profile_2_lands_in_profile_2_only(store,
     assert counts == {
         "favorites": 1,
         "watchlist": 0,
+        "seen": 0,
         "changes": 1,
         "scans": 1,
         "matches": 0,
@@ -167,6 +169,7 @@ def test_two_profiles_survive_a_round_trip(store, tmp_path):
     assert counts == {
         "favorites": 2,
         "watchlist": 0,
+        "seen": 0,
         "changes": 2,
         "scans": 0,
         "matches": 1,

@@ -1,0 +1,128 @@
+"""Films seen: one row per viewing (layout 6), the API, backups, and the old "seen" marks moving over."""
+
+import sqlite3
+
+import pytest
+
+from watchlist_app import validation
+from watchlist_app.store import Store
+
+NOW = 1_800_000_000.0  # 2027-01-15
+
+
+@pytest.fixture
+def store():
+    database = Store(":memory:")
+    yield database
+    database.close()
+
+
+def _seen(**fields) -> dict:
+    entry = validation.clean_seen({"tmdb_id": 949, "title": "Heat", "year": 1995, **fields}, NOW)
+    assert entry is not None
+    return entry
+
+
+def test_a_viewing_needs_a_film_and_takes_an_optional_day_stars_and_note():
+    assert _seen() == {
+        "tmdb_id": 949,
+        "title": "Heat",
+        "year": 1995,
+        "poster_path": None,
+        "runtime": None,
+        "seen_on": None,
+        "rating": None,
+        "note": "",
+        "source": "app",
+        "added_at": NOW,
+    }
+    full = _seen(seen_on="2027-01-14", rating=4.5, note="again", poster_path="/p.jpg", runtime=170)
+    assert (full["seen_on"], full["rating"], full["note"], full["runtime"]) == (
+        "2027-01-14",
+        4.5,
+        "again",
+        170,
+    )
+    for wrong in (
+        {"seen_on": "2027-02-30"},  # no such day
+        {"seen_on": "2027-03-01"},  # ahead
+        {"seen_on": "14.01.2027"},
+        {"rating": 4.3},
+        {"rating": 6},
+        {"rating": "x"},
+    ):
+        assert validation.clean_seen({"tmdb_id": 949, "title": "Heat", **wrong}, NOW) is None, wrong
+    assert validation.clean_seen({"tmdb_id": 949}, NOW) is None
+    assert _seen(poster_path="https://evil/x.jpg", source="hacker")["poster_path"] is None
+    assert _seen(source="hacker")["source"] == "app"
+
+
+def test_viewings_list_newest_first_per_profile(store):
+    store.add_seen(_seen(seen_on="2026-01-01"), profile_id=1)
+    later = store.add_seen(_seen(seen_on="2026-06-01", rating=4.0), profile_id=1)
+    store.add_seen(_seen(), profile_id=1)  # some day, not known
+    store.add_seen(_seen(seen_on="2026-02-01"), profile_id=2)
+    assert [entry["seen_on"] for entry in store.list_seen(profile_id=1)] == ["2026-06-01", "2026-01-01", None]
+    assert store.remove_seen(later, profile_id=2) is False  # another profile's id
+    assert store.remove_seen(later, profile_id=1) is True
+    assert len(store.list_seen(profile_id=1)) == 2
+
+
+def test_the_api_stores_a_viewing_and_takes_the_film_off_the_own_watchlist(client, store):
+    store.add_watchlist_item(949, "Heat", 1995, profile_id=1)
+    answer = client.post(
+        "/api/seen", json={"tmdb_id": 949, "title": "Heat", "seen_on": "2026-01-02", "source": "x"}
+    )
+    assert answer.status_code == 201
+    body = answer.get_json()
+    assert (body["source"], body["left_watchlist"]) == ("app", True)
+    assert store.list_watchlist_items(profile_id=1) == []
+    assert [entry["id"] for entry in client.get("/api/seen").get_json()] == [body["id"]]
+    assert (
+        client.post("/api/seen", json={"tmdb_id": 949, "title": "Heat"}).get_json()["left_watchlist"] is False
+    )
+    assert client.post("/api/seen", json={"tmdb_id": 949, "title": "Heat", "rating": 7}).status_code == 400
+    assert client.delete(f"/api/seen/{body['id']}").status_code == 200
+    assert client.delete(f"/api/seen/{body['id']}").status_code == 404
+    assert client.put("/api/flags/949", json={"flag": "seen"}).status_code == 400  # the old mark is gone
+
+
+def test_seen_films_survive_a_backup_and_a_second_restore_adds_nothing(store):
+    store.add_seen(_seen(seen_on="2026-01-01", rating=3.5, note="cinema"), profile_id=1)
+    backup = store.export_backup()
+    assert [entry["note"] for entry in backup["profiles"][0]["seen"]] == ["cinema"]
+    fresh = Store(":memory:")
+    assert fresh.import_backup(backup)["seen"] == 1
+    assert fresh.import_backup(backup)["seen"] == 0
+    assert [(e["title"], e["rating"]) for e in fresh.list_seen(profile_id=1)] == [("Heat", 3.5)]
+    fresh.close()
+
+
+def test_old_seen_marks_of_a_backup_become_seen_films(store):
+    store.set_id("lb:heat", 949, "letterboxd", title="Heat", year=1995)
+    backup = store.export_backup()
+    backup["profiles"][0]["flags"] = [{"key": "949", "flag": "seen"}, {"key": "lb:x", "flag": "watched"}]
+    store.import_backup(backup)
+    assert [(e["tmdb_id"], e["title"], e["year"]) for e in store.list_seen(profile_id=1)] == [
+        (949, "Heat", 1995)
+    ]
+    assert [flag["flag"] for flag in store.list_flags(profile_id=1)] == ["watched"]
+
+
+def test_layout_5_moves_its_seen_marks_over(tmp_path):
+    path = tmp_path / "old.sqlite3"
+    Store(path).close()
+    old = sqlite3.connect(path)  # back to layout 5: no seen_films, the marks are flags
+    old.executescript(
+        "DROP TABLE seen_films; PRAGMA user_version = 5;"
+        "INSERT INTO film_ids (film_key, tmdb_id, title, year) VALUES ('lb:heat', 949, 'Heat', 1995);"
+        "INSERT INTO films (tmdb_id, poster_path) VALUES (949, '/heat.jpg');"
+        "INSERT INTO flags (profile_id, movie_key, flag) VALUES (1, '949', 'seen'), (1, '348', 'seen'),"
+        " (1, '11', 'not_now');"
+    )
+    old.close()
+    store = Store(path)
+    seen = {e["tmdb_id"]: (e["title"], e["poster_path"]) for e in store.list_seen(profile_id=1)}
+    assert seen == {949: ("Heat", "/heat.jpg"), 348: ("348", None)}  # unknown film: the id stands in
+    assert store._read("SELECT movie_key, flag FROM flags") == [("11", "not_now")]
+    store.close()

@@ -2,16 +2,29 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
 import {hiddenFlagKeys} from '../../static/js/filtering.js';
-import {historyHtml} from '../../static/js/drawer.js';
+import {historyHtml, seenHtml} from '../../static/js/drawer.js';
+import {bySeenKey, stars, viewingText} from '../../static/js/seen.js';
 
 test('seen films drop out for good, not now only until its date, hide (watched) stays as it was', () => {
   const flags = new Map([
-    ['a', {flag: 'seen', until: null}],
     ['b', {flag: 'not_now', until: 200}],
     ['c', {flag: 'not_now', until: 50}],
     ['d', {flag: 'watched', until: null}],
   ]);
-  assert.deepEqual([...hiddenFlagKeys(flags, 100)].sort(), ['a', 'b']);
+  assert.deepEqual([...hiddenFlagKeys(flags, 100, ['a'])].sort(), ['a', 'b']);
+});
+
+test('viewings: stars, the day or "some day", grouped by film, escaped in the drawer', () => {
+  assert.equal(stars(3.5), '★★★½');
+  assert.equal(stars(null), '');
+  assert.equal(viewingText({seen_on: '2027-01-14', rating: 4}), 'Watched 14 Jan 2027 · ★★★★');
+  assert.equal(viewingText({seen_on: null, rating: null}), 'Watched some day');
+  const map = bySeenKey([{id: 2, tmdb_id: 9}, {id: 1, tmdb_id: 9}, {id: 3, tmdb_id: 5}]);
+  assert.deepEqual(map.get('9').map(entry => entry.id), [2, 1]);
+  const html = seenHtml('9', {seen: [{id: 1, seen_on: null, rating: null, note: '<b>x</b>'}], today: '2027-01-14'});
+  assert.match(html, /data-seen-remove="1"/);
+  assert.match(html, /max="2027-01-14"/);
+  assert.equal(html.includes('<b>x'), false);
 });
 
 test('the history needs two past events and says them newest first', () => {

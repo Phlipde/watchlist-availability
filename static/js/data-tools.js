@@ -1,6 +1,7 @@
 // Settings -> Data: export, import with a preview, and the hidden films (count and unhide all).
 import {favoritesCsv, filmsCsv, importLine, importPreview, parseFavorites} from './exports.js';
 import {escapeHtml} from './ui.js';
+import {viewingText} from './seen.js';
 
 function download(name, data, type) {
   const link = document.createElement('a');
@@ -96,15 +97,15 @@ const seenSection = document.getElementById('seen-section');
 async function showList() {
   const flags = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'watched');
   const titles = new Map(((await (await fetch('/api/latest')).json()).results || []).map(film => [film.key, film.title]));
-  const seen = (await (await fetch('/api/flags')).json()).filter(item => item.flag === 'seen');
+  const seen = await (await fetch('/api/seen')).json();
   seenSection.hidden = seen.length === 0;
-  seenList.innerHTML = seen.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unmark="${escapeHtml(item.key)}">Unmark</button></li>`).join('');
+  seenList.innerHTML = seen.map(item => `<li><span>${escapeHtml(item.title)}${item.year ? ` (${Number(item.year)})` : ''} · ${escapeHtml(viewingText(item))}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-seen-remove="${Number(item.id)}">Remove</button></li>`).join('');
   list.innerHTML = flags.map(item => `<li><span>${escapeHtml(titles.get(item.key) || item.key)}</span> <button class="btn btn-sm btn-outline-secondary" type="button" data-unhide="${escapeHtml(item.key)}">Unhide</button></li>`).join('');
 }
 seenList?.addEventListener('click', async event => {
-  const unmark = event.target.closest('[data-unmark]');
-  if (!unmark) return;
-  const response = await fetch(`/api/flags/${encodeURIComponent(unmark.dataset.unmark)}`, {method: 'DELETE'});
+  const remove = event.target.closest('[data-seen-remove]');
+  if (!remove) return;
+  const response = await fetch(`/api/seen/${Number(remove.dataset.seenRemove)}`, {method: 'DELETE'});
   if (response.ok) showList();
 });
 list?.addEventListener('click', async event => {

@@ -3,10 +3,41 @@
 import time
 
 from .store_base import StoreBase
-from .store_schema import FAVORITE_FIELDS
+from .store_schema import ADOPT_SEEN_FLAGS_SQL, FAVORITE_FIELDS, SEEN_FIELDS
 
 
 class MarkStore(StoreBase):
+    # ----- films seen: one row per viewing, part of the backup -----
+
+    def add_seen(self, entry: dict, *, profile_id: int) -> int:
+        """Store one viewing (an entry from validation.clean_seen); returns its id."""
+        names = SEEN_FIELDS[1:]
+        marks = ", ".join("?" * (len(names) + 1))
+        cursor = self._write(
+            f"INSERT INTO seen_films (profile_id, {', '.join(names)}) VALUES ({marks})",
+            (profile_id, *(entry[name] for name in names)),
+        )
+        return int(cursor.lastrowid or 0)
+
+    def list_seen(self, *, profile_id: int) -> list[dict]:
+        """Newest viewing first; the ones without a day after those with one, newest added first."""
+        rows = self._read(
+            f"SELECT {', '.join(SEEN_FIELDS)} FROM seen_films WHERE profile_id = ? "
+            "ORDER BY seen_on IS NULL, seen_on DESC, added_at DESC",
+            (profile_id,),
+        )
+        return [dict(zip(SEEN_FIELDS, row, strict=True)) for row in rows]
+
+    def remove_seen(self, seen_id: int, *, profile_id: int) -> bool:
+        cursor = self._write("DELETE FROM seen_films WHERE profile_id = ? AND id = ?", (profile_id, seen_id))
+        return cursor.rowcount > 0
+
+    def adopt_seen_flags(self) -> None:
+        """Turn old "seen" marks (from a backup made before layout 6) into seen films."""
+        with self._lock:
+            self._db.executescript(ADOPT_SEEN_FLAGS_SQL)
+            self._db.commit()
+
     # ----- the watchlist kept in the app (next to Letterboxd) -----
 
     def add_watchlist_item(

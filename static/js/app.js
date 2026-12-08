@@ -48,7 +48,7 @@ const state = createAppState();
       ...[...state.flags].filter(([, entry]) => entry.flag === 'watched').map(([key]) => key),
     ]);
     // "Not now": hidden until the date the server gave it.
-    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
+    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000, state.seen.keys());
     // Bootstrap does not give the focus back after a dialog: return it to the control that opened it.
     // A redrawn card has a new button, so look it up again by the film key.
     const modalOpeners = new Map();
