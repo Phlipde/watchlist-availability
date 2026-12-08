@@ -222,7 +222,8 @@ def test_a_note_that_could_not_be_saved_is_marked(app_server, page):
 def test_card_menu_sets_a_film_aside_and_marks_it_watched_with_undo(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    # The end of the scan reloads flags and favorites; a click before it raced that reload.
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     titles = visible_titles(page)
     first = page.locator("article.film").first
     name = first.locator(".film-title").inner_text()
