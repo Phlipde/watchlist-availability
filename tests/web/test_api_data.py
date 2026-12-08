@@ -197,6 +197,20 @@ class TestMatches:
         ]
         assert client.get("/api/status").get_json()["uncertain_matches"] == 1
 
+    def test_status_count_follows_changes(self, client, store):
+        # The status page keeps the last match check; any change to the matches must show at once.
+        def uncertain():
+            return client.get("/api/status").get_json()["uncertain_matches"]
+
+        self._fill(store)
+        assert uncertain() == 1 == uncertain()
+        store.set_id("lb:unknown", None, "search", title="Unknown", year=2001)
+        assert uncertain() == 2 == len(client.get("/api/matches").get_json())
+        store.set_id("lb:unknown", 949, "manual", title="Unknown", year=2001)
+        assert uncertain() == 1
+        store.remove_id("lb:unknown")
+        assert uncertain() == 1
+
     def test_search(self, client, monkeypatch):
         found = [{"tmdb_id": 949, "title": "Heat", "year": 1995}]
         monkeypatch.setattr(routes.tmdb, "search_movies", lambda query, year, api_key: found)

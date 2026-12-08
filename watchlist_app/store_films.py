@@ -71,6 +71,11 @@ class FilmStore(StoreBase):
             )
             self._db.commit()
 
+    def matches_signature(self) -> tuple:
+        """Changes whenever a watchlist entry's match or the stored film data changes (cache key)."""
+        count, checked, seen = self._read("SELECT count(*), max(checked_at), max(last_seen) FROM film_ids")[0]
+        return (count, checked, seen, self.offers_version)
+
     def list_matches(self, seen_since: float = 0) -> list[dict]:
         """Watchlist entries and their TMDB id, with the stored TMDB data of the film."""
         rows = self._read(
