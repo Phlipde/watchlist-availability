@@ -5,6 +5,8 @@ import os
 import threading
 import time
 
+import requests
+
 from . import config, tmdb
 from .backups import write_daily_backup
 from .notifications import run_notifications
@@ -23,6 +25,32 @@ def active_days() -> int:
         return max(int(os.getenv("WATCHLIST_SCAN_ACTIVE_DAYS", "0")), 0)
     except ValueError:
         return 0
+
+
+def ping_healthcheck(suffix: str = "") -> None:
+    """Tell WATCHLIST_HEALTHCHECK_URL (healthchecks.io, Uptime Kuma push) that the day's backup ran.
+
+    No ping for a day means the app or its backup is down; "/fail" reports a failed backup at once.
+    """
+    url = os.getenv("WATCHLIST_HEALTHCHECK_URL", "").strip()
+    if not url:
+        return
+    try:
+        requests.get(url.rstrip("/") + suffix, timeout=10)
+    except requests.RequestException:  # a dead check service must not stop the scans
+        logging.warning("The health check ping failed")
+
+
+def back_up(store: Store) -> None:
+    """Write the daily backup; ping the health check once a day when it worked, at once when not."""
+    try:
+        written = write_daily_backup(store, config.data_dir() / "backups")
+    except Exception:  # a full disk must not stop the scans
+        logging.exception("Daily backup failed")
+        ping_healthcheck("/fail")
+        return
+    if written:
+        ping_healthcheck()
 
 
 CHECK_SECONDS = 60
@@ -89,10 +117,7 @@ def start_scheduler(store: Store, settings: AppSettings, service: ScanService) -
                     run_notifications(store, settings.for_profile(profile["id"]))
                 except Exception:  # a broken target must not stop the scans or the other profiles
                     logging.exception("Notification check failed for profile %s", profile["id"])
-            try:
-                write_daily_backup(store, config.data_dir() / "backups")
-            except Exception:  # a full disk must not stop the scans
-                logging.exception("Daily backup failed")
+            back_up(store)
             time.sleep(CHECK_SECONDS)
 
     thread = threading.Thread(target=loop, name="watchlist-scheduler", daemon=True)

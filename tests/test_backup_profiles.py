@@ -9,6 +9,7 @@ import pytest
 from watchlist_app.config import Settings
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
+from watchlist_app.validation import clean_favorite
 
 HEAT = {"key": "949", "tmdb_id": 949, "title": "Heat", "year": 1995, "providers": {"Netflix": ["flatrate"]}}
 V1_BACKUP = {
@@ -226,3 +227,13 @@ def test_a_new_profile_is_created_with_its_email_and_settings(store, tmp_path):
 def test_a_damaged_version_2_backup_is_refused(store, backup):
     with pytest.raises(ValueError):
         store.import_backup(backup)
+
+
+def test_a_restored_favorite_keeps_the_day_it_was_added():
+    store = Store(":memory:")
+    store.add_favorite({"key": "949", "title": "Heat", "added_at": "2026-11-17 21:03:26"}, profile_id=1)
+    backup = json.loads(json.dumps(store.export_backup()))
+    fresh = Store(":memory:")
+    fresh.import_backup(backup)
+    assert fresh.list_favorites(profile_id=1)[0]["added_at"] == "2026-11-17 21:03:26"
+    assert clean_favorite({"key": "348", "title": "Alien", "added_at": "yesterday"})["added_at"] is None

@@ -20,8 +20,9 @@ class MarkStore(StoreBase):
     def add_favorite(self, movie: dict, *, profile_id: int) -> None:
         self._write(
             "INSERT OR REPLACE INTO favorites "
-            "(profile_id, movie_key, title, year, poster_path, tmdb_url, trailer_url, rating, status, notes) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(profile_id, movie_key, title, year, poster_path, tmdb_url, trailer_url, rating, status, notes, "
+            "added_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))",
             (
                 profile_id,
                 movie["key"],
@@ -33,6 +34,7 @@ class MarkStore(StoreBase):
                 movie.get("rating"),
                 movie.get("status", "plan"),
                 movie.get("notes", ""),
+                movie.get("added_at"),  # kept from a backup
             ),
         )
 

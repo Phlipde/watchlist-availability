@@ -61,3 +61,8 @@ graphify-out/
 
 # Daily backups written by the app
 backups/
+
+# Server data and the rclone config (holds storage keys and the backup password)
+data/
+rclone/
+restore/

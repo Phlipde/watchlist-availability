@@ -25,6 +25,7 @@ FUTURE_TOLERANCE_SECONDS = 24 * 60 * 60
 
 _IMAGE_PATH_RE = re.compile(r"^/[A-Za-z0-9._-]{1,200}$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")  # SQL CURRENT_TIMESTAMP
 _LANGUAGE_RE = re.compile(r"^[a-z]{2,3}$")
 _IMDB_RE = re.compile(r"^tt\d{5,12}$")
 _COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
@@ -196,6 +197,7 @@ def clean_favorite(data) -> dict | None:
         "rating": number(data.get("rating"), 0, 10),
         "status": data.get("status") if data.get("status") in FAVORITE_STATUSES else "plan",
         "notes": text(data.get("notes"), MAX_NOTES) or "",
+        "added_at": _matching(data.get("added_at"), _TIMESTAMP_RE),  # None: now
     }
 
 

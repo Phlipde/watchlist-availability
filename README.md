@@ -177,6 +177,18 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 | `WATCHLIST_TMDB_DAILY_LIMIT` | `20000` | Most TMDB requests per day; above it scans stop until midnight (`0` = no limit). The status page shows today's count |
 | `WATCHLIST_SCAN_ACTIVE_DAYS` | `0` | Scan automatically only profiles that opened the app in this many days (`0` = every profile). Useful with friends who rarely look |
 | `WATCHLIST_ADMIN_EMAILS` | not set | In login mode, the e-mails (comma-separated) that may switch profiles, manage them, restore backups and change shared settings |
+| `WATCHLIST_HEALTHCHECK_URL` | not set | A healthchecks.io ping URL or Uptime Kuma push URL. Pinged once a day after the backup is written, `<url>/fail` when it fails; no ping for a day means the app or its backup is down |
+
+### Backups
+
+Once a day the app writes `/data/backups/backup-<date>.json` (the newest 7 stay). To keep an encrypted copy elsewhere, the `offsite-backup` service copies that folder with rclone once a day:
+
+1. Create a bucket at a storage service (Backblaze B2 has 10 GB free) and an application key for it.
+2. Run `docker run --rm -it -v ./rclone:/config/rclone rclone/rclone config` and create two remotes: `offsite` (type `b2`, your key) and `offsite-crypt` (type `crypt`, remote `offsite:<bucket>`, with a password). **Keep the crypt password somewhere else, too: without it the copies cannot be read.** The `rclone/` folder holds the keys and is git-ignored.
+3. Start it: `docker compose --profile offsite up -d`. Check the first copy: `docker compose run --rm offsite-backup "rclone ls offsite-crypt:watchlist"`.
+4. Optional: set `WATCHLIST_HEALTHCHECK_URL` to get a message when no backup was written for a day. It does not see the upload; an expired storage key shows only in `docker compose logs offsite-backup`.
+
+To restore, fetch a file into `./restore`: `docker run --rm -v ./rclone:/config/rclone -v ./restore:/restore rclone/rclone copy offsite-crypt:watchlist/backup-<date>.json /restore`. Then *Settings → Restore backup*. Into a fresh install the backup's first profile becomes profile 1. Not in a backup: the TMDB film data (the next scan fetches it again) and the secret feed addresses (friends get new calendar and RSS links).
 
 ### Share with friends (Cloudflare Access)
 

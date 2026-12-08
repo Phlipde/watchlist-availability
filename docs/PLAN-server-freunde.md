@@ -230,6 +230,10 @@ Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht
    - Offen: Gespeicherte Scans (`scans.results`) enthalten auch TMDB-Daten und werden nicht gelöscht, weil sie die Verlaufs-Historie tragen. Für strenge 6 Monate müssten Scans älter als 5 Monate gekürzt werden; erst mit Zustimmung, weil das Nutzerdaten sind.
    - Abweichung: Der Tageszähler lebt im Speicher und beginnt nach einem Neustart bei 0.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
+   - Im Code erledigt (2026-12-08): Dienst `offsite-backup` in `docker-compose.yml` (Profil `offsite`): rclone kopiert `data/backups` täglich verschlüsselt (crypt) an einen anderen Ort, nur `copy`, nie `sync`; dort älter als 150 Tage wird gelöscht (TMDB-Regel). Anleitung im README („Backups“). `rclone/` und `data/` sind in `.gitignore`.
+   - Überwachung: `WATCHLIST_HEALTHCHECK_URL` (healthchecks.io oder Uptime Kuma) wird nach jedem neuen Tages-Backup gepingt, bei einem Fehler `/fail`.
+   - Einspielen getestet auf einer Kopie der echten Daten: alles kam gleich zurück. Dabei gefunden und behoben: Favoriten verloren ihr Hinzufüge-Datum.
+   - Offen (braucht den Admin): B2-Konto und `rclone config` anlegen, den ersten Upload und ein Einspielen aus der Kopie einmal echt prüfen. Der Ping sieht den Upload nicht; ein abgelaufener Schlüssel zeigt sich nur im Log von `offsite-backup`.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
 6. **Test mit 1 bis 2 Freunden**, eine Woche lang Anfragen und Fehler beobachten, dann die übrigen einladen.
 
