@@ -11,7 +11,7 @@ from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings
+from web.common import active_profile_id, active_settings, json_body
 
 
 def revalidated(response: Response, profile_id: int) -> Response:
@@ -132,7 +132,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         s, pid = active_settings(settings), active_profile_id()
         if not s.tmdb_api_key:
             return jsonify({"error": "TMDB_API_KEY is missing."}), 400
-        source = (request.get_json(silent=True) or {}) if request.is_json else request.form
+        source = json_body() if request.is_json else request.form
         country = source.get("country", s.country)
         if not valid_country(country):
             return jsonify({"error": "Unsupported country."}), 400
@@ -185,7 +185,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.put("/api/matches/<path:film_key>")
     def correct_match(film_key: str):
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         tmdb_id = matches.parse_tmdb_reference(body.get("tmdb_id"))
         if tmdb_id is None:
             return jsonify({"error": "Enter a TMDB id or a themoviedb.org film link."}), 400

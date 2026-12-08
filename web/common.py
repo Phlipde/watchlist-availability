@@ -3,7 +3,7 @@
 import time
 from pathlib import Path
 
-from flask import g, make_response, render_template
+from flask import abort, g, make_response, render_template, request
 
 from watchlist_app import base, costs, matches, providers, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
@@ -130,6 +130,16 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
 
 
 PROFILE_COOKIE = "wl_profile"  # the profile chosen on this device
+
+
+def json_body() -> dict:
+    """The request's JSON object; no body is {}, a list, string or number is a 400 (not a 500 on `.get`)."""
+    body = request.get_json(silent=True)
+    if body is None:
+        return {}
+    if not isinstance(body, dict):
+        abort(400)
+    return body
 
 
 def active_profile_id() -> int:

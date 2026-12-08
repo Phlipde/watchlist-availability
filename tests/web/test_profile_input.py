@@ -23,10 +23,6 @@ JSON_WRITES = [
     ("POST", "/api/profiles/active"),
     ("PUT", "/api/matches/949"),
 ]
-# Routes that read the body with `request.get_json(silent=True) or {}` and then call .get on it: a JSON
-# list, string or number is truthy, so it is not replaced by {} and the .get raises (500).
-BUG_NON_DICT = pytest.mark.xfail(strict=True, reason="BUG: a non-object JSON body gives 500, not 400")
-HANDLES_NON_DICT = {("POST", "/api/favorites"), ("PUT", "/api/settings")}
 
 
 def _send(client, method: str, url: str, body):
@@ -38,9 +34,7 @@ def _send(client, method: str, url: str, body):
 def _bodies():
     for method, url in JSON_WRITES:
         for body in BAD_BODIES:
-            odd = isinstance(body, (list, str, int)) and bool(body)
-            marks = [BUG_NON_DICT] if odd and (method, url) not in HANDLES_NON_DICT else []
-            yield pytest.param(method, url, body, marks=marks, id=f"{method} {url} {body!r}")
+            yield pytest.param(method, url, body, id=f"{method} {url} {body!r}")
 
 
 @pytest.mark.parametrize(("method", "url", "body"), list(_bodies()))
@@ -88,12 +82,7 @@ def test_a_bad_body_is_a_client_error(client, method, url, body):
         ("POST", "/api/profiles/active", {"id": True}),
         ("POST", "/api/profiles/active", {"id": 2**80}),
         ("PUT", "/api/matches/949", {"tmdb_id": "not a film"}),
-        pytest.param(
-            "PUT",
-            "/api/matches/949",
-            {"tmdb_id": [1]},
-            marks=pytest.mark.xfail(strict=True, reason="BUG: a list as tmdb_id gives 500"),
-        ),
+        ("PUT", "/api/matches/949", {"tmdb_id": [1]}),
     ],
     ids=lambda v: v[:40] if isinstance(v, str) else None,
 )
@@ -137,7 +126,6 @@ def test_missing_uploads_and_unknown_ids_are_client_errors(client):
     assert client.post("/api/scan", json={"country": "ZZ"}).status_code == 400
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: a non-object JSON body on POST /api/scan gives 500")
 def test_scan_with_a_list_body(client):
     assert client.post("/api/scan", json=[1]).status_code == 400
 
