@@ -59,7 +59,8 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
     pid = settings.profile_id
     now = time.time()
     all_jobs = store.list_jobs(limit=200, profile_id=pid)
-    uncertain = matches.list_matches(store)
+    # The matches cover every profile's watchlist: only the admin sees them (web/auth.py).
+    uncertain = matches.list_matches(store) if is_admin() else []
     jobs = []
     for job in all_jobs[:20]:
         end = job["finished_at"] or job["heartbeat_at"] or job["started_at"]
@@ -132,6 +133,11 @@ PROFILE_COOKIE = "wl_profile"  # the profile chosen on this device
 def active_profile_id() -> int:
     """The profile of this request, set by routes.choose_profile; only valid inside a request."""
     return g.profile_id
+
+
+def is_admin() -> bool:
+    """False only for a friend in login mode (web/auth.py); without login everyone is the admin."""
+    return g.get("admin", True)
 
 
 def active_settings(settings: AppSettings) -> AppSettings:

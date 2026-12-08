@@ -2,7 +2,7 @@
 
 import time
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 
 from watchlist_app import costs, providers, validation
 from watchlist_app.config import valid_country
@@ -122,7 +122,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.get("/api/profiles")
     def list_profiles():
-        return jsonify(store.list_profiles())
+        return jsonify(g.profiles)  # a friend in login mode sees only their own
 
     @app.post("/api/profiles")
     def add_profile():

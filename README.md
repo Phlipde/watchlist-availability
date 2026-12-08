@@ -173,6 +173,8 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 | `WATCHLIST_DISABLE_SCHEDULER` | not set | `1` switches off automatic scans in this process |
 | `WATCHLIST_DEV` | not set | `1` opens `/dev/ui`, a page with every button, menu and chip in every state (also open in debug mode) |
 | `WATCHLIST_TRUSTED_HOSTS` | not set | Host names you reach the app under behind a proxy that changes `Host`, comma-separated |
+| `WATCHLIST_CF_TEAM_DOMAIN`, `WATCHLIST_CF_AUD` | not set | Login mode behind Cloudflare Access: your team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag. Both set: every request needs a valid Access token, and each person sees only the profile with their e-mail |
+| `WATCHLIST_ADMIN_EMAILS` | not set | In login mode, the e-mails (comma-separated) that may switch profiles, manage them, restore backups and change shared settings |
 
 ### Install on Android
 

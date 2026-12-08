@@ -13,7 +13,7 @@ from watchlist_app import costs, matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web import api_data, api_scan, api_search, feeds, pages
+from web import api_data, api_scan, api_search, auth, feeds, pages
 from web.common import PROFILE_COOKIE, SORTS, active_settings, ago_text, page, status_overview  # noqa: F401
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
@@ -55,9 +55,10 @@ def is_cross_site_write(method: str, headers, host: str) -> bool:
 EMAIL_HEADER = "Cf-Access-Authenticated-User-Email"
 
 
-def profile_for_request(profiles: list[dict]) -> int:
-    """The profile this request is for: ?profile=<id> (GET only), the wl_profile cookie, the Cloudflare
-    Access e-mail, else profile 1 (the lowest id when 1 is gone). Unknown values fall to the next step."""
+def profile_for_request(profiles: list[dict], email: str | None = None) -> int:
+    """The profile this request is for: ?profile=<id> (GET only), the wl_profile cookie, the e-mail
+    (the verified one in login mode, else the Cloudflare Access header), else profile 1 (the lowest id
+    when 1 is gone). Unknown values fall to the next step."""
     ids = {profile["id"] for profile in profiles}
     query = request.args.get("profile") if request.method == "GET" else None
     for raw in (query, request.cookies.get(PROFILE_COOKIE)):
@@ -66,7 +67,8 @@ def profile_for_request(profiles: list[dict]) -> int:
                 return int(raw or "")
         except ValueError:
             pass
-    email = request.headers.get(EMAIL_HEADER, "").strip().lower()
+    if email is None:
+        email = request.headers.get(EMAIL_HEADER, "").strip().lower()
     for profile in profiles:  # ordered by id: the lowest wins when two share an address
         if email and (profile["email"] or "").lower() == email:
             return profile["id"]
@@ -166,10 +168,36 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             return jsonify({"error": "Requests from other web sites are not allowed."}), 403
         return None
 
+    def deny(status: int, message: str):
+        # Not page(): its header needs a profile, which a refused request does not have.
+        if request.path.startswith("/api/"):
+            return jsonify({"error": message}), status
+        return message, status, {"Content-Type": "text/plain; charset=utf-8"}
+
     @app.before_request
     def choose_profile():
         g.profiles = store.list_profiles()
-        g.profile_id = profile_for_request(g.profiles)
+        g.admin = not auth.enabled()  # in login mode nobody is admin until the token says so
+        if not auth.enabled():
+            g.profile_id = profile_for_request(g.profiles)
+            return None
+        if request.endpoint in auth.PUBLIC:
+            return None
+        # Login mode: only the signed token counts; ?profile=, the cookie and the plain e-mail header do not.
+        email = auth.verified_email(request.headers.get(auth.TOKEN_HEADER))
+        if email is None:
+            return deny(401, "Please sign in through Cloudflare Access.")
+        g.admin = auth.is_admin(email)
+        if g.admin:
+            g.profile_id = profile_for_request(g.profiles, email)
+            return None
+        own = next((p for p in g.profiles if (p["email"] or "").lower() == email), None)
+        if own is None:
+            return deny(403, "There is no profile for this e-mail address yet. Ask the admin to add you.")
+        g.profiles, g.profile_id = [own], own["id"]
+        if request.endpoint in auth.ADMIN:
+            return deny(403, "Only the admin can do this.")
+        return None
 
     @app.context_processor
     def header_context():

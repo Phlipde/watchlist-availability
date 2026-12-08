@@ -28,16 +28,21 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
     def _public_settings(self, sql: str, parameters=()) -> dict[str, str]:
         return {key: value for key, value in self._read(sql, parameters) if key not in INTERNAL_SETTINGS}
 
-    def export_backup(self) -> dict:
+    def export_backup(self, only_profile: int | None = None) -> dict:
         """Everything worth keeping: global settings, match corrections and per profile its settings,
         favorites, flags, change history and the last scan per country.
+
+        With only_profile: that one person, without the parts everyone shares (a friend's own export).
 
         Film data and offers are left out; the next scan fetches them again.
         """
         from . import store as store_module  # read at call time, so tests can change the version
 
         profiles = []
-        for profile_id, name, email in self._read("SELECT id, name, email FROM profiles ORDER BY id"):
+        where, parameters = ("WHERE id = ?", (only_profile,)) if only_profile is not None else ("", ())
+        for profile_id, name, email in self._read(
+            f"SELECT id, name, email FROM profiles {where} ORDER BY id", parameters
+        ):
             latest_ids = [
                 row[0]
                 for row in self._read(
@@ -61,6 +66,14 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
                     "scans": [self.get_scan(scan_id) for scan_id in latest_ids],
                 }
             )
+        if only_profile is not None:
+            return {
+                "version": store_module.BACKUP_VERSION,
+                "exported_at": time.time(),
+                "settings": {},
+                "matches": [],
+                "profiles": profiles,
+            }
         return {
             "version": store_module.BACKUP_VERSION,
             "exported_at": time.time(),

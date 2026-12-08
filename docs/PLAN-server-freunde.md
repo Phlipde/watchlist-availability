@@ -159,14 +159,21 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 ## 8. Offene Fragen (bitte entscheiden)
 
 1. ~~Server: zu Hause bleiben (A) oder umziehen (B oder C)?~~ Entschieden: C, ein günstiger VPS.
-2. Login: Cloudflare Access (empfohlen) oder ein eigener Login in der App?
-3. Neue Freunde: nur über eine Einladungsliste (empfohlen) oder legt jede erlaubte E-Mail automatisch ein Profil an?
+2. ~~Login: Cloudflare Access oder ein eigener Login in der App?~~ Für F1 so gebaut: Cloudflare Access.
+3. ~~Neue Freunde: Einladungsliste oder automatisch ein Profil?~~ Für F1 so gebaut: Einladungsliste. Eine E-Mail ohne Profil bekommt „Ask the admin to add you“.
 4. Together: sollen Freunde einander sehen können? Wenn ja, nur mit Zustimmung (empfohlen).
 5. Etwa wie viele Personen? Bei mehr als 50 kostet Cloudflare Access Geld.
 
 ## 9. Reihenfolge der Umsetzung (später)
 
-1. **F1 Sicherheit:** Profil-Wahl im Login-Modus, JWT-Prüfung, `is_admin`, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten.
+1. **F1 Sicherheit (erledigt 2026-12-08):** Profil-Wahl im Login-Modus, JWT-Prüfung, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten (`tests/web/test_auth.py`).
+   - Code: `web/auth.py`. Der Login-Modus ist an, wenn `WATCHLIST_CF_TEAM_DOMAIN` und `WATCHLIST_CF_AUD` gesetzt sind; ohne sie verhält sich die App wie bisher.
+   - Abweichung: Admin ist, wer in `WATCHLIST_ADMIN_EMAILS` steht, statt eines Felds `is_admin` in der Datenbank. So braucht es keine Migration der Daten.
+   - Jeder Endpunkt steht in genau einer Liste in `web/auth.py` (öffentlich, eigenes Profil, nur Admin). Ein neuer Endpunkt ohne Eintrag lässt einen Test scheitern.
+   - Nur Admin: Profile verwalten und wechseln, Backup einspielen, Titel-Korrekturen, TMDB-Test, `/dev/ui`, Together (bis F5 die Zustimmung bringt), das Scan-Intervall.
+   - Noch offen vor dem ersten Freund: Ein Freund kann als Benachrichtigungs-Adresse jede http(s)-Adresse eintragen, und „Send test“ ruft sie vom Server aus auf. Auf einem VPS gehören private, Loopback- und Link-Local-Adressen (z. B. der Metadaten-Dienst des Anbieters) beim Senden gesperrt.
+   - Noch offen: Freunde sehen weiter die Links „Manage profiles“, „Title matches“ und „Restore backup“ und bekommen beim Klick nur einen Text „Only the admin can do this.“ Die Links sollten für sie verschwinden.
+   - Bekannte Lücke bis F2: Kalender (ICS), RSS, `/tile` und `/api/sensors` brauchen im Login-Modus ein Token, das Kalender-Apps nicht schicken. Für Freunde gehen sie erst mit den Tokens aus F2.
 2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.

@@ -5,4 +5,4 @@ python-dotenv>=1.0
 beautifulsoup4>=4.12
 Flask>=3.0
 gunicorn>=22.0
-
+PyJWT[crypto]>=2.8

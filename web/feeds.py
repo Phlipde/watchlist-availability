@@ -10,7 +10,7 @@ from watchlist_app import base, calendar, costs, feed, notifications, tmdb
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, status_overview
+from web.common import active_profile_id, active_settings, is_admin, status_overview
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -113,6 +113,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         changes = request.get_json(silent=True)
         if not isinstance(changes, dict):
             return jsonify({"error": "Send the settings as a JSON object."}), 400
+        if "scan_interval_hours" in changes and not is_admin():  # the one setting all profiles share
+            return jsonify({"error": "Only the admin can change the scan interval."}), 403
         s = active_settings(settings)
         try:
             s.update(changes)
@@ -138,7 +140,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def download_backup():
         name = f"watchlist-backup-{time.strftime('%Y-%m-%d')}.json"
         return Response(
-            json.dumps(store.export_backup()),
+            json.dumps(store.export_backup(None if is_admin() else active_profile_id())),
             mimetype="application/json",
             headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
