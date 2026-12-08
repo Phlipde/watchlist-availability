@@ -6,6 +6,7 @@ import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, togetherRo
 import {ownerText, ownersOf, whose} from './owners.js';
 import {filmCard, filmHref} from './rendering.js';
 import {filmKey, sortFilms} from './filtering.js';
+import {pruneSkipped} from './pick.js';
 import {decideCandidates, decidePicks, rentOn} from './decide.js';
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
@@ -144,26 +145,37 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const track = arrow.parentElement.querySelector('.row-track');
     track.scrollBy({left: (arrow.classList.contains('row-next') ? 1 : -1) * track.clientWidth * 0.9, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   });
-  function pickForMe(opener) {
-    const film = pickFilm(tonightAvailable, picked);
+  // Films the user skipped ("Pick another") are less likely for 7 days; kept per device and profile.
+  const SKIPPED_KEY = 'pickSkipped';
+  const skippedFilms = () => pruneSkipped(JSON.parse(local.getItem(SKIPPED_KEY) || '{}'), Date.now() / 1000);
+  let current = null;  // key of the film the open "Picked for you" drawer shows
+  function pickForMe(opener, skipCurrent = false) {
+    navigator.vibrate?.(10);
+    const skipped = skippedFilms();
+    if (skipCurrent && current) skipped[current] = Math.floor(Date.now() / 1000);
+    local.setItem(SKIPPED_KEY, JSON.stringify(skipped));
+    // Films that left a ticked service lately, with the service names (the same data as "Just left").
+    const gone = new Map(recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000).map(entry => [entry.key, entry.providers]));
+    const film = pickFilm(tonightAvailable, picked, Math.random, {favorites: state.favorites, gone, skipped});
     if (!film) { showToast('No film fits the quick filters.', true); return; }
+    current = filmKey(film);
     picked.add(filmKey(film));
     sessionStorage.setItem('pickedFilms', JSON.stringify([...picked]));
     showFilmDetails(filmKey(film), opener);
     // The drawer covers the button, so the reason and "Pick another" sit inside it.
     const where = includedOn(film, togetherMode()?.own || state.selected);
-    const reason = pickReason(film, where ? `on ${where}` : '', members().length > 2 ? "On everyone's list" : undefined);
+    const reason = pickReason(film, where ? `on ${where}` : '', members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites, gone});
     document.getElementById('film-details-content').insertAdjacentHTML('afterbegin', `<p class="pick-reason"><span>Picked for you${reason ? `: ${escapeHtml(reason)}` : ''}</span><button class="film-link pick-again" type="button"><i class="ti ti-dice-5" aria-hidden="true"></i> Pick another</button></p>`);
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
-    if (event.target.closest('.pick-again')) pickForMe(detailsOpener());
+    if (event.target.closest('.pick-again')) pickForMe(detailsOpener(), true);
   });
   // "r" picks a film; only outside text fields and dialogs.
   document.addEventListener('keydown', event => {
     if (VIEW !== 'tonight' || event.key !== 'r' || event.ctrlKey || event.metaKey || event.altKey) return;
     // Not while typing or while a menu (country, profile, Together, filters) is open.
     if (event.target.closest('input, select, textarea, [contenteditable], .modal') || document.querySelector('details.filter-pop[open]:not(.is-moved)')) return;
-    pickForMe(document.getElementById('decide-open'));
+    pickForMe(document.getElementById('decide-open'), Boolean(document.querySelector('#film-details-content .pick-reason')));
   });
   // ---- "Help me decide": three answers, then up to three films with the reason each was picked ----
   const decideDialog = document.getElementById('decide-dialog');
