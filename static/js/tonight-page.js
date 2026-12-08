@@ -149,7 +149,6 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     if (!film) { showToast('No film fits the quick filters.', true); return; }
     picked.add(filmKey(film));
     sessionStorage.setItem('pickedFilms', JSON.stringify([...picked]));
-    document.getElementById('pick-for-me').innerHTML = '<i class="ti ti-dice-5" aria-hidden="true"></i> Again';
     showFilmDetails(filmKey(film), opener);
     // The drawer covers the button, so the reason and "Pick another" sit inside it.
     const where = includedOn(film, togetherMode()?.own || state.selected);
@@ -159,13 +158,12 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   document.getElementById('film-details-content').addEventListener('click', event => {
     if (event.target.closest('.pick-again')) pickForMe(detailsOpener());
   });
-  document.getElementById('pick-for-me')?.addEventListener('click', event => pickForMe(event.currentTarget));
   // "r" picks a film; only outside text fields and dialogs.
   document.addEventListener('keydown', event => {
     if (VIEW !== 'tonight' || event.key !== 'r' || event.ctrlKey || event.metaKey || event.altKey) return;
     // Not while typing or while a menu (country, profile, Together, filters) is open.
     if (event.target.closest('input, select, textarea, [contenteditable], .modal') || document.querySelector('details.filter-pop[open]:not(.is-moved)')) return;
-    pickForMe(document.getElementById('pick-for-me'));
+    pickForMe(document.getElementById('decide-open'));
   });
   // ---- "Help me decide": three answers, then up to three films with the reason each was picked ----
   const decideDialog = document.getElementById('decide-dialog');
@@ -208,6 +206,12 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   document.getElementById('decide-again')?.addEventListener('click', showDecided);
   document.getElementById('decide-back')?.addEventListener('click', showDecideForm);
   document.getElementById('decide-close')?.addEventListener('click', () => decideDialog.close());
+  // "Just pick one": skip the questions, one film by chance (the same as the key r).
+  document.getElementById('pick-for-me')?.addEventListener('click', () => {
+    toDrawer = true;
+    decideDialog.close();
+    pickForMe(decideOpener);
+  });
   let toDrawer = false;  // 'close' fires later; opening a film must not hand the focus back to the button
   decideDialog?.addEventListener('close', () => { if (!toDrawer) decideOpener?.focus(); toDrawer = false; });
   document.getElementById('decide-films')?.addEventListener('click', event => {

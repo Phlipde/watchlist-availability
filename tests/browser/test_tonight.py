@@ -25,10 +25,11 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     page.locator('.quick-chip[data-chip="week"]').click()
     page.locator("#more-chips > summary").click()
     page.locator('.quick-chip[data-chip="tonight"]').click()
-    # "Pick for me" opens the details of a film from the rows.
-    page.locator("#pick-for-me").click()
+    # "Just pick one" in the decide dialog opens the details of a film from the rows.
+    page.locator("#decide-open").click()
+    page.get_by_role("button", name="Just pick one").click()
+    expect(page.locator("#decide-dialog")).to_be_hidden()
     expect(page.locator("#film-details-title")).to_have_text("Heat")
-    expect(page.locator("#pick-for-me")).to_contain_text("Again")
     # The drawer covers the button, so it carries the reason and a way to roll again.
     expect(page.locator("#film-details-content .pick-reason")).to_contain_text("Picked for you")
     page.get_by_role("button", name="Pick another").click()

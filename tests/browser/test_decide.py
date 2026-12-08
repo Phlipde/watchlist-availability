@@ -57,10 +57,12 @@ def test_help_me_decide_asks_three_questions_and_opens_a_film(app_server, page):
     expect(page.locator("#film-details-title")).to_have_text("Heat")
 
 
-def test_on_a_phone_the_two_buttons_sit_above_the_tab_bar(app_server, page):
+def test_on_a_phone_the_one_button_sits_above_the_tab_bar(app_server, page):
     page.set_viewport_size({"width": 375, "height": 812})
     _tonight_at_eight(app_server, page)
     bar = page.locator(".decide-actions").bounding_box()
     nav = page.locator(".page-nav").bounding_box()
     assert bar["y"] > 812 / 2  # in the thumb zone, not at the top
-    assert 0 <= nav["y"] - (bar["y"] + bar["height"]) <= 8  # right above the tab bar, not under it
+    assert 0 <= nav["y"] - (bar["y"] + bar["height"]) <= 20  # right above the tab bar, not under it
+    assert bar["x"] > 375 / 2  # on the right, a round button, not a full-width bar
+    assert page.locator("#pick-for-me").is_hidden()  # one button: "Just pick one" lives in the dialog

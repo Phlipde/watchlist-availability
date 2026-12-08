@@ -412,9 +412,9 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .decide-reason { color: var(--muted); font-size: var(--fs-small); }
 @media (pointer: coarse) { .decide-option span { min-height: var(--h-lg); } .decide-film { min-height: var(--h-lg); } }
 @media (max-width: 800px) {
-  /* The two ways to get a film sit above the tab bar, where the thumb is. */
-  .view-tonight .decide-actions { position: fixed; inset: auto 0 calc(64px + env(safe-area-inset-bottom)) 0; z-index: 1030; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg); }
-  .view-tonight .decide-actions .btn { flex: 1; justify-content: center; }
+  /* One round button above the tab bar on the right, where the thumb is; it covers no whole row. */
+  .view-tonight .decide-actions { position: fixed; right: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); z-index: 1030; }
+  .view-tonight .decide-actions .btn { min-height: 44px; padding-inline: 16px; border-radius: 999px; box-shadow: var(--shadow-raised); }
   .view-tonight #tonight-page { padding-bottom: 64px; }
   .decide-dialog { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 }
