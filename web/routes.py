@@ -13,6 +13,7 @@ from watchlist_app import costs, matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
+from watchlist_app.store_schema import LAST_SEEN_SETTING
 from web import api_data, api_scan, api_search, auth, feeds, pages
 from web.common import PROFILE_COOKIE, SORTS, active_settings, ago_text, page, status_overview  # noqa: F401
 
@@ -173,6 +174,19 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         if request.path.startswith("/api/"):
             return jsonify({"error": message}), status
         return message, status, {"Content-Type": "text/plain; charset=utf-8"}
+
+    seen_written: dict[int, float] = {}  # profile id -> when its last visit was saved (at most hourly)
+
+    @app.after_request
+    def remember_visit(response):
+        # A visit by the person (not a feed reader) keeps the profile in the schedule (scheduler.active_days).
+        pid = g.get("profile_id")
+        if pid is not None and request.endpoint not in auth.FEEDS and response.status_code < 400:
+            now = time.time()
+            if now - seen_written.get(pid, 0) > 3600:
+                seen_written[pid] = now
+                store.set_profile_setting(LAST_SEEN_SETTING, str(now), profile_id=pid)
+        return response
 
     @app.before_request
     def choose_profile():

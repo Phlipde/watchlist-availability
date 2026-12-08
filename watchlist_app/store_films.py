@@ -180,3 +180,17 @@ class FilmStore(StoreBase):
     def provider_catalog_age(self, country: str) -> float | None:
         """When the providers of a country were last fetched, or None."""
         return self._read("SELECT max(fetched_at) FROM provider_catalog WHERE country = ?", (country,))[0][0]
+
+    def purge_old_films(self, before: float) -> int:
+        """Forget TMDB details and offers fetched before `before` (TMDB allows a cache of 6 months at most).
+
+        A film still on a watchlist is fetched again by its next scan. Returns the number of films removed.
+        """
+        with self._lock:
+            old = "SELECT tmdb_id FROM films WHERE fetched_at IS NOT NULL AND fetched_at < ?"
+            self._db.execute(f"DELETE FROM offers WHERE tmdb_id IN ({old})", (before,))
+            removed = self._db.execute(
+                "DELETE FROM films WHERE fetched_at IS NOT NULL AND fetched_at < ?", (before,)
+            ).rowcount
+            self._db.commit()
+        return removed

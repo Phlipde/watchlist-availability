@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flask import g, make_response, render_template
 
-from watchlist_app import base, costs, matches, providers, scheduler, validation
+from watchlist_app import base, costs, matches, providers, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -121,6 +121,8 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
         "profile_counts": store.profile_counts(profile_id=pid),
         "database_bytes": database.stat().st_size if database and database.exists() else None,
         "tmdb_api_key_set": bool(settings.tmdb_api_key),
+        "tmdb_today": tmdb.requests_today(),
+        "tmdb_limit": tmdb.daily_limit(),
         "reminders": costs.reminders(
             {country: settings.costs(country) for country in settings.countries_in_use()}
         ),

@@ -9,6 +9,8 @@ REGIONS_SETTING = "tmdb_regions"  # the countries TMDB has offers for, as JSON w
 LAST_PROFILE_SETTING = "profile_last_id"
 # A profile's secret for its feed addresses (calendar, RSS, tile, sensors): those apps cannot sign in.
 FEED_TOKEN_SETTING = "feed_token"
+# When the profile last opened the app; with WATCHLIST_SCAN_ACTIVE_DAYS only recent ones are scanned.
+LAST_SEEN_SETTING = "last_seen"
 INTERNAL_SETTINGS = frozenset(
     {
         MATCHES_CHANGED_SETTING,
@@ -17,6 +19,7 @@ INTERNAL_SETTINGS = frozenset(
         REGIONS_SETTING,
         LAST_PROFILE_SETTING,
         FEED_TOKEN_SETTING,
+        LAST_SEEN_SETTING,
     }
 )
 # Settings of one person, kept in profile_settings; every other key stays global in settings.

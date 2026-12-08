@@ -4,7 +4,9 @@ Errors are raised as TmdbError instead of being reported as "not found", and
 details, trailer and providers of a film come from a single request.
 """
 
+import datetime
 import math
+import os
 import threading
 import time
 
@@ -18,6 +20,8 @@ _MAX_ATTEMPTS = 3
 _LOCAL = threading.local()
 _COUNT_LOCK = threading.Lock()
 _request_count = 0
+_day = ""  # the day _day_count belongs to (local date); counted per process, gunicorn runs one worker
+_day_count = 0
 
 
 class TmdbError(Exception):
@@ -37,6 +41,25 @@ def request_count() -> int:
     """Number of TMDB requests sent by this process so far."""
     with _COUNT_LOCK:
         return _request_count
+
+
+def daily_limit() -> int:
+    """WATCHLIST_TMDB_DAILY_LIMIT, the most requests per day (default 20 000; 0 = no limit)."""
+    try:
+        return max(int(os.getenv("WATCHLIST_TMDB_DAILY_LIMIT", "20000")), 0)
+    except ValueError:
+        return 20000
+
+
+def requests_today() -> int:
+    """Requests sent today (shortcut: kept in memory, so a restart starts again at 0)."""
+    with _COUNT_LOCK:
+        return _day_count if _day == datetime.date.today().isoformat() else 0
+
+
+def limit_reached() -> bool:
+    limit = daily_limit()
+    return bool(limit) and requests_today() >= limit
 
 
 def clean_year(year: int | str | float | None) -> int | None:
@@ -133,11 +156,20 @@ def _similar_ids(data: dict, tmdb_id: int) -> list[int]:
 
 def _request_json(path: str, params: dict) -> dict | None:
     """GET a TMDB resource. Returns None on 404, raises TmdbError otherwise."""
-    global _request_count
+    global _request_count, _day, _day_count
     for attempt in range(_MAX_ATTEMPTS):
         last_attempt = attempt == _MAX_ATTEMPTS - 1
         with _COUNT_LOCK:
+            today = datetime.date.today().isoformat()
+            if today != _day:
+                _day, _day_count = today, 0
+            limit = daily_limit()
+            if limit and _day_count >= limit:  # a brake against a runaway scan; it lifts at midnight
+                raise TmdbError(
+                    f"The daily limit of {limit} TMDB requests is reached; scans resume tomorrow."
+                )
             _request_count += 1
+            _day_count += 1
         try:
             response = _http_get(f"{_API_BASE_URL}{path}", params=params, timeout=10)
         except requests.RequestException as exc:

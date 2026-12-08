@@ -33,6 +33,7 @@
     <div class="analysis-panel status-tiles" id="shared-status">
       <div class="analysis-item">Automatic scan: <strong>{% if status.scan_interval_hours %}every {{ status.scan_interval_hours }} h{% else %}off{% endif %}</strong></div>
       <div class="analysis-item">Films known: <strong>{{ status.counts.films }}</strong></div>
+      <div class="analysis-item">TMDB requests today: <strong>{{ status.tmdb_today }}{% if status.tmdb_limit %} of {{ status.tmdb_limit }}{% endif %}</strong></div>
       {% if is_admin %}<div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>{% endif %}
       <div class="analysis-item">Services from TMDB ({{ status.country }}): <strong>{% if status.provider_catalog.count %}{{ status.provider_catalog.count }}, <span class="time" data-time="{{ status.provider_catalog.fetched_at }}"></span>{% else %}not loaded yet{% endif %}</strong></div>
       <div class="analysis-item">Database: <strong>{% if status.database_bytes %}{{ '%.1f'|format(status.database_bytes / 1000000) }} MB{% else %}–{% endif %}</strong></div>

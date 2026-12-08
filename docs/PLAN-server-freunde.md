@@ -178,6 +178,10 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
    - Im Code erledigt (2026-12-08): Feed-Adressen mit geheimem `?token=` pro Profil (nicht im Backup), Abmelde-Link „Sign out“ im Profilmenü im Login-Modus, `cloudflared` als Dienst in `docker-compose.yml` (Profil `tunnel`), Anleitung im README („Share with friends“). gunicorn läuft schon mit einem Worker, der Scheduler startet also nicht doppelt.
    - Von Hand bleibt: VPS mieten und absichern, Tunnel und Access-Anwendung im Cloudflare-Dashboard anlegen (mit Bypass für die Feed-Pfade), `.env` füllen, Daten umziehen.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
+   - Erledigt (2026-12-08): Tageszähler und -grenze (`WATCHLIST_TMDB_DAILY_LIMIT`, Standard 20 000, Anzeige auf der Status-Seite), geplante Scans nur für Profile, die die App in den letzten N Tagen geöffnet haben (`WATCHLIST_SCAN_ACTIVE_DAYS`, Standard aus), und ein täglicher Aufräum-Lauf, der Film-Details und Angebote älter als 150 Tage löscht.
+   - Nicht gebaut: die Änderungsliste (`/movie/changes`). Die Angebote kommen von JustWatch; nichts in den Quellen zeigt, dass sie dort als Änderung auftauchen. Die Anbieter bleiben deshalb bei 24 h. Wer es genau wissen will, prüft es einmal mit einem bekannten Film.
+   - Offen: Gespeicherte Scans (`scans.results`) enthalten auch TMDB-Daten und werden nicht gelöscht, weil sie die Verlaufs-Historie tragen. Für strenge 6 Monate müssten Scans älter als 5 Monate gekürzt werden; erst mit Zustimmung, weil das Nutzerdaten sind.
+   - Abweichung: Der Tageszähler lebt im Speicher und beginnt nach einem Neustart bei 0.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
 6. **Test mit 1 bis 2 Freunden**, eine Woche lang Anfragen und Fehler beobachten, dann die übrigen einladen.
