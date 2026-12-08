@@ -43,7 +43,7 @@ test('recently gone: one entry per film, newest first, with where it runs now; s
   assert.equal(nowOnText({nowOn: []}), 'not streaming anywhere');
 });
 
-test('tonight rows: new, free, one per subscription by size; chips narrow every row', () => {
+test('tonight rows: new, free, one per subscription by size, each film once; chips narrow every row', () => {
   const films = [
     {key: '1', title: 'Heat', runtime: 170, rating: 8, letterboxd_rating: 4.1, providers: {Netflix: ['flatrate']}},
     {key: '2', title: 'Alien', runtime: 117, rating: 8.1, letterboxd_rating: 4.0, providers: {Netflix: ['flatrate'], Arte: ['free']}},
@@ -54,12 +54,12 @@ test('tonight rows: new, free, one per subscription by size; chips narrow every 
   const services = new Set(['Netflix', 'Arte', 'MUBI', 'Apple TV']);
   const {rows, available} = tonightRows(films, {services, skip: new Set(['4']), now: NOW});
   assert.deepEqual(rows.map(row => [row.title, titles(row.films)]), [
-    ['Free', ['Alien']], ['On Netflix', ['Heat', 'Alien']], ['On MUBI', ['Thief']],
+    ['Free', ['Alien']], ['On MUBI', ['Thief']], ['On Netflix', ['Heat']],
   ]);
   assert.equal(available.length, 3);
-  assert.equal(rows[1].href, '/watchlist?providers=Netflix&cost=subscription');
+  assert.equal(rows[2].href, '/watchlist?providers=Netflix&cost=subscription');
   const short = tonightRows(films, {services, chips: new Set(['tonight', 'rated']), now: NOW}).rows;
-  assert.deepEqual(short.map(row => [row.title, titles(row.films)]), [['Free', ['Alien']], ['On Netflix', ['Alien']]]);
+  assert.deepEqual(short.map(row => [row.title, titles(row.films)]), [['Free', ['Alien']]]);
   assert.deepEqual(tonightRows(films, {services, chips: new Set(['free']), now: NOW}).rows.map(row => row.title), ['Free']);
 });
 
@@ -105,4 +105,29 @@ test('a film under "New" is not repeated in the service rows', () => {
   ];
   const {rows} = tonightRows(films, {services: new Set(['Netflix']), now: NOW});
   assert.deepEqual(rows.map(row => [row.title, titles(row.films)]), [['New on your services', ['Fresh']], ['On Netflix', ['Old']]]);
+});
+
+test('top picks: highly rated films that end before the cutoff come first, and no film shows twice', () => {
+  const evening = new Date(2033, 4, 18, 20, 0).getTime() / 1000;  // 20:00 local time
+  const films = [
+    {key: '1', title: 'Short great', runtime: 100, letterboxd_rating: 4.2, providers: {Netflix: ['flatrate']}},
+    {key: '2', title: 'Long great', runtime: 260, letterboxd_rating: 4.4, providers: {Netflix: ['flatrate']}},
+    {key: '3', title: 'Short so-so', runtime: 95, letterboxd_rating: 3.1, providers: {Netflix: ['flatrate'], MUBI: ['flatrate']}},
+  ];
+  const {rows} = tonightRows(films, {services: new Set(['Netflix', 'MUBI']), now: evening, tonightEnd: '23:30'});
+  assert.deepEqual(rows.map(row => [row.id, titles(row.films)]), [
+    ['top', ['Short great']], ['service:Netflix', ['Long great', 'Short so-so']],
+  ]);
+  const keys = rows.flatMap(row => row.films.map(film => film.key));
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test('service rows are sized by the films left for them after the rows above', () => {
+  const films = [
+    {key: '1', title: 'A', providers: {Netflix: ['flatrate'], MUBI: ['flatrate']}},
+    {key: '2', title: 'B', providers: {Netflix: ['flatrate'], MUBI: ['flatrate']}},
+    {key: '3', title: 'C', providers: {MUBI: ['flatrate']}},
+  ];
+  const {rows} = tonightRows(films, {services: new Set(['Netflix', 'MUBI']), now: NOW});
+  assert.deepEqual(rows.map(row => [row.title, titles(row.films)]), [['On MUBI', ['A', 'B', 'C']]]);
 });

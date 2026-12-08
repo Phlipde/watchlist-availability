@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import requests  # noqa: F401
 from flask import Flask, g, jsonify, request
 
-from watchlist_app import matches, notifications, tmdb  # noqa: F401
+from watchlist_app import costs, matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -180,6 +180,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         stale = age is None or age > 24 * 3600
         return {
             "header_country": s.country,
+            "currency": costs.currency(s.country),  # "" outside the eurozone
             "small_image_base": tmdb._TMDB_LOGO_BASE_URL,  # thumbnails and logos in the search dialog
             "header_countries": s.country_choices(),
             "sync_state": "stale" if stale else "ok",

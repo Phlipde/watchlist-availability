@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
 import {storageFor} from '../../static/js/profile-storage.js';
-import {copyView, loadViews, saveViewHtml, viewSearch, viewsMenuHtml} from '../../static/js/saved-views.js';
+import {BUILTIN_VIEWS, builtinViewsHtml, copyView, loadViews, saveViewHtml, viewSearch, viewsMenuHtml} from '../../static/js/saved-views.js';
 
 test('a view keeps the filters but not the open film or the scan job', () => {
   assert.equal(viewSearch('?genre=Drama&film=12&scan=abc'), '?genre=Drama');
@@ -37,4 +37,11 @@ test('copying a view adds it to the other profile only and replaces one with the
   copyView({name: 'Night', search: '?cost=free'}, storageFor(storage, 2));
   assert.deepEqual(loadViews(storageFor(storage, 2)), [{name: 'Kids', search: '?g=1'}, {name: 'Night', search: '?cost=free'}]);
   assert.deepEqual(loadViews(storageFor(storage, 3)), []);
+});
+
+test('the ready-made views are plain links above the own views and are never deletable', () => {
+  const html = builtinViewsHtml();
+  assert.equal(BUILTIN_VIEWS.length, 4);
+  assert.match(html, /href="\/watchlist\?tmdb=7\.5&maxvotes=2000"[^>]*>Hidden gems/);
+  assert.doesNotMatch(html, /data-remove-view/);
 });

@@ -5,7 +5,10 @@ import {TYPES, activeFilters, DEFAULTS, filterServices, parseState, sortServices
 const STATUS = {own: ['Your subscription', 'pill-ok'], other: ['Not subscribed', 'pill-neutral'], free: ['Free', 'pill-ok'], store: ['Rent or buy', 'pill-neutral']};
 const ROWS = 15;
 const dash = count => (count ? String(count) : '–');
-const money = value => (value === null ? '–' : `${value.toFixed(2)} €`);
+const currency = document.body.dataset.currency;  // empty outside the eurozone: then only the number
+const money = value => (value === null ? '–' : `~${value.toFixed(2)}${currency ? ` ${currency}` : ''}`);
+const COST = `${currency || 'Cost'} per film you would lose`;
+const TIP_HOURS = 'Estimate: the running times of its films added up. A film without a running time counts as 0.';
 const poster = (base, path) => (path ? `<img src="${escapeHtml(base.replace('/w500', '/w92'))}${escapeHtml(path)}" alt="" width="40" height="60" loading="lazy">` : '<span class="svc-no-poster" aria-hidden="true"></span>');
 
 export function mountServiceTable(root, services, {total, imageBaseUrl}) {
@@ -13,8 +16,8 @@ export function mountServiceTable(root, services, {total, imageBaseUrl}) {
   const hasPrices = services.some(item => item.costPerLostFilm !== null);
   const columns = [
     ['name', 'Service'], ['status', 'Status'], ['films', 'Films'], ['exclusive', 'Nowhere else', 'Films no other service streams: not free, not with ads, not by subscription'],
-    ['hours', 'Hours'], ['free', 'Free'], ['ads', 'Ads'], ['subscription', 'Subscr.'], ['rent', 'Rent'], ['rating', 'Ø rating', 'Average Letterboxd rating of its films'],
-    ...(hasPrices ? [['cost', '€ per film you would lose', 'Your monthly price divided by the films only here: none of your other services has them and none is free elsewhere (as on Subscriptions)']] : []),
+    ['hours', 'Hours', TIP_HOURS], ['free', 'Free'], ['ads', 'Ads'], ['subscription', 'Subscr.'], ['rent', 'Rent'], ['rating', 'Ø rating', 'Average Letterboxd rating of its films'],
+    ...(hasPrices ? [['cost', COST, 'Estimate: your monthly price divided by the films only here: none of your other services has them and none is free elsewhere (as on Subscriptions)']] : []),
   ];
   const max = Math.max(...services.map(item => item.films), 1);
   const open = new Set();
@@ -56,9 +59,9 @@ export function mountServiceTable(root, services, {total, imageBaseUrl}) {
       <th scope="row"><button class="svc-name" type="button" aria-expanded="${open.has(item.group)}" aria-controls="${id}">${escapeHtml(item.group)}</button></th>
       ${cell('Status', `<span class="pill ${tone}">${label}</span>`, 'svc-status')}
       ${cell('Films', `<span class="bar-track inline" aria-hidden="true"><span class="bar" style="width:${item.films / max * 100}%"></span></span>${item.films} <span class="muted">(${Math.round(item.films / total * 100)}%)</span>`)}
-      ${cell('Nowhere else', dash(item.exclusive))}${cell('Hours', dash(item.hours))}${cell('Free', dash(item.free))}${cell('Ads', dash(item.ads))}
+      ${cell('Nowhere else', dash(item.exclusive))}${cell('Hours', item.hours ? `~${item.hours}` : '–')}${cell('Free', dash(item.free))}${cell('Ads', dash(item.ads))}
       ${cell('Subscr.', dash(item.subscription))}${cell('Rent', dash(item.rent))}${cell('Ø rating', item.averageRating === null ? '–' : item.averageRating.toFixed(2))}
-      ${hasPrices ? cell('€ per film you would lose', money(item.costPerLostFilm)) : ''}
+      ${hasPrices ? cell(COST, money(item.costPerLostFilm)) : ''}
     </tr>
     <tr class="svc-detail" id="${id}"${open.has(item.group) ? '' : ' hidden'}><td colspan="${columns.length}">${detail(item)}</td></tr>`;
   };

@@ -257,3 +257,9 @@ body.tools-open .segmented .option-count { margin-left: 0; }
   body.bar-folded .watch-bar { translate: 0 calc(-100% - 8px); }
 }
 @media (prefers-reduced-motion: reduce) { .watch-bar { transition: none; } }
+
+/* W5 card */
+.card-status { margin-left: auto; white-space: nowrap; }
+@media (max-width: 800px) {
+  .film .year { white-space: normal; overflow: visible; text-overflow: clip; }
+}

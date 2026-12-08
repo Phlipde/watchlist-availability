@@ -84,6 +84,12 @@
     <ul class="hidden-list" id="hidden-list"></ul>
     <button class="btn btn-sm btn-outline-secondary" id="greyouts-reset" type="button" disabled>Unhide all</button>
 
+    <div id="seen-section" hidden>
+      <h2 class="h4 mt-4">Marked as watched</h2>
+      <p class="meta">These films are off Tonight and the list until your next Letterboxd sync lists them as watched. Unmark brings one back.</p>
+      <ul class="hidden-list" id="seen-list"></ul>
+    </div>
+
     {% if status.reminders %}
     <h2 class="h4 mt-4">Subscription reminders</h2>
     <ul class="meta">{% for item in status.reminders %}<li><strong>{{ item.date }}</strong>: {{ item.name }} ({{ item.country }}) · {% if item.days < 0 %}{{ -item.days }} days ago{% elif item.days == 0 %}today{% else %}in {{ item.days }} days{% endif %}</li>{% endfor %}</ul>

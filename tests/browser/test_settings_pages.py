@@ -84,7 +84,7 @@ def test_subscriptions_page_adds_a_service_and_cancels_it_to_an_end_date(app_ser
     assert sorted(settings.subscriptions("DE")) == ["MUBI", "Netflix"]
     # Cancel Netflix to a date: it stays on the list until then.
     netflix = page.locator('tr[data-service="Netflix"]')
-    netflix.get_by_role("button", name="Cancel", exact=True).click()
+    netflix.get_by_role("button", name="Plan to cancel…", exact=True).click()
     future = (dt.date.today() + dt.timedelta(days=20)).isoformat()
     page.locator("#cancel-date").fill(future)
     page.get_by_role("button", name="Cancel subscription").click()

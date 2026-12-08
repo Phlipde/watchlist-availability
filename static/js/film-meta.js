@@ -126,7 +126,7 @@ export function alternatives(film, own, primaryService) {
 // "12 Nov" from epoch seconds (the app's dates are English everywhere: "27 Nov 2026").
 const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 
-// "New on Netflix · since 12 Nov" / "No longer on Prime Video · since 14 Nov", only for the services that count.
+// "New on Netflix · since 12 Nov" / "Gone from Prime Video · since 14 Nov", only for the services that count.
 // `main` is the service of the drawer's main button: a film new on another one says "Also new on …", so
 // "New on Prime Video" above "Watch on Netflix" does not read like a contradiction.
 export function statusBadges(film, selected, main = '') {
@@ -134,7 +134,7 @@ export function statusBadges(film, selected, main = '') {
   const since = film.provider_changes?.since;
   const when = since ? ` · since ${shortDate(since)}` : '';
   return [
-    ...removed.map(name => ({tone: 'gone', text: `No longer on ${name}${when}`})),
+    ...removed.map(name => ({tone: 'gone', text: `Gone from ${name}${when}`})),
     ...added.map(name => ({tone: 'new', text: `${main && serviceGroup(main) !== serviceGroup(name) ? 'Also new' : 'New'} on ${name}${when}`})),
   ];
 }

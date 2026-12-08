@@ -4,10 +4,25 @@ import {similarOnServices} from './similar.js';
 import {favoriteFields, filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 import {abroadHtml, abroadRows, filterFlags} from './abroad.js';
-import {drawerHtml, seriesOrder} from './drawer.js';
+import {drawerHtml, historyHtml, seriesOrder} from './drawer.js';
 
 export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together = () => null}) {
   const pageTitle = document.title;
+  // "Availability history": the film's stored changes, shown from two events on; the drawer may show another film by then.
+  async function showHistory(key) {
+    let events;
+    try {
+      const response = await fetch(`/api/changes/${encodeURIComponent(key)}`);
+      if (!response.ok) return;
+      events = await response.json();
+    } catch {
+      return;
+    }
+    const target = document.getElementById('film-history');
+    if (!target || target.dataset.key !== key) return;
+    target.innerHTML = historyHtml(events, Date.now() / 1000);
+    target.hidden = !target.innerHTML;
+  }
   // "Abroad on your services": from stored scan data (no TMDB request); filled in when it arrives.
   async function showElsewhere(tmdbId, key, own) {
     let byCountry;
@@ -82,6 +97,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const film = listed || outside.get(key);
     if (!film) return;
     const external = !listed;
+    if (listed) document.dispatchEvent(new CustomEvent('film-viewed', {detail: {key, title: film.title, year: film.year, poster_path: film.poster_path}}));  // search.js lists it under "Recently viewed"
     document.querySelector('#film-details-modal .drawer-nav').hidden = external;
     const detailsOpen = document.getElementById('film-details-modal').classList.contains('show');
     if (how === 'jump' && detailsOpen && shownKey && shownKey !== key) backStack.push(shownKey);
@@ -104,7 +120,8 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       countryNames: allCountryNames(),
       isFavorite: state.favorites.has(key),
       isSeen: state.flags.get(key)?.flag === 'watched' || saved?.status === 'watched',
-      isHidden: hiddenKeys().has(key),
+      isHidden: state.flags.get(key)?.flag === 'not_now' && state.flags.get(key).until > Date.now() / 1000,
+      isMarkedSeen: state.flags.get(key)?.flag === 'seen',
       inCompare: state.compareKeys.has(key),
       series: film.collection ? seriesOrder(all.filter(item => item.collection === film.collection)) : [],
       similar: similarOnServices(film, state.films, own, watched),
@@ -129,6 +146,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     }
     watchHeroTitle();
     if (film.tmdb_id) showElsewhere(film.tmdb_id, key, own);
+    if (!external) showHistory(key);
     openModal('film-details-modal', opener);
     if (!external) setFilmAddress(key, !detailsOpen);
   }

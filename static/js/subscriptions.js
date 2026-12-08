@@ -1,5 +1,4 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
-import {local} from './profile-storage.js';
 import {showDeadlines} from './deadlines.js';
 const page = document.getElementById('subscriptions-page');
 const country = page.dataset.country;
@@ -8,22 +7,16 @@ const state = document.getElementById('save-state');
 const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'}) : 'Set date');
 const number = text => Number(String(text).replace(',', '.'));
+const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="Estimate. ${window.EST[key]}">~</span>`;
 let timer;
 
-// The banner for dates within a week; "Not interested" hides a recommendation for 30 days (this browser only).
+// The banner for dates within a week.
 const banner = document.getElementById('deadline-banner');
 showDeadlines(banner, banner ? JSON.parse(banner.dataset.deadlines || '[]') : []);
-const HIDE_KEY = 'hiddenRecommendations';
-const hidden = () => { try { return JSON.parse(local.getItem(HIDE_KEY) || '{}'); } catch { return {}; } };
-document.querySelectorAll('.rec').forEach(card => { if (hidden()[card.dataset.rec] > Date.now()) card.hidden = true; });
-document.querySelectorAll('.rec-hide').forEach(button => button.addEventListener('click', () => {
-  const card = button.closest('.rec');
-  local.setItem(HIDE_KEY, JSON.stringify({...hidden(), [card.dataset.rec]: Date.now() + 30 * 86400000}));
-  card.hidden = true;
-}));
-document.querySelectorAll('.set-reminder').forEach(button => button.addEventListener('click', () => {
+// "Plan to cancel X…" in the answer card opens the same dialog as the table row.
+document.querySelectorAll('.answer-cancel').forEach(button => button.addEventListener('click', () => {
   const row = [...document.querySelectorAll('tr[data-service]')].find(item => item.dataset.service === button.dataset.service);
-  row?.querySelector('.date-button')?.click();
+  row?.querySelector('.cancel-sub:not([data-undo])')?.click();
 }));
 
 function rows() { return table ? [...table.querySelectorAll('tbody tr[data-service]')] : []; }
@@ -50,20 +43,27 @@ const details = new Map(rows().map(row => [row.dataset.service, JSON.parse(row.d
 
 // Totals and the price per film follow the prices without a reload.
 function recalc() {
-  let total = 0;
+  let total = 0, priced = 0;
   rows().forEach(row => {
     // A shared account (set in the drawer) splits the price.
     const full = priceOf(row);
     const price = full === null ? null : full / (details.get(row.dataset.service)?.shared || 1);
     total += price || 0;
+    if (price !== null) priced += 1;
     const cell = row.querySelector('.per-film');
     const only = Number(row.dataset.only);
-    if (price && only) cell.innerHTML = `<span data-money>${money(price / only)}</span>`;
+    if (price && only) cell.innerHTML = `${est('perfilm')}<span data-money>${money(price / only)}</span>`;
     else if (only) cell.innerHTML = '<button class="film-link add-price" type="button">add price</button>';
   });
   if (table) {
     document.getElementById('total-month').textContent = money(total);
     document.getElementById('total-year').textContent = money(total * 12);
+    // A service with no price is left out of the sum, never counted as 0: say how many.
+    const missing = rows().length - priced;
+    document.getElementById('totals').hidden = priced === 0;
+    const note = document.getElementById('total-unpriced');
+    note.hidden = missing === 0;
+    note.textContent = `(${missing} without price)`;
     document.getElementById('price-hint').hidden = rows().some(row => priceOf(row) !== null);
   }
 }
@@ -167,10 +167,10 @@ function openDrawer(name, opener) {
   const history = JSON.parse(document.querySelector(`tr[data-service="${CSS.escape(name)}"]`)?.dataset.history || '[]');
   const elsewhere = detail.elsewhere || [];
   const weeks = detail.hours && window.WEEKLY_HOURS ? detail.hours / window.WEEKLY_HOURS : 0;
-  const pace = !weeks ? '–' : weeks >= 4.345 ? `≈ ${Math.round(weeks / 4.345)} mo` : `≈ ${Math.max(1, Math.round(weeks))} wk`;
+  const pace = !weeks ? '–' : `${est('pace')}${weeks >= 4.345 ? `${Math.round(weeks / 4.345)} mo` : `${Math.max(1, Math.round(weeks))} wk`}`;
   const field = (id, label, type, value, extra = '') => `<label class="menu-field"><span>${label}</span><input class="form-control form-control-sm" id="drawer-${id}" name="${id}" type="${type}" value="${escape(value)}" ${extra}></label>`;
   document.getElementById('service-drawer-body').innerHTML = `
-    <dl class="figures"><div><dt>Watchlist</dt><dd>${detail.films}</dd></div><div><dt>Only here</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>Value</dt><dd>${detail.value}</dd></div><div><dt>Hours</dt><dd>${detail.hours} h</dd></div><div><dt>Your pace</dt><dd>${pace}</dd></div><div><dt>€ / film</dt><dd>${detail.per_film != null ? money(detail.per_film) : '–'}</dd></div></dl>
+    <dl class="figures"><div><dt>Watchlist</dt><dd>${detail.films}</dd></div><div><dt>Only here</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>Value</dt><dd>${est('value')}${detail.value}</dd></div><div><dt>Hours</dt><dd>${est('hours')}${detail.hours} h</dd></div><div><dt>Your pace</dt><dd>${pace}</dd></div><div><dt>${document.body.dataset.currency || 'Cost'} / film</dt><dd>${detail.per_film != null ? `${est('perfilm')}${money(detail.per_film)}` : '–'}</dd></div></dl>
     <h3>Only here</h3>
     ${only.length ? `<ul class="poster-grid">${filmLinks(only.slice(0, 36))}</ul>${only.length > 36 ? `<p class="hint">and ${only.length - 36} more: <a href="/watchlist?providers=${encodeURIComponent(name)}&only=1&cost=subscription">see them all</a></p>` : ''}` : '<p class="hint">Nothing: cancelling loses no film you cannot watch elsewhere.</p>'}
     ${history.length > 1 ? `<h3>Only here over time</h3>${sparkline(history)}` : ''}
@@ -227,7 +227,7 @@ function showCancelState(row) {
   const ends = details.get(row.dataset.service)?.ends_on || '';
   row.querySelector('.cancel-state').innerHTML = ends
     ? `<span class="pill pill-warn">Ends ${dayText(ends)}</span> <button class="film-link cancel-sub" type="button" data-undo>Undo</button>`
-    : '<button class="film-link cancel-sub" type="button">Cancel</button>';
+    : '<button class="film-link cancel-sub" type="button">Plan to cancel…</button>';
 }
 document.querySelectorAll('.cancel-state [data-ends]').forEach(pill => { pill.textContent = `Ends ${dayText(pill.dataset.ends)}`; });
 
@@ -259,6 +259,10 @@ if (table) {
     const row = cancelling;
     details.get(row.dataset.service).ends_on = document.getElementById('cancel-date').value;
     showCancelState(row);
+    // The answer card's button has done its job: say so instead of leaving a button that does nothing now.
+    document.querySelectorAll('.answer-cancel').forEach(button => {
+      if (button.dataset.service === row.dataset.service) button.outerHTML = '<span class="meta">Cancellation planned</span>';
+    });
     save();
   });
 }
@@ -279,11 +283,48 @@ document.getElementById('add-list').addEventListener('click', async event => {
     location.reload();
   } catch (error) { addDialog.close(); fail(error); }
 });
+const toastBar = document.getElementById('toast');
+const UNDO_MS = 6000;
+let toastTimer;
+function say(text, undo) {
+  document.getElementById('toast-text').textContent = text;
+  const undoButton = document.getElementById('toast-undo');
+  undoButton.hidden = !undo;
+  undoButton.onclick = undo ? () => { toastBar.hidden = true; undo(); } : null;
+  toastBar.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastBar.hidden = true; }, UNDO_MS);
+}
 document.querySelector('.free-block')?.addEventListener('click', async event => {
   const button = event.target.closest('.chip-x');
   if (!button) return;
-  try { await putOwn(ownNow.filter(name => name !== button.dataset.remove)); location.reload(); } catch (error) { fail(error); }
+  const name = button.dataset.remove;
+  const chip = button.closest('li');
+  try { await putOwn(ownNow.filter(item => item !== name)); } catch (error) { fail(error); return; }
+  if (ownNow.includes(name)) ownNow.splice(ownNow.indexOf(name), 1);  // the next × or Add starts from the list as it is now
+  chip.hidden = true;
+  removed.add(name);
+  reloadSoon();
+  say(`${name} removed from your services. The counts update in a moment.`, async () => {
+    try {
+      await putOwn([...ownNow, name]);
+      ownNow.push(name);
+      removed.delete(name);
+      chip.hidden = false;
+      button.focus();
+      reloadSoon();
+    } catch (error) { fail(error); }
+  });
 });
+// The counts on the page still include a removed service: reload once the undo window has closed, but never
+// while a dialog is open, a field has the focus (a typed price saves only on change) or a save is on its way.
+const removed = new Set();
+let reloadTimer;
+const busy = () => Boolean(document.querySelector('dialog[open]')) || document.activeElement?.matches('input, textarea, select') || state?.textContent === 'Saving…';
+function reloadSoon(wait = UNDO_MS) {
+  clearTimeout(reloadTimer);
+  if (removed.size) reloadTimer = setTimeout(() => (busy() ? reloadSoon(1000) : location.reload()), wait);
+}
 const added = sessionStorage.getItem('focusPrice');
 if (added) {
   sessionStorage.removeItem('focusPrice');

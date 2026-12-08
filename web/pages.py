@@ -1,6 +1,7 @@
 """The HTML pages, the service worker and the manifest."""
 
 import os
+import subprocess
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, send_file
@@ -11,6 +12,25 @@ from watchlist_app.settings import SCAN_INTERVALS_HOURS, AppSettings
 from watchlist_app.store import Store
 from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
 from web.common import SORTS, active_profile_id, active_settings, page, provider_logos, status_overview
+
+
+def _git_commit() -> str:
+    # Read once at import (startup): the short commit of the checkout, or "unknown" outside git.
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+            cwd=Path(__file__).resolve().parent.parent,
+        )
+        return out.stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+_APP_VERSION = _git_commit()
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -37,7 +57,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     s.costs(s.country),
                     base.base_counts(latest)["not_available"],
                     weekly_hours=s.weekly_hours,
-                )["recommendations"]
+                )["recommendations"],
+                symbol=costs.currency(s.country),
             )
         needs_username = not s.letterboxd_username and not latest
         return page(
@@ -211,6 +232,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.get("/settings/profiles")
     def profiles_page():
         return page("profiles.html")  # the list comes from header_context
+
+    @app.get("/settings/about")
+    def about_page():
+        return page("about.html", version=_APP_VERSION)
 
     @app.get("/sw.js")
     def service_worker():

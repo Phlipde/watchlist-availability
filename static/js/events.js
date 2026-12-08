@@ -83,25 +83,34 @@ function watchableFor(films, {services, skip, chips, now, tonightEnd}) {
     : watchableOn(film, services).length);
 }
 
+// "Top picks for tonight": highly rated films that end before the "Fits tonight" time, in watchlist order.
+const TOP_PICKS = 10;
+const isRated = TONIGHT_CHIPS.find(([id]) => id === 'rated')[2];
+
 export function tonightRows(films, {services, favorites = new Map(), skip = new Set(), chips = new Set(), now, tonightEnd}) {
   const freeOnly = chips.has('free');
   const watchable = watchableFor(films, {services, skip, chips, now, tonightEnd});
   const sorted = list => sortFilms(list, 'priority', {favorites});
-  const fresh = sorted(newOnServices(watchable, services, now));
-  const freshKeys = new Set(fresh.map(filmKey));  // a film shown under "New" is not repeated in the service rows
+  // Each film shows once, in the first row that has it; the service rows are sized by the films left for them.
+  const shown = new Set();
+  const take = list => list.filter(film => !shown.has(filmKey(film))).map(film => { shown.add(filmKey(film)); return film; });
   const rows = [
-    {id: 'new', title: 'New on your services', films: fresh, href: '/watchlist?changes=added'},
-    {id: 'free', title: 'Free', films: sorted(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS)))), href: '/watchlist?cost=free'},
+    {id: 'top', title: 'Top picks for tonight', films: take(sorted(watchable.filter(film => tonightEnd && isRated(film) && endsBefore(film.runtime, now, tonightEnd))).slice(0, TOP_PICKS)), href: ''},
+    {id: 'new', title: 'New on your services', films: take(sorted(newOnServices(watchable, services, now))), href: '/watchlist?changes=added'},
+    {id: 'free', title: 'Free', films: take(sorted(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS))))), href: '/watchlist?cost=free'},
   ];
   if (!freeOnly) {
-    [...services]
-      .map(service => ({service, films: watchable.filter(film => offeredAs(film, service, ['flatrate']) && !freshKeys.has(filmKey(film)))}))
-      .filter(row => row.films.length)
-      .sort((a, b) => b.films.length - a.films.length || a.service.localeCompare(b.service))
-      .forEach(row => rows.push({
-        id: `service:${row.service}`, title: `On ${row.service}`, service: row.service, films: sorted(row.films),
+    const left = [...services].map(service => ({service, films: watchable.filter(film => offeredAs(film, service, ['flatrate']))}));
+    while (left.length) {
+      left.forEach(row => { row.films = row.films.filter(film => !shown.has(filmKey(film))); });
+      left.sort((a, b) => b.films.length - a.films.length || a.service.localeCompare(b.service));
+      const row = left.shift();
+      if (!row.films.length) break;
+      rows.push({
+        id: `service:${row.service}`, title: `On ${row.service}`, service: row.service, films: take(sorted(row.films)),
         href: `/watchlist?providers=${encodeURIComponent(row.service)}&cost=subscription`,
-      }));
+      });
+    }
   }
   return {rows: rows.filter(row => row.films.length), available: watchable};
 }

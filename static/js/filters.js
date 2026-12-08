@@ -2,7 +2,7 @@
 // Genres and services are not single controls; the filter bar makes their chips (filterbar.js).
 export const FILTER_CONTROLS = [
   ['film-search', 'Search'], ['cost-filter', 'Cost'], ['runtime-filter', 'Runtime'], ['lb-filter', 'Letterboxd'], ['tmdb-filter', 'TMDB'],
-  ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['keyword-filter', 'Keyword'],
+  ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['max-votes', 'TMDB votes up to'], ['keyword-filter', 'Keyword'],
   ['media-filter', 'Trailer'], ['change-filter', 'Changes'], ['provider-count-filter', 'Services'],
   ['age-filter', 'Age rating'],
   ['language-filter', 'Language'], ['origin-filter', 'Country'], ['show-unavailable', 'Also not available'], ['show-hidden', 'Set aside shown'],
@@ -14,7 +14,7 @@ export const FILTER_CONTROLS = [
 export const WITHOUT = {
   'film-search': {query: ''}, 'cost-filter': {availability: 'available', kind: 'all'}, 'runtime-filter': {maxRuntime: 0},
   'lb-filter': {minLetterboxd: 0}, 'tmdb-filter': {minRating: 0}, 'year-from': {yearFrom: 0}, 'year-to': {yearTo: 9999},
-  'min-votes': {minVotes: 0}, 'keyword-filter': {keyword: 'all'}, 'media-filter': {media: 'all'}, 'change-filter': {change: 'all'},
+  'min-votes': {minVotes: 0}, 'max-votes': {maxVotes: 0}, 'keyword-filter': {keyword: 'all'}, 'media-filter': {media: 'all'}, 'change-filter': {change: 'all'},
   'provider-count-filter': {minimumProviders: 0, exclusive: false}, 'age-filter': {age: 'all'}, 'language-filter': {language: 'all'},
   'origin-filter': {origin: 'all'}, 'favorite-status-filter': {favoriteStatus: 'all'}, 'where-filter': {where: 'all'},
 };
@@ -51,6 +51,19 @@ export function resetFilters(doc) {
 }
 
 // Cost (the segmented control) as the sections and offer type filtering.js knows.
+// Keyword suggestions for the type-ahead: keywords on at least `min` films, those starting with the typed text
+// first, then by number of films. [{word, count}], at most `limit`.
+export function keywordSuggestions(films, query, {min = 3, limit = 8} = {}) {
+  const counts = new Map();
+  films.forEach(film => new Set(film.keywords || []).forEach(word => counts.set(word, (counts.get(word) || 0) + 1)));
+  const text = String(query || '').trim().toLowerCase();
+  const rank = word => (word.toLowerCase().startsWith(text) ? 0 : 1);
+  return [...counts].filter(([word, count]) => count >= min && word.toLowerCase().includes(text))
+    .map(([word, count]) => ({word, count}))
+    .sort((a, b) => rank(a.word) - rank(b.word) || b.count - a.count || a.word.localeCompare(b.word))
+    .slice(0, limit);
+}
+
 // A runtime as people say it: 95 → "95 min", 120 → "2 h", 225 → "3 h 45".
 export function durationText(minutes) {
   const total = Math.round(Number(minutes));
@@ -94,6 +107,7 @@ export function readFilters(doc, favoritesOnly, genres = {include: [], exclude: 
     kind,
     minRating: Number(value('tmdb-filter')) || 0,
     minVotes: Number(value('min-votes')) || 0,
+    maxVotes: Number(value('max-votes')) || 0,
     genres,
     keyword: value('keyword-filter') || 'all',
     age: doc.getElementById('age-filter')?.value ?? 'all',

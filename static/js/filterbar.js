@@ -3,7 +3,7 @@
 import {local} from './profile-storage.js';
 import {escapeHtml} from './ui.js';
 import {logoStackHtml} from './logo-stack.js';
-import {COST, FILTER_CONTROLS, WITHOUT, activeFilters, clearFilter, durationText, ratingFromParams, ratingSummary, resetFilters} from './filters.js';
+import {COST, FILTER_CONTROLS, WITHOUT, activeFilters, clearFilter, durationText, keywordSuggestions, ratingFromParams, ratingSummary, resetFilters} from './filters.js';
 import {SECTION_KINDS, countVisible, facetCounts} from './filtering.js';
 import {clearLink, emptyLink, linkChips, needsUnavailable, parseLink, writeLink} from './link-filters.js';
 import {createBarFit} from './bar-fit.js';
@@ -110,16 +110,13 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     $('runtime-summary').textContent = value ? `≤ ${durationText(value)}` : '';
     const radio = document.querySelector(`#runtime-pop input[name=runtime][value="${value}"]`);
     document.querySelectorAll('#runtime-pop input[name=runtime]').forEach(item => { item.checked = item === radio; });
-    if (value) $('runtime-slider').value = String(value);
-    $('runtime-slider-value').textContent = value ? runtimeText(value) : 'Or drag for a maximum';  // not "Up to 3 h" beside "Any length"
     if (notify) onChange();
   }
   $('runtime-pop').addEventListener('change', event => {
     if (event.target.name === 'runtime') setRuntime(event.target.value);
   });
-  $('runtime-slider').addEventListener('input', event => setRuntime(event.target.value));
 
-  // ---- year, rating and votes: quick chips plus a slider; hidden inputs hold the values ------------------------
+  // ---- year (a range slider), rating and votes (chips); hidden inputs hold the values ------------------------
   const YEAR_MIN = 1920;
   const YEAR_MAX = new Date().getFullYear() + 1;
   let chipsOpen = false;
@@ -154,12 +151,9 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     $('year-text').textContent = from || to ? `${from || 'Any'} – ${to || 'now'}` : 'Any year';
     $('year-summary').textContent = from || to ? `${from || ''}–${to || ''}` : '';
     $('year-reset').hidden = !(from || to);
-    document.querySelectorAll('#year-chips .chip').forEach(chip => chip.setAttribute('aria-pressed', String((Number(chip.dataset.from) || 0) === from && Number(chip.dataset.to) === to)));
     RATING_SOURCES.forEach(source => {
       const value = $(`${source}-filter`).value;
       document.querySelectorAll(`#rating-chips-${source} [data-rating]`).forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.rating === `${source}:${value}`)));
-      $(`rating-slider-${source}`).value = value || '0';
-      $(`rating-slider-value-${source}`).textContent = Number(value) ? `${value}+` : 'any';
       $(`${source}-reset`).hidden = !value;
     });
     $('tmdb-note').hidden = !Number($('tmdb-filter').value);
@@ -169,12 +163,6 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     document.querySelectorAll('#votes-chips .chip').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.votes === votes)));
     $('rating-summary').textContent = ratingSummary($('lb-filter').value, $('tmdb-filter').value, votes === '0' ? '' : $('min-votes').dataset.text);
   }
-  $('year-chips').addEventListener('click', event => {
-    const chip = event.target.closest('.chip');
-    if (!chip) return;
-    const same = chip.getAttribute('aria-pressed') === 'true';
-    setYears(same ? '' : chip.dataset.from, same ? '' : chip.dataset.to);
-  });
   ['year-min', 'year-max'].forEach(id => $(id).addEventListener('input', () => {
     // The handles cannot cross: the one being moved pushes the other.
     let low = Number($('year-min').value);
@@ -191,12 +179,11 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     setRating(source, chip.getAttribute('aria-pressed') === 'true' ? '' : value);
   });
   RATING_SOURCES.forEach(source => {
-    $(`rating-slider-${source}`).addEventListener('input', event => setRating(source, Number(event.target.value) ? event.target.value : ''));
     $(`${source}-reset`).addEventListener('click', () => setRating(source, ''));
   });
   // Letterboxd ratings arrive with the first scan after an update; until then only TMDB can be used.
   function setRatingAvailability(rated) {
-    document.querySelectorAll('#rating-chips-lb .chip, #rating-slider-lb').forEach(item => { item.disabled = !rated; });
+    document.querySelectorAll('#rating-chips-lb .chip').forEach(item => { item.disabled = !rated; });
     if (!rated && $('lb-filter').value) setRating('lb', '', false);
   }
 
@@ -302,6 +289,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
       label.title = value === 'rent' && rentalShops.size === 0 ? 'No rental shops selected. Add them in Settings > Services.'
         : input.disabled ? 'No films with the current filters' : value === 'all' ? 'Films can be in several groups' : '';
       label.classList.toggle('is-empty', count === 0);
+      label.setAttribute('aria-disabled', String(input.disabled));
     });
     const genres = facetCounts(films, filters, context, (f, c) => [{...f, genres: {include: [], exclude: []}}, c], film => film.genres || []);
     document.querySelectorAll('[data-genre-count]').forEach(element => {
@@ -385,11 +373,17 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     const inside = activeFilters(document).filter(({id}) => insidePanel(id)).length;
     $('more-filters-count').textContent = inside ? `· ${inside}` : '';
     $('more-reset').hidden = !inside;
+    document.querySelectorAll('.filter-group').forEach(group => {
+      const set = activeFilters(document).filter(({id}) => group.contains($(id))).length;
+      group.querySelector('.group-count').textContent = set ? `· ${set}` : '';
+      group.dataset.set = String(set);
+    });
+    syncKeyword();
     const setIds = new Set(activeFilters(document).map(({id}) => id));
     document.querySelectorAll('.field-clear').forEach(button => { button.hidden = !setIds.has(button.dataset.clears); });
   }
   // A small × beside each dropdown in the panel clears just that field.
-  document.querySelectorAll('.more-filters-grid select').forEach(select => {
+  document.querySelectorAll('.more-filters-grid select, #keyword-filter').forEach(select => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'field-clear';
@@ -398,8 +392,76 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     button.setAttribute('aria-label', `Clear ${select.getAttribute('aria-label') || 'field'}`);
     button.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
     button.addEventListener('click', () => { clearFilter(select); onChange(); });
-    select.closest('label').append(button);
+    select.closest('label, .menu-field').append(button);
   });
+  // ---- keyword: type-ahead over the keywords on at least 3 films; hidden #keyword-filter holds the value ----------
+  const kwInput = $('keyword-search');
+  const kwList = $('keyword-list');
+  let kwActive = -1;
+  const kwValue = () => {
+    const hidden = $('keyword-filter');
+    return hidden.dataset.pending || (hidden.value === 'all' ? '' : hidden.value);
+  };
+  function syncKeyword() {
+    if (document.activeElement !== kwInput) kwInput.value = kwValue();
+  }
+  function kwClose() {
+    kwList.hidden = true;
+    kwInput.setAttribute('aria-expanded', 'false');
+    kwInput.removeAttribute('aria-activedescendant');
+    kwActive = -1;
+  }
+  function kwOpen(typed) {
+    const found = keywordSuggestions(state.films, typed);
+    kwList.innerHTML = found.map(({word, count}, index) => `<li role="option" id="keyword-option-${index}" data-word="${escapeHtml(word)}"><span>${escapeHtml(word)}</span><span class="option-count">${count}</span></li>`).join('');
+    kwActive = -1;
+    kwInput.removeAttribute('aria-activedescendant');
+    kwList.hidden = !found.length;
+    kwInput.setAttribute('aria-expanded', String(found.length > 0));
+  }
+  function kwSet(word) {
+    const hidden = $('keyword-filter');
+    delete hidden.dataset.pending;
+    hidden.value = word || 'all';
+    kwInput.value = word;
+    kwClose();
+    hidden.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+  function kwMark(index) {
+    const options = [...kwList.children];
+    if (!options.length) return;
+    kwActive = (index + options.length) % options.length;
+    options.forEach((option, at) => option.setAttribute('aria-selected', String(at === kwActive)));
+    kwInput.setAttribute('aria-activedescendant', options[kwActive].id);
+    options[kwActive].scrollIntoView({block: 'nearest'});
+  }
+  kwInput.addEventListener('focus', () => kwOpen(kwValue() === kwInput.value ? '' : kwInput.value));
+  kwInput.addEventListener('input', () => {
+    if (!kwInput.value.trim() && kwValue()) kwSet('');
+    kwOpen(kwInput.value);
+  });
+  kwInput.addEventListener('blur', () => { kwClose(); kwInput.value = kwValue(); });
+  kwInput.addEventListener('keydown', event => {
+    const open = !kwList.hidden;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!open) kwOpen(kwInput.value === kwValue() ? '' : kwInput.value);
+      if (!kwList.hidden) { kwMark(kwActive + (event.key === 'ArrowDown' ? 1 : -1)); event.preventDefault(); event.stopPropagation(); }
+    } else if (event.key === 'Enter' && open) {
+      event.preventDefault();
+      const option = kwList.children[Math.max(kwActive, 0)];
+      if (option) kwSet(option.dataset.word);
+    } else if (event.key === 'Escape' && open) {
+      event.stopPropagation();  // closes the suggestions, not the whole panel
+      kwClose();
+    }
+  });
+  // mousedown, not click: the field must not lose focus (and close the list) before the choice lands.
+  kwList.addEventListener('mousedown', event => {
+    event.preventDefault();
+    const option = event.target.closest('li');
+    if (option) kwSet(option.dataset.word);
+  });
+
   function resetAll() {
     resetFilters(document);
     if (state.favoritesOnly) setFavoritesOnly(false);
@@ -418,6 +480,10 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     onChange();
   }
   // "Reset" in the panel clears only what is set inside it.
+  // The group with a set filter opens with the panel; the others stay folded.
+  $('more-filters').addEventListener('toggle', () => {
+    if ($('more-filters').open) document.querySelectorAll('.filter-group').forEach(group => { group.open = Number(group.dataset.set) > 0; });
+  });
   $('more-reset').addEventListener('click', () => {
     activeFilters(document).filter(({id}) => insidePanel(id)).forEach(({id}) => clearFilter($(id)));
     setAges([], false);
@@ -437,6 +503,9 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     setCost(params.get('cost') || 'all', false);
     if (params.get('unavailable') === '1') $('show-unavailable').checked = true;
     setRuntime(params.get('max') || 0, false);
+    const maxVotes = /^\d+$/.test(params.get('maxvotes') || '') ? params.get('maxvotes') : '0';
+    $('max-votes').value = maxVotes;
+    $('max-votes').dataset.text = maxVotes === '0' ? '' : Number(maxVotes).toLocaleString('en');
     const {lb, tmdb} = ratingFromParams(params);
     setRating('lb', lb, false);
     setRating('tmdb', tmdb, false);
@@ -453,6 +522,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     set('max', $('runtime-filter').value === '0' ? '' : $('runtime-filter').value);
     set('lb', $('lb-filter').value);
     set('tmdb', $('tmdb-filter').value);
+    set('maxvotes', $('max-votes').value === '0' ? '' : $('max-votes').value);
     url.searchParams.delete('rating');
     set('genre', [...state.genres.include].join(','));
     set('nogenre', [...state.genres.exclude].join(','));

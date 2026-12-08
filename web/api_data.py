@@ -60,7 +60,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             {"key": movie_key, "flag": body.get("flag"), "until": now + validation.NOT_NOW_SECONDS}, now
         )
         if flag is None:
-            return jsonify({"error": "The flag must be watched or not_now."}), 400
+            return jsonify({"error": "The flag must be watched, seen or not_now."}), 400
         store.set_flag(flag["key"], flag["flag"], flag["until"], profile_id=active_profile_id())
         return jsonify({"ok": True, **flag})
 
@@ -68,6 +68,15 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def clear_flag(movie_key: str):
         store.clear_flag(movie_key, profile_id=active_profile_id())
         return jsonify({"ok": True})
+
+    @app.get("/api/changes/<path:movie_key>")
+    def film_changes(movie_key: str):
+        """One film's past availability changes in the active country, newest first."""
+        key = validation.text(movie_key, 300)
+        if not key:
+            return jsonify({"error": "A film key is required."}), 400
+        country = active_settings(settings).country
+        return jsonify(store.film_changes(country, key, time.time(), profile_id=active_profile_id()))
 
     abroad_cache: dict[tuple, dict] = {}
 

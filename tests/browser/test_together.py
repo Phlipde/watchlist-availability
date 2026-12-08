@@ -29,6 +29,7 @@ def test_together_shows_both_lists_with_owner_badges_and_turns_off(app_server, p
     settings.for_profile(anna).update({"subscriptions": ["MUBI"]})
     store.save_scan("DE", "letterboxd", None, [HEAT, UP], [], {}, profile_id=anna)
     _wait_for_my_scan(app_server, page)
+    page.clock.set_fixed_time("2026-11-29T23:00:00")  # Heat would end after 23:30, so no "Top picks" row
     page.goto(app_server["url"])
     expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
 
@@ -91,6 +92,7 @@ def test_together_names_a_partner_without_a_scan_and_says_when_nothing_is_shared
     cleo = store.add_profile("Cleo")
     store.save_scan("DE", "letterboxd", None, [UP], [], {}, profile_id=cleo)
     _wait_for_my_scan(app_server, page)
+    page.clock.set_fixed_time("2026-11-29T23:00:00")  # Heat would end after 23:30, so no "Top picks" row
     page.goto(app_server["url"])
     expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
     page.locator("#together-pop > summary").click()
@@ -105,6 +107,7 @@ def test_together_names_a_partner_without_a_scan_and_says_when_nothing_is_shared
 
 
 def test_together_is_not_offered_with_one_profile(app_server, page):
+    page.clock.set_fixed_time("2026-11-29T23:00:00")  # Heat would end after 23:30, so no "Top picks" row
     page.goto(app_server["url"])
     playwright_api.expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
     assert page.locator("#together-pop").count() == 0

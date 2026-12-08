@@ -1,0 +1,183 @@
+# Plan: Die App für Freunde öffnen (Server, Login, TMDB sparen)
+
+Stand: 2026-12-07. **Nur Planung, nichts davon ist umgesetzt.** Die Adressen des heutigen Servers stehen absichtlich nicht in dieser Datei.
+
+## Ziel
+
+- Freunde öffnen die App über das Internet und melden sich mit einem Konto an, das sie schon haben (Google, GitHub oder ein Code per E-Mail).
+- Jede Person sieht nur ihr eigenes Profil: Watchlist, Dienste, Favoriten, Hide und Not now.
+- Erst einmal kostenlos: für ungefähr 5 bis 20 Personen, nicht kommerziell.
+- So wenige Anfragen an TMDB und Letterboxd wie möglich.
+- Ich (Admin) muss mich um keine Passwörter kümmern.
+
+## 1. Was heute schon da ist
+
+| Thema | Stand im Code | Bedeutung für Freunde |
+|---|---|---|
+| TMDB-Anfragen | `tmdb.get_movie_bundle` holt Details, Trailer, Freigaben **und die Anbieter aller Länder** in **einer** Anfrage (`append_to_response`). | Die Sorge „2 Anfragen pro Film“ ist schon gelöst: Es ist 1 Anfrage pro Film, egal wie viele Länder. |
+| Film-Cache | Die Tabellen `films` und `offers` gehören keinem Profil (Schlüssel `tmdb_id`) und werden von allen Profilen geteilt. Neu geladen wird erst, wenn der Eintrag älter als 24 h ist (`PROVIDERS_TTL_SECONDS`). Nicht gefundene Filme werden 7 Tage nicht erneut gesucht. | Hat ein Freund 200 Filme und 120 davon sind schon im Cache und jünger als 24 h, kostet sein Scan nur 80 Anfragen. |
+| Scan-Wiederverwendung | Ein Scan derselben Watchlist aus den letzten 24 h wird wiederverwendet. Der Dienste-Katalog ist 7 Tage gültig, die Länderliste ebenfalls. | Gut so. |
+| Ratenlimit | `_request_json` beachtet die Antwort `429` und wartet. | Reicht für den Anfang. |
+| Profile | Mehrere Profile gibt es (M1 bis M5). Die Profil-Wahl liest `?profile=`, das Cookie `wl_profile`, den Header `Cf-Access-Authenticated-User-Email` und nimmt sonst das niedrigste Profil. | **Sicherheitslücke für Freunde, siehe Abschnitt 4.** |
+| Poster und Logos | Der Browser lädt sie direkt von `image.tmdb.org`. | Das zählt nicht als API-Anfrage und belastet den Server nicht. |
+| Backup | Ein tägliches Backup liegt auf dem Server (`write_daily_backup`). | Es fehlt eine Kopie an einem anderen Ort. |
+
+**Fazit:** Bei TMDB lässt sich nicht mehr viel sparen, indem man Anfragen zusammenlegt. Was noch geht, ist **seltener neu laden** (Abschnitt 2). Eine engere Grenze ist sehr wahrscheinlich **Letterboxd**: Jeder Freund bedeutet tägliche Seitenabrufe für Watchlist und gesehene Filme.
+
+## 2. TMDB: Regeln und wie wir sparen
+
+### Regeln von TMDB
+
+Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 20.10.2023, sowie [FAQ](https://developer.themoviedb.org/docs/faq) und [Rate Limiting](https://developer.themoviedb.org/docs/rate-limiting).
+
+- **Cache erlaubt, aber höchstens 6 Monate.** Kein Eintrag darf älter als 6 Monate werden. Endet die Nutzung, muss der Cache gelöscht werden.
+- **Nicht kommerziell:** Ohne Geld und ohne Werbung ist ein Hobby-Projekt laut FAQ nicht kommerziell. Die Entscheidung darüber behält sich TMDB vor.
+- **Ratenlimit:** Es gibt keine feste Zahl, die Seite nennt „etwa 40 Anfragen pro Sekunde“. Auf eine Antwort `429` muss die App warten. Das tut sie schon.
+- **Namensnennung:** Das TMDB-Logo und der Satz „This product uses the TMDB API but is not endorsed or certified by TMDB.“ gehören auf die About-Seite. Das Logo muss kleiner sein als das eigene. → Die About-Seite (S5) daraufhin prüfen.
+- **Ein Schlüssel für alle Nutzer:** Dazu sagen die Regeln nichts, weder ein Verbot noch eine Erlaubnis. Der Server benutzt deshalb **einen** Schlüssel, den des Admins, und gibt ihn nie an den Browser weiter. Wer sicher sein will, fragt den TMDB-Support.
+- TMDB garantiert nichts (keine SLA) und kann die API jederzeit ändern.
+
+### Sparen: Ideen nach Nutzen geordnet
+
+1. **Getrennte Gültigkeit für Details und Anbieter (klein, großer Nutzen).**
+   - Titel, Laufzeit und Genres ändern sich selten, die Anbieter oft. Die Anbieter kommen aber in derselben Anfrage, deshalb spart eine getrennte Gültigkeit für sich nichts.
+   - Der Gewinn entsteht erst zusammen mit Punkt 2: Filme, die TMDB nicht als geändert meldet, bleiben länger gültig.
+2. **TMDB-Änderungsliste nutzen (mittel, großer Nutzen).**
+   - `GET /movie/changes` liefert mit **einer Anfrage pro Tag** alle Film-IDs, die sich geändert haben, seitenweise.
+   - Nur Filme aus dem Cache, die in dieser Liste stehen, werden neu geladen. Alle anderen gelten weiter, höchstens etwa 7 Tage, damit nichts veraltet.
+   - **Noch prüfen:** ob neue oder weggefallene Streaming-Angebote dort als Änderung erscheinen (Schlüssel `watch_providers`?). Falls nicht, bleibt es für die Anbieter bei 24 h.
+3. **Bei Bedarf laden statt nachts alles (klein).**
+   - Ein Film wird nur neu geladen, wenn jemand ihn auf seiner Watchlist hat **und** die App in den letzten X Tagen geöffnet hat.
+   - Inaktive Freunde kosten dann gar nichts.
+   - Der nächtliche Scheduler bekommt eine Liste „aktive Profile“.
+4. **Ein gemeinsamer Scan statt einer pro Profil (mittel).**
+   - Der Scheduler sammelt alle Watchlists, entfernt doppelte `tmdb_id`, lädt jeden Film genau einmal und baut daraus die Ergebnisse jedes Profils.
+   - Heute geschieht das schon indirekt über den 24-h-Cache, aber die Scans laufen nacheinander und prüfen alles mehrfach.
+5. **Höchstalter erzwingen (klein, Pflicht wegen der Regeln).**
+   - Ein Aufräum-Job löscht `films` und `offers`, die älter als 5 Monate sind und auf keiner Watchlist mehr stehen.
+   - Filme, die noch auf einer Watchlist stehen, werden vorher neu geladen.
+6. **Zähler und Bremse (klein).**
+   - `request_count()` gibt es schon. Pro Tag speichern und auf der Status-Seite zeigen.
+   - Eine Tagesgrenze, zum Beispiel 20 000 Anfragen, hält den Scan an und meldet es dem Admin.
+7. **Letterboxd schonen (klein, wichtig).**
+   - Pro Profil höchstens ein Abruf pro Tag. Das gilt heute schon für die gesehenen Filme.
+   - Abrufe zeitlich verteilen statt alle um 3 Uhr.
+   - Bei Fehlern länger warten.
+   - Letterboxd hat keine offizielle API. Viele Nutzer erhöhen das Risiko einer Sperre.
+
+**Grobe Rechnung:** 10 Freunde mit je 300 Filmen ergeben vielleicht 2 000 verschiedene Filme. Heute: höchstens 2 000 Anfragen pro Tag. Mit den Punkten 2 und 3: eher 100 bis 300 pro Tag. Beides liegt weit unter jedem Limit.
+
+## 3. Wo die App laufen kann (kostenlos)
+
+| Option | Kosten | Vorteile | Nachteile |
+|---|---|---|---|
+| **A. Zu Hause bleiben (Unraid) + Cloudflare Tunnel** | 0 € (eine eigene Domain gibt es schon) | Kein Umzug. Die Daten bleiben zu Hause. Am Router muss kein Port geöffnet werden. Der Tunnel (`cloudflared`) läuft als Container neben der App. | Hängt am Heimnetz und am Strom zu Hause. Der Upload der Leitung begrenzt die Geschwindigkeit, für Text und JSON reicht er. |
+| B. Oracle Cloud „Always Free“ (ARM-VM) | 0 € | Ein echter Server im Rechenzentrum. Seit 2026 wohl nur noch etwa 2 Kerne und 12 GB, die Quellen widersprechen sich. | Oracle schaltet VMs ab, die 7 Tage lang unter 20 % CPU bleiben. Die Regeln wurden 2026 ohne Ankündigung verschärft. Für die Anmeldung ist eine Kreditkarte nötig. **Unzuverlässig.** |
+| C. Kleiner VPS, z. B. Hetzner CX22 | etwa 4 bis 5 € im Monat | Verlässlich, mit Standort in der EU. | Nicht kostenlos. |
+| D. Render, Railway oder Fly.io (Gratis-Stufen) | 0 € oder nur kurz | Einfaches Deployment. | Der Server schläft ein, die Festplatte ist flüchtig: **schlecht für SQLite.** Davon abraten. |
+
+**Entschieden (2026-12-08): Option C, ein günstiger VPS in der EU.** Grund: unabhängig vom Heimnetz und vom Strom zu Hause. Was das ändert:
+
+- Cloudflare Tunnel und Access bleiben: Auch auf dem VPS muss kein Port offen sein, die Firewall lässt nur SSH herein (am besten nur mit Schlüssel).
+- Der VPS braucht Pflege: automatische Sicherheitsupdates (`unattended-upgrades`), Docker, ein Nutzer ohne Root-Rechte.
+- Umzug: Container und Datenordner von zu Hause mitnehmen. Vorher ein Backup, und erst umziehen, wenn der Nutzer zustimmt.
+- Das Backup an einem anderen Ort (Abschnitt 5) ist jetzt noch wichtiger, weil die Daten nicht mehr zu Hause liegen. Ein Snapshot beim Anbieter kostet meist etwas extra; rclone nach B2 reicht.
+- Mit 2 bis 4 GB RAM reicht die kleinste Stufe für SQLite und gunicorn.
+
+## 4. Login: Login über einen Fremdanbieter, ja, aber vor der App
+
+**Empfehlung: Cloudflare Access (Zero Trust Free).**
+- Kostenlos bis 50 Nutzer, ohne Zeitlimit.
+- Cloudflare zeigt die Login-Seite, bevor eine Anfrage die App erreicht. Anmelden geht mit Google, GitHub oder einem Einmal-Code per E-Mail.
+- Ich lege eine Liste erlaubter E-Mail-Adressen an. Nur diese Personen kommen durch.
+- Die App speichert keine Passwörter und baut kein OAuth. Ein Großteil der Sicherheitsarbeit liegt dann bei Cloudflare.
+- Quellen: [Cloudflare-Preise](https://www.cloudflare.com/plans/sase-zero-trust.md), [Blog: Free-Plan mit 50 Plätzen](https://blog.cloudflare.com/teams-plans).
+
+**Alternativen** (nur falls Cloudflare nicht gewollt ist):
+- Login in der App selbst über Google (Authlib, „Sign in with Google“): mehr Code, und Sitzungen, CSRF und Abmelden muss die App selbst lösen.
+- Einen eigenen Identity-Server betreiben (Pocket ID mit Passkeys, Authelia, Authentik): kostenlos, aber ein weiterer Dienst, den ich warten muss.
+
+### Was in der App dafür geändert werden muss (Pflicht vor dem ersten Freund)
+
+1. **Profil-Wahl absichern (Lücke).**
+   - Heute haben `?profile=<id>` und das Cookie `wl_profile` **Vorrang** vor der Login-E-Mail (`web/routes.py` `profile_for_request`). Jeder Freund könnte also mit `?profile=1` mein Profil öffnen und ändern.
+   - Neu:
+     - Ist der Login-Modus an, bestimmt **nur** die geprüfte E-Mail das Profil.
+     - Das Wechseln zwischen Profilen und `?profile=` bleiben dem Admin vorbehalten.
+     - Together (`?with=`) nur mit Profilen, die zugestimmt haben (siehe Punkt 4).
+2. **Den Header nicht blind glauben.**
+   - Der Header mit der E-Mail lässt sich fälschen, wenn jemand die App ohne Cloudflare erreicht.
+   - Deshalb:
+     - Den Container nur im internen Netz erreichbar machen, den Port nicht nach außen öffnen.
+     - Zusätzlich das signierte Token `Cf-Access-Jwt-Assertion` prüfen: Signatur gegen die öffentlichen Schlüssel des Teams, dazu Audience (AUD) und Ablaufzeit. Dafür reicht eine kleine Bibliothek, zum Beispiel `PyJWT` mit JWKS.
+3. **Unbekannte E-Mail:**
+   - Entweder „Kein Zugang, frag den Admin“ zeigen,
+   - oder automatisch ein neues, leeres Profil anlegen, das dann den Onboarding-Schritt mit Letterboxd-Name und Land durchläuft.
+   - → **Offene Frage, siehe Abschnitt 8.**
+4. **Rollen:** Ein Feld `is_admin` am Profil.
+   - Nur der Admin darf:
+     - den TMDB-Schlüssel und den Daten-Ordner sehen,
+     - Backups herunterladen und einspielen,
+     - andere Profile verwalten,
+     - globale Scans starten.
+   - Together zeigt nur Freunde, die „Für Together sichtbar“ eingeschaltet haben.
+5. **Backups pro Person:** Der Export enthält nur das eigene Profil. Ein Gesamt-Backup bekommt nur der Admin.
+6. **Abmelden:** Ein Link auf `/cdn-cgi/access/logout`. Den stellt Cloudflare bereit.
+
+## 5. Was im Hintergrund dazukommt
+
+| Baustein | Wofür | Kostenlose Lösung |
+|---|---|---|
+| Container | Gleiches Setup zu Hause und auf einem späteren VPS | Ein Dockerfile mit gunicorn statt dem Flask-Testserver, dazu ein Volume für `WATCHLIST_DATA_DIR` |
+| Tunnel | Zugriff von außen ohne offenen Port | `cloudflared` als zweiter Container |
+| Scheduler | Nächtliche Scans für alle aktiven Profile, zeitlich verteilt | Den vorhandenen Scheduler erweitern. Pro Lauf **ein** Prozess, damit gunicorn ihn bei mehreren Workern nicht doppelt startet: 1 Worker mit Threads oder ein Lock-Eintrag in der Tabelle `jobs`. |
+| Datenbank | Die Daten | **SQLite reicht** für 20 Personen. WAL-Modus prüfen. Postgres erst bei mehreren Servern. |
+| Backup an einem anderen Ort | Wenn der Rechner zu Hause stirbt | `rclone` einmal täglich, verschlüsselt, auf Backblaze B2 (10 GB frei) oder Google Drive. Den Ablauf vorher einmal testen: Backup einspielen. |
+| Überwachung | Merken, wenn die App down ist | Uptime Kuma (selbst gehostet) oder healthchecks.io (Gratis-Stufe). Der Scheduler pingt nach jedem Lauf. |
+| Benachrichtigungen | Pro Freund Meldungen wie „Neu auf deinem Dienst“ | Das vorhandene ntfy, Gotify oder der Webhook, jetzt pro Profil. ntfy.sh ist kostenlos, Themen-Namen zufällig wählen. |
+| Updates | Neue Versionen einspielen | Wie heute über `git pull` und einen Neustart. Später ein fertiges Image über GitHub Actions in die GitHub Container Registry (kostenlos). |
+| Logs | Fehler finden | Die Docker-Logs reichen. Dazu der Zähler der TMDB- und Letterboxd-Anfragen auf der Status-Seite. |
+
+## 6. Apps und Einbindung für die Freunde
+
+- **Keine eigene App nötig.** Die App ist schon eine PWA: auf dem Handy über „Zum Startbildschirm hinzufügen“. Nach dem Login bei Cloudflare läuft sie wie eine normale App.
+  - **Prüfen:** ob der Service Worker mit dem Login von Cloudflare Access klappt. Ein abgelaufenes Access-Cookie leitet Anfragen auf die Login-Seite um, und der Service Worker darf diese Seite nicht als App-Inhalt speichern.
+  - Die Sitzungsdauer bei Access großzügig wählen, zum Beispiel 30 Tage.
+- **Letterboxd:** Jeder Freund trägt nur seinen öffentlichen Benutzernamen ein. Keine Passwörter.
+- **ntfy-App** (Android/iOS) für Push-Meldungen. Optional.
+- **Kalender** (ICS) und **RSS** gibt es schon. Diese Links brauchen dann ein **geheimes Token pro Profil** in der Adresse, weil Kalender-Apps sich nicht bei Cloudflare anmelden können. In Access eine Ausnahme nur für diese Pfade setzen, mit „Bypass“ oder einem Service-Token.
+
+## 7. Recht und Fairness
+
+- TMDB: die Namensnennung auf der About-Seite, nicht kommerziell, Cache höchstens 6 Monate (Abschnitt 2).
+- Datenschutz:
+  - Die App speichert die E-Mail-Adressen und Watchlists der Freunde.
+  - Ein kurzer Absatz auf der About-Seite, wer was speichert und wie man sein Profil löschen lässt. Eine Funktion „Profil löschen“ gibt es schon.
+  - Für einen rein privaten Kreis von Freunden ist meist kein Impressum nötig. Wird die App öffentlich oder kommerziell, muss das neu geprüft werden (keine Rechtsberatung).
+- Cloudflare sieht den Verkehr zwischen Freunden und App. Das in der About-Seite erwähnen. Die S5-Datenschutzseite nennt externe Dienste schon und bekommt Cloudflare dazu.
+
+## 8. Offene Fragen (bitte entscheiden)
+
+1. ~~Server: zu Hause bleiben (A) oder umziehen (B oder C)?~~ Entschieden: C, ein günstiger VPS.
+2. Login: Cloudflare Access (empfohlen) oder ein eigener Login in der App?
+3. Neue Freunde: nur über eine Einladungsliste (empfohlen) oder legt jede erlaubte E-Mail automatisch ein Profil an?
+4. Together: sollen Freunde einander sehen können? Wenn ja, nur mit Zustimmung (empfohlen).
+5. Etwa wie viele Personen? Bei mehr als 50 kostet Cloudflare Access Geld.
+
+## 9. Reihenfolge der Umsetzung (später)
+
+1. **F1 Sicherheit:** Profil-Wahl im Login-Modus, JWT-Prüfung, `is_admin`, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten.
+2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
+3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
+4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
+5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
+6. **Test mit 1 bis 2 Freunden**, eine Woche lang Anfragen und Fehler beobachten, dann die übrigen einladen.
+
+## Quellen
+
+- TMDB API Terms of Use: https://www.themoviedb.org/api-terms-of-use
+- TMDB FAQ: https://developer.themoviedb.org/docs/faq
+- TMDB Rate Limiting: https://developer.themoviedb.org/docs/rate-limiting
+- Cloudflare Zero Trust Preise: https://www.cloudflare.com/plans/sase-zero-trust.md
+- Cloudflare Blog, Free-Plan: https://blog.cloudflare.com/teams-plans
+- Oracle Always Free: https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm (die Grenzen wurden 2026 verschärft, die Quellen widersprechen sich)

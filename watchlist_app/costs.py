@@ -70,6 +70,10 @@ def _label(film: dict) -> dict:
 
 
 GOOD_RATING = 3.8  # a Letterboxd average from which a film counts as well rated
+# Countries whose currency is the euro; anywhere else no symbol is shown (the currency is not known).
+EURO_COUNTRIES = frozenset(
+    "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK AD MC SM VA ME XK".split()
+)
 CANCEL_FROM = 0.50  # € a month per film you would lose: from here on cancelling is worth a tip
 WEEKS_PER_MONTH = 4.345
 
@@ -91,6 +95,11 @@ def service_counts(films: list[dict], subscriptions: list[str]) -> dict[str, tup
         on = [film for film in films if _watchable(film, name)]
         counts[name] = (len(on), sum(1 for film in on if only_on_my_services(film, subscriptions)))
     return counts
+
+
+def currency(country: str | None) -> str:
+    """The money symbol for a country: "€" in the eurozone, else "" (the number stands alone)."""
+    return "€" if (country or "").upper() in EURO_COUNTRIES else ""
 
 
 def overview(
@@ -174,13 +183,16 @@ def overview(
     loses_nothing = [
         name for name in cancel if not next(s for s in services if s["name"] == name)["only_here"]
     ]
-    rent_only = [
-        _label(film)
+    rent_films = [
+        film
         for film in films
         if not any(WATCH_KINDS & set(kinds) for kinds in film.get("providers", {}).values())
         and any("rent" in kinds for kinds in film.get("providers", {}).values())
     ]
+    shops = {name for film in rent_films for name, kinds in film["providers"].items() if "rent" in kinds}
     coverage = _coverage(films, subscriptions, free, unavailable)
+    plan = plan_data(films, subscriptions, favorites, free, services)
+    plan["total"] = coverage["total"]  # the planner's percents: the bar's base (no-offer films too)
     recommendations = _recommendations(services, cancel, book, weekly_hours, cancel_from)
     return {
         "coverage": coverage,
@@ -188,6 +200,8 @@ def overview(
         "services": services,
         "monthly_total": round(sum(item["own_share"] or 0 for item in services), 2),
         "yearly_total": round(sum(item["own_share"] or 0 for item in services) * 12, 2),
+        # An unknown price is not 0: the totals leave these services out, so the page says how many.
+        "unpriced": sum(1 for item in services if item["price"] is None),
         "free_block": sorted(
             (item for item in free_block if item["films"]), key=lambda item: (-item["films"], item["name"])
         ),
@@ -197,12 +211,13 @@ def overview(
             {"name": name, "films": gain[0], "hours": round(gain[1] / 60), "favorites": gain[2]}
             for name, gain in book
         ],
-        "plan": plan_data(films, subscriptions, favorites, free, services),
+        "plan": plan,
         "cancel": cancel,
         "cancel_loses_nothing": bool(loses_nothing),
         "rent_only": sorted(
-            rent_only, key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
+            map(_label, rent_films), key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
         ),
+        "rent_shops": sorted(shops, key=str.casefold),  # a link to the rent-only films must tick them
     }
 
 
@@ -331,6 +346,8 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
         )
 
     counts = {"free": 0, "subscription": 0, "rent": 0, "other": unavailable}
+    # "Not on your services" in parts; "subscription" is the stats page's "In a subscription you do not have".
+    other = {"subscription": 0, "free": 0, "buy": 0, "none": unavailable}
     for film in films:
         if has(film, free_own):
             counts["free"] += 1
@@ -342,13 +359,25 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
             ] += 1
         else:
             counts["other"] += 1  # on services the user does not have
+        if not has(film, free_own | paid_own):
+            kinds = {kind for kinds in film.get("providers", {}).values() for kind in kinds}
+            if kinds & {"free", "ads"}:
+                other["free"] += 1
+            elif "flatrate" in kinds:
+                other["subscription"] += 1
+            elif "buy" in kinds and "rent" not in kinds:
+                other["buy"] += 1
     total = sum(counts.values())
     covered = counts["free"] + counts["subscription"]
     keys = ("subscription", "free", "rent", "other")
+    # The headline is rounded first and the covered segments share exactly it, so bar and headline agree.
+    percent, rent, rest = whole_percents([covered, counts["rent"], counts["other"]])
+    shares = [*whole_percents([counts["subscription"], counts["free"]], percent), rent, rest]
     return {
         "total": total,
         "covered": covered,
-        "percent": round(100 * covered / total) if total else 0,
+        "percent": percent,
+        "other": other,
         "segments": [
             {
                 "id": key,
@@ -356,20 +385,20 @@ def _coverage(films: list[dict], subscriptions: list[str], free: frozenset[str],
                 "percent": round(100 * counts[key] / total, 1) if total else 0,
                 "share": share,
             }
-            for key, share in zip(keys, whole_percents([counts[key] for key in keys]), strict=True)
+            for key, share in zip(keys, shares, strict=True)
         ],
     }
 
 
-def whole_percents(counts: list[int]) -> list[int]:
-    """Whole percents that add up to 100 (largest remainder), so a bar never says 101 %."""
+def whole_percents(counts: list[int], whole: int = 100) -> list[int]:
+    """Whole percents that add up to `whole` (largest remainder), so a bar never says 101 %."""
     total = sum(counts)
     if not total:
         return [0] * len(counts)
-    exact = [100 * count / total for count in counts]
+    exact = [whole * count / total for count in counts]
     shares = [int(value) for value in exact]
     by_remainder = sorted(range(len(counts)), key=lambda index: exact[index] - shares[index], reverse=True)
-    for index in by_remainder[: 100 - sum(shares)]:
+    for index in by_remainder[: whole - sum(shares)]:
         shares[index] += 1
     return shares
 
@@ -403,13 +432,13 @@ def cancel_ranking(
     return [item["name"] for item in found]
 
 
-def cancel_hint(recommendations: list[dict]) -> str | None:
-    """One line for the Tonight page when there is a cancel tip, e.g. "54 films only on Prime Video ·
-    cancelling saves €8.99/month"; None without a tip (or when it is "keep")."""
+def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
+    """Tonight's line for a cancel tip ("54 films only on X · cancelling saves €8.99/month"), else None."""
     card = next((card for card in recommendations if card["type"] == "cancel"), None)
     if card is None:
         return None
-    saves = f" · cancelling saves €{card['price']:.2f}/month" if card.get("price") else ""
+    price = card.get("own_share", card.get("price"))  # your share, as on the Subscriptions page
+    saves = f" · cancelling saves {symbol}{price:.2f}/month" if price else ""
     if card["loses_nothing"]:
         return f"Nothing on {card['name']} is only there{saves}"
     return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"
@@ -444,6 +473,7 @@ def _recommendations(
                 "films": len(item["only_here"]),
                 "hours": item["hours"],
                 "price": item["price"],
+                "own_share": item["own_share"],  # what cancelling saves: a shared price split
                 "per_film": item["per_film"],
                 "loses_nothing": not item["only_here"],
                 "based_on": "price" if item["price"] else "count",

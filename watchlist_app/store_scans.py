@@ -203,6 +203,18 @@ class ScanStore(StoreBase):
         names = ("created", "film_key", "title", "year", "provider", "change")
         return [dict(zip(names, row, strict=True)) for row in rows]
 
+    def film_changes(self, country: str, film_key: str, now: float, *, profile_id: int) -> list[dict]:
+        """One film's changes up to `now` (never a future date), newest first, at most 50."""
+        rows = self._read(
+            "SELECT created, provider, change FROM changes "
+            "WHERE profile_id = ? AND country = ? AND film_key = ? AND created <= ? "
+            "ORDER BY created DESC, id DESC LIMIT 50",
+            (profile_id, country, film_key, now),
+        )
+        return [
+            {"created": created, "provider": provider, "change": change} for created, provider, change in rows
+        ]
+
     # ----- service history: how many films each own service had, one row a day, kept for a year -----
 
     def record_service_counts(

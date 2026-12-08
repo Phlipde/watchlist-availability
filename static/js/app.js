@@ -10,7 +10,7 @@ import './profile-switch.js';
 import {renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
-import {baseCounts, comingSoon, commonKeywords, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
+import {baseCounts, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
 import {createToast} from './toast.js';
@@ -18,6 +18,7 @@ import {createScanFlow} from './scan-flow.js';
 import {createTonightPage} from './tonight-page.js';
 import {createCompare} from './compare.js';
 import {createFilmFlags} from './film-flags.js';
+import {createBulkSelect} from './bulk-select.js';
 import {createFilmDetails} from './film-details.js';
 import {createKeyboardNav} from './keyboard-nav.js';
 import {initPhoneSheet} from './phone-sheet.js';
@@ -47,7 +48,7 @@ const state = createAppState();
       ...[...state.flags].filter(([, entry]) => entry.flag === 'watched').map(([key]) => key),
     ]);
     // "Not now": hidden until the date the server gave it.
-    const hiddenKeys = () => new Set([...state.flags].filter(([, entry]) => entry.flag === 'not_now' && entry.until > Date.now() / 1000).map(([key]) => key));
+    const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
     // Bootstrap does not give the focus back after a dialog: return it to the control that opened it.
     // A redrawn card has a new button, so look it up again by the film key.
     const modalOpeners = new Map();
@@ -191,6 +192,7 @@ const state = createAppState();
       const note = typed && results.querySelector(`.favorite-note[data-key="${CSS.escape(typed.key)}"]`);
       if (note) { note.value = typed.value; note.focus(); note.setSelectionRange(typed.start, typed.end); }
       applyRoving();
+      bulkSelect.mark();
       if (heldKey && !note && document.activeElement === document.body) results.querySelector(`.film-open[data-key="${CSS.escape(heldKey)}"]`)?.focus();
       openPendingFilm();
       document.getElementById('unavailable-panel').hidden = view.unavailable.length === 0;
@@ -310,7 +312,8 @@ const state = createAppState();
       loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final), showTogether: () => togetherGrid.show(),
     });
     const togetherGrid = createTogetherGrid({state, view: VIEW, filterBar, populateGenres, renderFilms, showToast});
-    const {loadFavorites, setFlag, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
+    const {loadFavorites, setFlag, setMany, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
+    const bulkSelect = createBulkSelect({results, setMany});
     document.getElementById('empty-reset').addEventListener('click', () => filterBar.resetAll());
     document.getElementById('empty-subscriptions').addEventListener('click', () => filterBar.setServices(mySubscriptions()));
     document.getElementById('empty-ways').addEventListener('click', event => {
@@ -458,8 +461,10 @@ const state = createAppState();
     });
     // The films load while the favorites do (the page preloads the same address).
     const latestRequest = fetch(`/api/latest?country=${encodeURIComponent(document.getElementById('country-select').value)}`);
+    latestRequest.catch(() => {});  // a failure is handled below, once the favorites are in; not an uncaught error before that
     loadFavorites().then(async () => {
-      const snapshot = await loadLatestResult(latestRequest);
+      // Unreachable app and no saved copy: no snapshot, so the scan below tries and says what went wrong.
+      const snapshot = await loadLatestResult(latestRequest).catch(() => null);
       // Matches are shared by all profiles: count those of films on this list (and the ones TMDB did not find).
       const onList = new Set([...state.films, ...state.unavailable].map(filmKey));
       fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = rows.filter(row => row.tmdb_id == null || onList.has(String(row.tmdb_id))).length; baseLine(); }).catch(() => {});

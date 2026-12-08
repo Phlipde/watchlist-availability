@@ -7,9 +7,22 @@ import {searchFilms, searchPeople} from './search-match.js';
 import {wayItems} from './rendering.js';
 import {wayText} from './bestway.js';
 import {outsideNote, watchUrl} from './drawer.js';
+import {local} from './profile-storage.js';
+import {pushRecent} from './recent.js';
 
 const DEBOUNCE_MS = 250;
 const MIN_QUERY = 2;
+
+// Per profile in this browser: the last 10 films opened in the drawer and the last 5 searches that led to a click.
+const RECENT = {viewed: {name: 'recentFilms', cap: 10}, searches: {name: 'recentSearches', cap: 5}};
+function readRecent(kind) {
+  try { const list = JSON.parse(local.getItem(RECENT[kind].name)); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+function remember(kind, item, same) {
+  try { local.setItem(RECENT[kind].name, JSON.stringify(pushRecent(readRecent(kind), item, RECENT[kind].cap, same))); } catch { /* storage full or blocked */ }
+}
+// film-details.js announces every watchlist film it opens (a module-level listener: it needs no open dialog).
+document.addEventListener('film-viewed', ({detail}) => remember('viewed', detail, (a, b) => a.key === b.key));
 
 // Pages without the film list load it at the first search.
 async function latestFilms() {
@@ -78,6 +91,13 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     if (hits.length) groups.push(group('watchlist', 'In your watchlist', hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, yearText(film.year), wayHtml(film, mine, logos)))));
     if (people.length) groups.push(group('people', 'People', people.map(person => option(`data-person="${escapeHtml(person.name)}"`, '<span class="search-thumb is-person" aria-hidden="true"><i class="ti ti-user"></i></span>', person.name, `${person.count} film${person.count === 1 ? '' : 's'} in your watchlist`))));
     if (others.length) groups.push(group('other', 'Other films', others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, [yearText(film.year), film.original_title && film.original_title !== film.title ? escapeHtml(film.original_title) : ''].filter(Boolean).join(' · ')))));
+    if (!query) {
+      const viewed = readRecent('viewed');
+      const searched = readRecent('searches');
+      const clear = kind => `<button class="search-clear" type="button" data-clear="${kind}">Clear</button>`;
+      if (viewed.length) groups.push(group('viewed', `Recently viewed${clear('viewed')}`, viewed.map(film => option(`data-key="${escapeHtml(film.key)}"`, thumb(film.poster_path), film.title, yearText(film.year)))));
+      if (searched.length) groups.push(group('searches', `Recent searches${clear('searches')}`, searched.map(text => option(`data-search="${escapeHtml(text)}"`, '<span class="search-thumb is-person" aria-hidden="true"><i class="ti ti-history"></i></span>', text, ''))));
+    }
     list.innerHTML = groups.join('');
     input.setAttribute('aria-expanded', String(groups.length > 0));
     input.removeAttribute('aria-activedescendant');
@@ -132,17 +152,26 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive(current < 0 ? (step > 0 ? 0 : all.length - 1) : (current + step + all.length) % all.length);
-    } else if (event.key === 'Enter' && all.length) {
+    } else if (event.key === 'Enter' && all.length && (current >= 0 || input.value.trim())) {
       event.preventDefault();
       choose(all[Math.max(current, 0)]);
     }
   });
   list.addEventListener('click', event => {
+    const clear = event.target.closest('[data-clear]');
+    if (clear) { local.removeItem(RECENT[clear.dataset.clear].name); render(); input.focus(); return; }
     const item = event.target.closest('[role="option"]');
     if (item) choose(item);
   });
 
   async function choose(item) {
+    if (item.dataset.search) {  // a recent search: run it again
+      input.value = item.dataset.search;
+      input.dispatchEvent(new Event('input'));
+      return;
+    }
+    const query = input.value.trim();
+    if (query.length >= MIN_QUERY) remember('searches', query);
     if (item.dataset.key) {
       if (openFilm) { close(); openFilm(item.dataset.key, opener); } else location.href = `/watchlist?film=${encodeURIComponent(item.dataset.key)}`;
     } else if (item.dataset.person) {

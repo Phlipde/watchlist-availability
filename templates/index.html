@@ -13,7 +13,7 @@
   {% include "partials/styles.html" %}
   {# Speed: the films and every module start loading at once instead of one level of imports after the other. #}
   {% if view in ('watchlist', 'tonight') %}<link rel="preload" href="/api/latest?country={{ country|urlencode }}" as="fetch" crossorigin>{% endif %}
-  {% for name in ['abroad', 'bar-fit', 'bestway', 'catalog', 'changes-tab', 'compare', 'country-picker', 'deadlines', 'drawer', 'endtime', 'events', 'film-details', 'film-flags', 'film-meta', 'filterbar', 'filtering', 'filters', 'gridnav', 'icons', 'keyboard-nav', 'link-filters', 'logo-stack', 'moods', 'owners', 'phone-sheet', 'places', 'popovers', 'problems', 'register-sw', 'rendering', 'saved-views', 'scan-flow', 'scans', 'search', 'search-match', 'similar', 'state', 'statistics', 'toast', 'tonight-page', 'ui'] %}<link rel="modulepreload" href="{{ url_for('static', filename='js/' ~ name ~ '.js') }}">{% endfor %}
+  {% for name in ['abroad', 'bar-fit', 'bestway', 'bulk-select', 'catalog', 'changes-tab', 'compare', 'country-picker', 'deadlines', 'drawer', 'endtime', 'events', 'film-details', 'film-flags', 'film-meta', 'filterbar', 'filtering', 'filters', 'gridnav', 'icons', 'keyboard-nav', 'link-filters', 'logo-stack', 'moods', 'owners', 'phone-sheet', 'places', 'popovers', 'problems', 'register-sw', 'rendering', 'saved-views', 'scan-flow', 'scans', 'search', 'search-match', 'similar', 'state', 'statistics', 'toast', 'tonight-page', 'ui'] %}<link rel="modulepreload" href="{{ url_for('static', filename='js/' ~ name ~ '.js') }}">{% endfor %}
 </head>
 <body class="view-{{ view }}" data-profile="{{ active_profile.id }}">
   <a class="skip-link" href="#results">Skip to films</a>
@@ -33,6 +33,9 @@
         {% include "partials/result-tools.html" %}
         </div>
         {% include "partials/results.html" %}
+        {# Select mode (bulk-select.js moves the button beside the view switch). #}
+        <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="Select several films to hide, set aside or favorite"><i class="ti ti-checkbox" aria-hidden="true"></i><span class="select-label"> Select</span></button>
+        <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="Selected films" hidden><span id="select-count" aria-live="polite">0 selected</span><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">Hide</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">Not now</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">Favorite</button><button class="btn btn-sm btn-ghost" id="select-cancel" type="button">Cancel</button></div>
         {% include "partials/statistics.html" %}
         </div>
       </section>
