@@ -283,3 +283,19 @@ def test_data_page_exports_and_previews_an_import_before_changing_anything(app_s
     page.get_by_role("button", name="Import", exact=True).click()
     expect(page.locator("#import-preview")).to_have_text("Imported 2 favorites.")
     assert len(page.request.get(app_server["url"] + "/api/favorites").json()) == 2
+
+
+def test_a_watchlist_csv_shows_what_it_adds_then_adds_and_scans(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/settings/data")
+    csv_text = "Date,Name,Year\n2024-01-01,Heat,1995\n2023-01-01,Alien,1979\n2022-01-01,Nope Film,2001\n"
+    page.locator("#import-watchlist").set_input_files(
+        files=[{"name": "watchlist.csv", "mimeType": "text/csv", "buffer": csv_text.encode()}]
+    )
+    preview = page.locator("#watchlist-preview")
+    expect(preview).to_have_text("2 found · 0 already there · 2 new. Not found: Nope Film.")
+    assert app_server["store"].list_watchlist_items(profile_id=1) == []  # nothing changed yet
+    page.get_by_role("button", name="Add 2 films").click()
+    expect(preview).to_contain_text("Added 2 films. A scan has started")
+    items = app_server["store"].list_watchlist_items(profile_id=1)
+    assert [item["tmdb_id"] for item in items] == [348, 949]  # oldest first: Heat is the newest

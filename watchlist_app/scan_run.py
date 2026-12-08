@@ -142,7 +142,7 @@ OWN_SOURCE = "Own watchlist"
 def load_watchlist(
     settings: AppSettings, own: list[WatchlistEntry] | None = None
 ) -> tuple[list[WatchlistEntry], str]:
-    """The Letterboxd (or exported CSV) watchlist followed by the films added in the app.
+    """The films added in the app (newest first) followed by the Letterboxd (or CSV) watchlist.
 
     Without a Letterboxd name, a profile with films of its own needs no other source. A Letterboxd
     problem is still an error: a scan without those films would drop them from the page.
@@ -155,7 +155,9 @@ def load_watchlist(
             raise
         entries, source_name = [], OWN_SOURCE
     # The name stays the same when films are added: the next scan is compared with the last one.
-    return entries + own, source_name
+    # shortcut: own films count as added after every Letterboxd film (the scraped list has no
+    # dates), so they lead "Recently added"; merge by date if Letterboxd dates are ever read.
+    return own[::-1] + entries, source_name
 
 
 def _outside_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str]:

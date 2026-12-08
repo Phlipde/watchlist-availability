@@ -66,11 +66,11 @@ class TestLoadWatchlist:
         with pytest.raises(ValueError, match="Letterboxd username"):
             scan_service.load_watchlist(settings.for_profile(anna), [])
 
-    def test_letterboxd_comes_first_and_keeps_its_name(self, settings):
+    def test_own_films_come_first_and_letterboxd_keeps_its_name(self, settings):
         settings.update({"letterboxd_username": "anna"})
         with patch("watchlist_app.letterboxd.fetch_watchlist_from_letterboxd", return_value=[HEAT]):
             entries, source = scan_service.load_watchlist(settings, [OWN_HEAT])
-        assert (entries, source) == ([HEAT, OWN_HEAT], "Letterboxd @anna")
+        assert (entries, source) == ([OWN_HEAT, HEAT], "Letterboxd @anna")
 
     def test_a_letterboxd_error_is_not_hidden_by_the_own_films(self, settings):
         settings.update({"letterboxd_username": "typo"})

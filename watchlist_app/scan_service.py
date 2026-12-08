@@ -282,7 +282,7 @@ class ScanService:
             if entries is None:
                 entries, source_name = load_watchlist(settings, own)
             else:  # an uploaded CSV: the films added in the app stay on the page
-                entries = entries + own
+                entries = own[::-1] + entries  # newest own film first, as in load_watchlist
             change(
                 phase="Scanning films",
                 message="Checking films against TMDB...",

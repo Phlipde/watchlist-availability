@@ -125,3 +125,50 @@ button?.addEventListener('click', async () => {
 });
 
 refresh();
+
+// Add a watchlist: the server finds the films on TMDB and says what it would add; "Add" saves them.
+let watchlistNew = [];
+const watchlistText = document.getElementById('watchlist-preview');
+const watchlistGo = document.getElementById('watchlist-go');
+const postJson = async (url, body) => {
+  const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Could not read this file.');
+  return data;
+};
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+document.getElementById('import-watchlist')?.addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  watchlistNew = [];
+  watchlistGo.hidden = true;
+  watchlistText.hidden = false;
+  watchlistText.textContent = 'Finding the films on TMDB…';
+  try {
+    const preview = await postJson('/api/watchlist/import/preview', {csv: await file.text()});
+    watchlistNew = preview.new;
+    const missing = preview.missing.length
+      ? ` Not found: ${preview.missing.slice(0, 10).join(', ')}${preview.missing.length > 10 ? ` and ${preview.missing.length - 10} more` : ''}.`
+      : '';
+    watchlistText.textContent = `${preview.found} found · ${preview.already} already there · ${preview.new.length} new.${missing}`;
+    watchlistGo.textContent = `Add ${plural(watchlistNew.length, 'film')}`;
+    watchlistGo.hidden = !watchlistNew.length;
+  } catch (error) {
+    watchlistText.textContent = error.message;
+  }
+});
+watchlistGo?.addEventListener('click', async () => {
+  watchlistGo.disabled = true;
+  try {
+    const {added} = await postJson('/api/watchlist/import', {films: watchlistNew});
+    watchlistNew = [];
+    watchlistGo.hidden = true;
+    // The films need their offers: a scan fetches them (it reconnects to one already running).
+    const scan = await fetch('/api/scan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    watchlistText.textContent = `Added ${plural(added, 'film')}. ${scan.ok ? 'A scan has started; they show on the watchlist when it is done.' : 'They show after the next scan.'}`;
+  } catch (error) {
+    watchlistText.textContent = error.message;
+  }
+  watchlistGo.disabled = false;
+});

@@ -8,6 +8,11 @@ from .store_base import StoreBase
 from .store_schema import JOB_FIELDS
 
 
+def _moved_down(film: dict) -> dict:
+    position = film.get("watchlist_position")
+    return film if position is None else {**film, "watchlist_position": position + 1}
+
+
 class ScanStore(StoreBase):
     # ----- scans -----
 
@@ -134,13 +139,14 @@ class ScanStore(StoreBase):
         scan = self.latest_scan(country, profile_id=profile_id)
         if scan is None:
             return False
-        keep = [item for item in scan["results"] + scan["unavailable"] if item["key"] != film["key"]]
-        positions = [item.get("watchlist_position") for item in keep]
-        film = {**film, "watchlist_position": max((p for p in positions if p is not None), default=-1) + 1}
+        # Position 0 is the film added last: the new one takes it, the others move one down.
+        film = {**film, "watchlist_position": 0}
         # As in a scan: buying alone is not streaming, so such a film goes with the unavailable ones.
         streams = any(kind != "buy" for kinds in film["providers"].values() for kind in kinds)
-        results = [item for item in scan["results"] if item["key"] != film["key"]]
-        unavailable = [item for item in scan["unavailable"] if item["key"] != film["key"]]
+        results, unavailable = (
+            [_moved_down(item) for item in scan[part] if item["key"] != film["key"]]
+            for part in ("results", "unavailable")
+        )
         (results if streams else unavailable).append(film)
         self._replace_scan_films(scan, results, unavailable)
         return True

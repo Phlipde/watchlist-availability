@@ -66,6 +66,8 @@ OWN = frozenset(
         "other_film",
         "own_watchlist",
         "add_to_watchlist",
+        "preview_watchlist_import",
+        "import_watchlist",
         "remove_from_watchlist",
         "film_countries",
         "list_flags",

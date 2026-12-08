@@ -165,7 +165,7 @@ def test_a_film_from_the_search_goes_on_the_own_watchlist_and_into_the_grid(clie
         "DE",
         "src",
         "k",
-        [{"key": "949", "tmdb_id": 949, "title": "Heat", "providers": {}}],
+        [{"key": "949", "tmdb_id": 949, "title": "Heat", "providers": {}, "watchlist_position": 0}],
         [],
         {},
         profile_id=1,
@@ -182,7 +182,8 @@ def test_a_film_from_the_search_goes_on_the_own_watchlist_and_into_the_grid(clie
     ]
     scan = store.latest_scan("DE", profile_id=1)
     boot = next(film for film in scan["results"] if film["key"] == "387")
-    assert (boot["director"], boot["watchlist_position"]) == ("Wolfgang Petersen", 0)
+    assert (boot["director"], boot["watchlist_position"]) == ("Wolfgang Petersen", 0)  # added last
+    assert next(film for film in scan["results"] if film["key"] == "949")["watchlist_position"] == 1
     assert client.get("/api/film/387").get_json()["in_watchlist"] is True
     assert calls == [("film", 387)]  # the bundle of the add is reused
 
@@ -199,3 +200,59 @@ def test_adding_without_a_scan_says_it_shows_later_and_bad_ids_are_refused(clien
     assert client.post("/api/watchlist", json={"tmdb_id": "abc"}).status_code == 400
     assert client.post("/api/watchlist", json={"tmdb_id": 5}).status_code == 404  # TMDB does not know it
     assert [item["tmdb_id"] for item in store.list_watchlist_items(profile_id=1)] == [387]
+
+
+LETTERBOXD_CSV = (
+    "Date,Name,Year,Letterboxd URI\n"
+    "2020-01-01,Heat,1995,x\n2024-05-01,Heat 2,2026,y\n2023-01-01,Nope,1900,z\n"
+)
+IMDB_CSV = (
+    "Const,Created,Title,Year\n"
+    "tt0113277,2021-01-01,Heat,1995\ntt0082096,2024-01-01,Das Boot,1981\nbad,2024-01-01,x,1\n"
+)
+
+
+def test_a_letterboxd_csv_import_shows_a_preview_and_adds_only_new_films(client, store, monkeypatch, calls):
+    monkeypatch.setattr(
+        tmdb, "search_movie_id", lambda title, year, api_key=None: {"Heat": 949, "Heat 2": 111}.get(title)
+    )
+    store.add_watchlist_item(949, "Heat", 1995, profile_id=1)
+    preview = client.post("/api/watchlist/import/preview", json={"csv": LETTERBOXD_CSV}).get_json()
+    assert preview == {
+        "found": 2,
+        "already": 1,
+        "new": [{"tmdb_id": 111, "title": "Heat 2", "year": 2026}],
+        "missing": ["Nope"],
+    }
+    assert [item["tmdb_id"] for item in store.list_watchlist_items(profile_id=1)] == [
+        949
+    ]  # nothing saved yet
+    assert client.post("/api/watchlist/import", json={"films": preview["new"] + ["junk"]}).get_json() == {
+        "added": 1
+    }
+    assert [item["tmdb_id"] for item in store.list_watchlist_items(profile_id=1)] == [949, 111]
+
+
+def test_an_imdb_csv_is_found_by_its_id_newest_first(client, store, monkeypatch, calls):
+    asked = []
+    monkeypatch.setattr(
+        tmdb,
+        "find_imdb_id",
+        lambda imdb_id, api_key=None: asked.append(imdb_id) or {"tt0113277": 949, "tt0082096": 387}[imdb_id],
+    )
+    preview = client.post("/api/watchlist/import/preview", json={"csv": IMDB_CSV}).get_json()
+    assert [film["tmdb_id"] for film in preview["new"]] == [387, 949]  # Das Boot was added later
+    assert sorted(asked) == ["tt0082096", "tt0113277"] and calls == []  # no title search
+    client.post("/api/watchlist/import", json={"films": preview["new"]})
+    items = store.list_watchlist_items(profile_id=1)  # oldest first: the first film of the file is the newest
+    assert [item["tmdb_id"] for item in items] == [949, 387]
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [({"csv": "a,b\n1,2\n"}, 400), ({"csv": 5}, 400), ({"csv": "Name,Year\n"}, 400), ({}, 400)],
+)
+def test_a_bad_file_is_refused(client, calls, body, status):
+    answer = client.post("/api/watchlist/import/preview", json=body)
+    assert answer.status_code == status and answer.get_json()["error"]
+    assert client.post("/api/watchlist/import", json={"films": "x"}).status_code == 400

@@ -255,6 +255,13 @@ def search_movie_id(
     return candidates[0]["tmdb_id"]
 
 
+def find_imdb_id(imdb_id: str, api_key: str | None = None) -> int | None:
+    """The TMDB id of the film with this IMDb id ("tt..."), or None (unknown, or a series)."""
+    data = _request_json(f"/find/{imdb_id}", {"api_key": api_key, "external_source": "imdb_id"}) or {}
+    movies = data.get("movie_results") or []
+    return movies[0].get("id") if movies else None
+
+
 def check_key(api_key: str | None) -> None:
     """Ask TMDB for its configuration (the cheapest request that needs a key); TmdbError says why not."""
     if not api_key:
