@@ -167,3 +167,28 @@ def test_a_friends_notification_cannot_reach_a_private_address(client, store, mo
     response = client.post("/api/notify/test", headers=signed())
     assert response.status_code == 400 and "private network" in response.get_json()["error"]
     assert sent == []
+
+
+def test_feeds_open_with_the_profiles_token_without_signing_in(client, store, anna):
+    secret = auth.feed_token(store, anna)
+    assert auth.feed_token(store, anna) == secret  # made once, then kept
+    for path in ("/calendar.ics", "/feed.xml", "/tile", "/api/sensors"):
+        assert client.get(f"{path}?token={secret}").status_code == 200, path
+        assert client.get(f"{path}?token=wrong").status_code == 401, path
+    with client:
+        client.get(f"/calendar.ics?token={secret}")
+        assert flask.g.profile_id == anna and flask.g.admin is False
+    # The token opens only the feeds, nothing else.
+    assert client.get(f"/api/flags?token={secret}").status_code == 401
+
+
+def test_the_feed_token_is_not_part_of_a_backup(client, store, anna):
+    auth.feed_token(store, anna)
+    body = client.get("/api/backup", headers=signed("me@example.org")).get_data(as_text=True)
+    assert "feed_token" not in body
+
+
+def test_the_data_page_shows_the_token_links_and_the_menu_offers_sign_out(client, store, anna):
+    html = client.get("/settings/data", headers=signed()).get_data(as_text=True)
+    assert f"calendar.ics?token={auth.feed_token(store, anna)}" in html
+    assert "/cdn-cgi/access/logout" in html

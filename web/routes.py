@@ -178,6 +178,14 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
     def choose_profile():
         g.profiles = store.list_profiles()
         g.admin = not auth.enabled()  # in login mode nobody is admin until the token says so
+        owner = (
+            auth.feed_owner(store, g.profiles, request.args.get("token"))
+            if request.endpoint in auth.FEEDS
+            else None
+        )
+        if owner is not None:  # a feed address: the secret names the profile, no sign-in
+            g.profiles, g.profile_id, g.admin = [owner], owner["id"], False
+            return None
         if not auth.enabled():
             g.profile_id = profile_for_request(g.profiles)
             return None
@@ -217,6 +225,8 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             else f"{'Out of date ·' if stale else 'Synced'} {ago_text(age)}",
             "profiles": g.profiles,
             "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
+            "login_mode": auth.enabled(),  # the profile menu then offers Sign out
+            "feed_token": lambda: auth.feed_token(store, g.profile_id),  # only made when a page shows it
             "active_profile": next(p for p in g.profiles if p["id"] == g.profile_id),
         }
 

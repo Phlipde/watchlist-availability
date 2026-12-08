@@ -75,9 +75,9 @@
     <button class="btn btn-sm btn-accent" id="import-go" type="button" hidden>Import</button>
 
     <h2 class="h4 mt-4">Feeds for other apps</h2>
-    <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see.</p>
+    <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see. They work without signing in, so keep them to yourself.</p>
     <ul class="meta" id="feed-links">
-      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?profile={{ active_profile.id }}</code></li>
+      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?token={{ feed_token() }}</code></li>
       {% endfor %}
     </ul>
 

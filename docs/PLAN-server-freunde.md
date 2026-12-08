@@ -175,6 +175,8 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
    - Freunde sehen die Admin-Links nicht („Manage profiles“, „Unmatched films“, „Restore from file“); das Scan-Intervall ist für sie ausgegraut.
    - Bekannte Lücke bis F2: Kalender (ICS), RSS, `/tile` und `/api/sensors` brauchen im Login-Modus ein Token, das Kalender-Apps nicht schicken. Für Freunde gehen sie erst mit den Tokens aus F2.
 2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
+   - Im Code erledigt (2026-12-08): Feed-Adressen mit geheimem `?token=` pro Profil (nicht im Backup), Abmelde-Link „Sign out“ im Profilmenü im Login-Modus, `cloudflared` als Dienst in `docker-compose.yml` (Profil `tunnel`), Anleitung im README („Share with friends“). gunicorn läuft schon mit einem Worker, der Scheduler startet also nicht doppelt.
+   - Von Hand bleibt: VPS mieten und absichern, Tunnel und Access-Anwendung im Cloudflare-Dashboard anlegen (mit Bypass für die Feed-Pfade), `.env` füllen, Daten umziehen.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.

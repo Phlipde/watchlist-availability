@@ -176,6 +176,18 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 | `WATCHLIST_CF_TEAM_DOMAIN`, `WATCHLIST_CF_AUD` | not set | Login mode behind Cloudflare Access: your team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag. Both set: every request needs a valid Access token, and each person sees only the profile with their e-mail |
 | `WATCHLIST_ADMIN_EMAILS` | not set | In login mode, the e-mails (comma-separated) that may switch profiles, manage them, restore backups and change shared settings |
 
+### Share with friends (Cloudflare Access)
+
+The app has no login of its own. To let friends in, put it behind Cloudflare Access (free for up to 50 people); the plan is in `docs/PLAN-server-freunde.md`.
+
+1. In Cloudflare Zero Trust create a **tunnel** and copy its token into `.env` as `CLOUDFLARE_TUNNEL_TOKEN`. Point the tunnel's public host name at `http://watchlist-availability:5000`.
+2. Create an **Access application** for that host name with a policy that allows your friends' e-mail addresses. Copy its *Application Audience (AUD) tag*.
+3. Add a second policy with action **Bypass** for the paths `/calendar.ics`, `/feed.xml`, `/tile` and `/api/sensors`: calendar apps and Home Assistant cannot sign in. These addresses carry a secret `?token=` instead (Settings → Data & status).
+4. In `.env` set `WATCHLIST_CF_TEAM_DOMAIN=https://<team>.cloudflareaccess.com`, `WATCHLIST_CF_AUD=<the tag>` and `WATCHLIST_ADMIN_EMAILS=<your e-mail>`.
+5. Give each friend a profile with their e-mail (Settings → Profiles), remove `ports:` from `docker-compose.yml` and start with `docker compose --profile tunnel up -d`.
+
+Each friend then sees only the profile with their e-mail; an address without a profile is turned away.
+
 ### Install on Android
 
 Chrome only offers a real *Install app* (with its own icon and no address bar) on **https** pages. A plain `http://192.168.x.x:5000` address only gets a shortcut. Pick one:

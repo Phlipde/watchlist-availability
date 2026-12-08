@@ -7,8 +7,17 @@ REGIONS_SETTING = "tmdb_regions"  # the countries TMDB has offers for, as JSON w
 # The highest profile id ever given out: ids are not reused, so an old cookie or device value
 # never opens a new person's profile.
 LAST_PROFILE_SETTING = "profile_last_id"
+# A profile's secret for its feed addresses (calendar, RSS, tile, sensors): those apps cannot sign in.
+FEED_TOKEN_SETTING = "feed_token"
 INTERNAL_SETTINGS = frozenset(
-    {MATCHES_CHANGED_SETTING, "notify_token", "notify_state", REGIONS_SETTING, LAST_PROFILE_SETTING}
+    {
+        MATCHES_CHANGED_SETTING,
+        "notify_token",
+        "notify_state",
+        REGIONS_SETTING,
+        LAST_PROFILE_SETTING,
+        FEED_TOKEN_SETTING,
+    }
 )
 # Settings of one person, kept in profile_settings; every other key stays global in settings.
 PROFILE_SETTING_KEYS = frozenset(
