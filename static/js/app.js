@@ -49,6 +49,9 @@ const state = createAppState();
     ]);
     // "Not now": hidden until the date the server gave it.
     const hiddenKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000, state.seen.keys());
+    // The grid asks for the two apart: "set aside" and "seen" each have their own "Also show" box.
+    const setAsideKeys = () => hiddenFlagKeys(state.flags, Date.now() / 1000);
+    const seenKeys = () => new Set(state.seen.keys());
     // Bootstrap does not give the focus back after a dialog: return it to the control that opened it.
     // A redrawn card has a new button, so look it up again by the film key.
     const modalOpeners = new Map();
@@ -146,7 +149,7 @@ const state = createAppState();
       // Best way to watch, for the links from the stats page.
       const ownGroups = new Set([...mySubscriptions()].map(serviceGroup));
       const today = new Date().toISOString().slice(0, 10);
-      const filterContext = {selected, favorites: state.favorites, seed: state.seed, hiddenKeys: hiddenKeys(), availabilityOf: film => bestAvailability(film, ownGroups, today)};
+      const filterContext = {selected, favorites: state.favorites, seed: state.seed, hiddenKeys: setAsideKeys(), seenKeys: seenKeys(), availabilityOf: film => bestAvailability(film, ownGroups, today)};
       ensureAbroad();
       const view = filterFilms(state.films, state.unavailable, filters, filterContext);
       // The abroad films, sorted and filtered like the others, listed after the films you can watch here.
@@ -175,7 +178,8 @@ const state = createAppState();
         selected,
         favorites: state.favorites,
         watched: watchedKeys(),
-        hiddenKeys: hiddenKeys(),
+        hiddenKeys: setAsideKeys(),
+        seenKeys: seenKeys(),
         compareKeys: state.compareKeys,
         greyKeys: greyKeys(),
         favoritesOnly: state.favoritesOnly,
@@ -354,6 +358,7 @@ const state = createAppState();
         providers: [...state.selected].sort().join(','),
         minproviders: document.getElementById('provider-count-filter').value,
         hidden: document.getElementById('show-hidden').checked ? '1' : '',
+        seen: document.getElementById('show-seen').checked ? '1' : '',
         where: document.getElementById('where-filter').value,
         favoriteStatus: document.getElementById('favorite-status-filter').value,
         favorites: state.favoritesOnly ? '1' : '',
@@ -373,7 +378,7 @@ const state = createAppState();
     // Typing in the search redraws only after a short pause, not on every key.
     let searchTimer;
     document.getElementById('film-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderFilms, 150); });
-    ['show-unavailable', 'show-hidden', 'keyword-filter', 'age-filter', 'language-filter', 'origin-filter', 'lb-filter', 'tmdb-filter', 'year-from', 'year-to', 'min-votes', 'media-filter', 'change-filter', 'provider-count-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderFilms));
+    ['show-unavailable', 'show-hidden', 'show-seen', 'keyword-filter', 'age-filter', 'language-filter', 'origin-filter', 'lb-filter', 'tmdb-filter', 'year-from', 'year-to', 'min-votes', 'media-filter', 'change-filter', 'provider-count-filter'].forEach(id => document.getElementById(id).addEventListener('input', renderFilms));
     const initialUrl = new URL(location.href).searchParams;
     const setInitial = (id, parameter, fallback) => {
       const element = document.getElementById(id);
@@ -398,6 +403,7 @@ const state = createAppState();
     // Older links used only=1 or availability=exclusive for what is now "Number of services: Only 1".
     if (initialUrl.get('only') === '1' || initialUrl.get('availability') === 'exclusive') document.getElementById('provider-count-filter').value = 'only1';
     document.getElementById('show-hidden').checked = initialUrl.get('hidden') === '1';
+    document.getElementById('show-seen').checked = initialUrl.get('seen') === '1';
     setWhere(initialUrl.get('where') ?? (initialUrl.get('abroad') === '1' ? 'both' : 'all'));
     filterBar.readUrl(initialUrl);
     filterBar.buildServicesMenu();

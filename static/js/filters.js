@@ -5,12 +5,12 @@ export const FILTER_CONTROLS = [
   ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['max-votes', 'TMDB votes up to'], ['keyword-filter', 'Keyword'],
   ['media-filter', 'Trailer'], ['change-filter', 'Changes'], ['provider-count-filter', 'Services'],
   ['age-filter', 'Age rating'],
-  ['language-filter', 'Language'], ['origin-filter', 'Country'], ['show-unavailable', 'Also not available'], ['show-hidden', 'Set aside shown'],
+  ['language-filter', 'Language'], ['origin-filter', 'Country'], ['show-unavailable', 'Also not available'], ['show-hidden', 'Set aside shown'], ['show-seen', 'Seen shown'],
   ['favorite-status-filter', 'Favorite status'], ['where-filter', 'Where'],
 ];
 
 // The filters with one control cleared, for "Without X: n" in an empty list.
-// Controls that only add films (show-unavailable, show-hidden) have no entry.
+// Controls that only add films (show-unavailable, show-hidden, show-seen) have no entry.
 export const WITHOUT = {
   'film-search': {query: ''}, 'cost-filter': {availability: 'available', kind: 'all'}, 'runtime-filter': {maxRuntime: 0},
   'lb-filter': {minLetterboxd: 0}, 'tmdb-filter': {minRating: 0}, 'year-from': {yearFrom: 0}, 'year-to': {yearTo: 9999},
@@ -104,6 +104,7 @@ export function readFilters(doc, favoritesOnly, genres = {include: [], exclude: 
     availability: availability === 'available' && showUnavailable ? 'all' : availability,
     exclusive: value('provider-count-filter') === 'only1',
     showHidden: Boolean(doc.getElementById('show-hidden')?.checked),
+    showSeen: Boolean(doc.getElementById('show-seen')?.checked),
     kind,
     minRating: Number(value('tmdb-filter')) || 0,
     minVotes: Number(value('min-votes')) || 0,

@@ -70,6 +70,7 @@ function commonMatches(film, filters, context) {
   if (!linkMatches(film, filters.link, context.availabilityOf)) return false;
   // Films set aside with "Not now" stay away until their date, unless asked for.
   if (!filters.showHidden && context.hiddenKeys?.has(key)) return false;
+  if (!filters.showSeen && context.seenKeys?.has(key)) return false;  // films marked watched (seen.js)
   const year = Number(film.year) || 0;
   const favoriteMatch = !filters.favoritesOnly || (
     context.favorites.has(key)

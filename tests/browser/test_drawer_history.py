@@ -95,3 +95,20 @@ def test_key_w_marks_the_film_in_focus_as_watched_today(app_server, page):
     expect(page.locator(".toast")).to_contain_text("marked as watched")
     expect(page.locator(".seen-viewings li")).to_have_count(1)
     assert len(app_server["store"].list_seen(profile_id=1)) == 1
+
+
+def test_seen_films_come_back_with_their_own_filter_and_a_badge(app_server, page):
+    expect = playwright_api.expect
+    entry = clean_seen({"tmdb_id": 949, "title": "Heat", "seen_on": "2026-11-02"}, time.time())
+    app_server["store"].add_seen(entry, profile_id=1)
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)
+    page.locator("#more-filters > summary").click()
+    page.locator(".filter-group", has_text="Availability").locator("summary").click()
+    page.locator("#show-hidden").check()
+    expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)  # set aside is not seen
+    page.locator("#show-seen").check()
+    card = page.locator(f'article.film[data-key="{KEY}"]')
+    expect(card.locator(".poster-badge")).to_have_text("Seen")
+    assert "seen=1" in page.url
