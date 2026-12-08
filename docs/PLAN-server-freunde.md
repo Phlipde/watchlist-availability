@@ -161,6 +161,30 @@ Stand 08.12.2026. „Günstig“ heißt: kommt in derselben Anfrage pro Film mit
 | Updates | Neue Versionen einspielen | Wie heute über `git pull` und einen Neustart. Später ein fertiges Image über GitHub Actions in die GitHub Container Registry (kostenlos). |
 | Logs | Fehler finden | Die Docker-Logs reichen. Dazu der Zähler der TMDB- und Letterboxd-Anfragen auf der Status-Seite. |
 
+### Datenbank: SQLite jetzt, MariaDB/MySQL später
+
+Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht migriert. Neuer Code ist ab sofort so geschrieben, dass er auch mit MariaDB oder MySQL läuft.
+
+**Regeln für neues SQL** (nur in den `store_*.py`-Mixins):
+- Nur Standard-SQL, das beide verstehen: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `JOIN`, `GROUP BY`, `LIMIT n`.
+- Kein `INSERT OR REPLACE`, kein `INSERT OR IGNORE` und kein `ON CONFLICT`. Ein Upsert ist ein `UPDATE`; ändert es keine Zeile, folgt ein `INSERT`, beides in derselben Transaktion.
+- Keine Datumsfunktionen in SQL (`strftime`, `datetime()`, `julianday`). Zeiten rechnet Python aus und übergibt sie als Parameter.
+- Kein `rowid`, kein `PRAGMA`, kein `sqlite_master`, kein `||` zum Verketten und kein `LIMIT -1`.
+- Neue Tabellen bekommen kein `AUTOINCREMENT`. Ids vergibt der Code, so wie `profile_last_id` es schon tut.
+- Text, der Schlüssel, eindeutig (`UNIQUE`) oder indiziert ist, wird als `VARCHAR(n)` mit Länge angelegt. MySQL kann `TEXT` nicht ohne Länge indizieren, SQLite nimmt `VARCHAR` an.
+- Keine Spaltennamen, die in MySQL reserviert sind (`key`, `rank`, `order`, `values`, `range`, `interval`).
+- Nicht auf Groß- und Kleinschreibung bei Vergleichen oder `UNIQUE` verlassen: MariaDB vergleicht standardmäßig ohne Unterschied.
+- Werte so speichern, wie der Spaltentyp sagt. SQLite nimmt alles an, MySQL nicht.
+- Platzhalter bleiben `?`. Beim Umzug übersetzt sie eine Stelle in `store_base.py` (PyMySQL nutzt `%s`).
+
+**Was beim Umzug umgebaut werden muss** (Stand 08.12.2026):
+- `INSERT OR REPLACE`: 5 Stellen (`store_films`, `store_marks`, `store_profiles`, `store_scans`).
+- `INSERT OR IGNORE`: 2 Stellen. `ON CONFLICT`: 4 Stellen.
+- `AUTOINCREMENT`: 2 Tabellen. `rowid` und `lastrowid`: in `store_scans`.
+- `PRAGMA`, `executescript` und `sqlite_master`: in `store_base` und `store_schema` (Schema-Upgrades).
+- Die Spalte `key` in 3 Tabellen; alle `TEXT PRIMARY KEY`.
+- Dazu: ein Umzugsskript für die Daten, ein Test-Lauf gegen MariaDB in CI, Sicherungen über `mysqldump` statt Dateikopie.
+
 ## 6. Apps und Einbindung für die Freunde
 
 - **Keine eigene App nötig.** Die App ist schon eine PWA: auf dem Handy über „Zum Startbildschirm hinzufügen“. Nach dem Login bei Cloudflare läuft sie wie eine normale App.

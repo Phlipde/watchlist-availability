@@ -309,3 +309,4 @@ Rules:
 - 2026-11-26: [Gotchas] A tooltip that hides on scroll must not cancel a pending focus bubble: focusing scrolls the element into view; `icons.js` repositions while the focused element owns the bubble
 - 2026-11-26: [Gotchas] The in-app preview browser reports `prefers-reduced-motion: reduce` (transitions read as `none`); and the `*` reduced-motion rule does not reach `::details-content`, it needs its own rule
 - 2026-11-26: [Gotchas] Browser tests on `#film-more`: it can be `hidden` for the chosen film (`.focus()` then lands on the dialog); unhide and open it in the test. Two buttons with one label (summary + submit) break Playwright strict mode
+- 2026-12-08: [Decisions] SQLite stays for now, no migration; new SQL must also run on MariaDB/MySQL (rules and the list of SQLite-only spots in `docs/PLAN-server-freunde.md`, "Datenbank")
