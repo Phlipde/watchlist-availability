@@ -143,7 +143,9 @@ def build_message(
             if item["days"] in (1, 3) and marker not in sent:
                 unit = "day" if item["days"] == 1 else "days"
                 lines.append(f"{item['name']}: renewal or cancellation date in {item['days']} {unit}")
-                if base_url and not click:  # a favorite that left wins; else the tap opens the subscriptions page
+                if (
+                    base_url and not click
+                ):  # a favorite that left wins; else the tap opens the subscriptions page
                     click = f"{base_url}/subscriptions"
     if not lines:
         return None
