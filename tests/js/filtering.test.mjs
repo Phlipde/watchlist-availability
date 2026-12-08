@@ -71,6 +71,7 @@ test('common filters', () => {
   assert.equal(count({yearFrom: 2000, yearTo: 2010}), 1);
   assert.equal(count({minimumProviders: 2}), 2);
   assert.equal(count({minVotes: 1000}), 2);
+  assert.equal(count({maxVotes: 1000}), 2);
   assert.equal(count({query: 'nolan'}), 1);
   assert.equal(count({keyword: 'heist'}), 1);
 });
@@ -186,7 +187,7 @@ test('every set filter gets a chip and reset clears them all', async () => {
     'change-filter': select('all', ['all', 'added']),
   };
   const doc = {getElementById: id => controls[id] ?? null};
-  assert.equal(FILTER_CONTROLS.length, 19);
+  assert.equal(FILTER_CONTROLS.length, 20);
   assert.deepEqual(activeFilters(doc).map(chip => chip.label), ['Search', 'Cost', 'TMDB', 'Trailer', 'Services']);
   assert.equal(activeFilters(doc).find(chip => chip.id === 'tmdb-filter').text, '7+');
   // A hidden input behind a custom control carries its readable text and its default.
