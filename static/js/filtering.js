@@ -43,6 +43,11 @@ export function changeTypes(film, selected) {
   return Object.keys(changes).filter(change => changes[change].length);
 }
 
+// Upper limit of TMDB votes for "hidden gems" (0 = any); films without a vote count drop out once it is set.
+export function votesMatch(maximum, votes) {
+  return !maximum || (votes > 0 && votes <= maximum);
+}
+
 // Runtime limit in minutes (0 = any); films without a runtime drop out once a limit is set.
 function runtimeMatches(maximum, minutes) {
   return !maximum || (minutes > 0 && minutes <= maximum);
@@ -88,6 +93,7 @@ function commonMatches(film, filters, context) {
     && Object.keys(film.providers || {}).filter(provider => context.selected.has(provider)).length >= filters.minimumProviders
     && (Number(film.rating) || 0) >= filters.minRating
     && (Number(film.vote_count) || 0) >= filters.minVotes
+    && votesMatch(filters.maxVotes, Number(film.vote_count) || 0)
     && (!filters.minLetterboxd || (Number(film.letterboxd_rating) || 0) >= filters.minLetterboxd)
     && year >= filters.yearFrom
     && year <= filters.yearTo;

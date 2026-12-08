@@ -2,7 +2,7 @@
 // Genres and services are not single controls; the filter bar makes their chips (filterbar.js).
 export const FILTER_CONTROLS = [
   ['film-search', 'Search'], ['cost-filter', 'Cost'], ['runtime-filter', 'Runtime'], ['lb-filter', 'Letterboxd'], ['tmdb-filter', 'TMDB'],
-  ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['keyword-filter', 'Keyword'],
+  ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['max-votes', 'TMDB votes up to'], ['keyword-filter', 'Keyword'],
   ['media-filter', 'Trailer'], ['change-filter', 'Changes'], ['provider-count-filter', 'Services'],
   ['age-filter', 'Age rating'],
   ['language-filter', 'Language'], ['origin-filter', 'Country'], ['show-unavailable', 'Also not available'], ['show-hidden', 'Set aside shown'],
@@ -14,7 +14,7 @@ export const FILTER_CONTROLS = [
 export const WITHOUT = {
   'film-search': {query: ''}, 'cost-filter': {availability: 'available', kind: 'all'}, 'runtime-filter': {maxRuntime: 0},
   'lb-filter': {minLetterboxd: 0}, 'tmdb-filter': {minRating: 0}, 'year-from': {yearFrom: 0}, 'year-to': {yearTo: 9999},
-  'min-votes': {minVotes: 0}, 'keyword-filter': {keyword: 'all'}, 'media-filter': {media: 'all'}, 'change-filter': {change: 'all'},
+  'min-votes': {minVotes: 0}, 'max-votes': {maxVotes: 0}, 'keyword-filter': {keyword: 'all'}, 'media-filter': {media: 'all'}, 'change-filter': {change: 'all'},
   'provider-count-filter': {minimumProviders: 0, exclusive: false}, 'age-filter': {age: 'all'}, 'language-filter': {language: 'all'},
   'origin-filter': {origin: 'all'}, 'favorite-status-filter': {favoriteStatus: 'all'}, 'where-filter': {where: 'all'},
 };
@@ -107,6 +107,7 @@ export function readFilters(doc, favoritesOnly, genres = {include: [], exclude: 
     kind,
     minRating: Number(value('tmdb-filter')) || 0,
     minVotes: Number(value('min-votes')) || 0,
+    maxVotes: Number(value('max-votes')) || 0,
     genres,
     keyword: value('keyword-filter') || 'all',
     age: doc.getElementById('age-filter')?.value ?? 'all',

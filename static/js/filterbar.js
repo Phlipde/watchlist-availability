@@ -503,6 +503,9 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     setCost(params.get('cost') || 'all', false);
     if (params.get('unavailable') === '1') $('show-unavailable').checked = true;
     setRuntime(params.get('max') || 0, false);
+    const maxVotes = /^\d+$/.test(params.get('maxvotes') || '') ? params.get('maxvotes') : '0';
+    $('max-votes').value = maxVotes;
+    $('max-votes').dataset.text = maxVotes === '0' ? '' : Number(maxVotes).toLocaleString('en');
     const {lb, tmdb} = ratingFromParams(params);
     setRating('lb', lb, false);
     setRating('tmdb', tmdb, false);
@@ -519,6 +522,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     set('max', $('runtime-filter').value === '0' ? '' : $('runtime-filter').value);
     set('lb', $('lb-filter').value);
     set('tmdb', $('tmdb-filter').value);
+    set('maxvotes', $('max-votes').value === '0' ? '' : $('max-votes').value);
     url.searchParams.delete('rating');
     set('genre', [...state.genres.include].join(','));
     set('nogenre', [...state.genres.exclude].join(','));

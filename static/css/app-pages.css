@@ -339,3 +339,6 @@ dialog.side-drawer[open] { animation: drawer-in .22s ease; }
 .insights { margin: 10px 0 0; padding-left: 1.1rem; }
 .insights li { margin: 2px 0; }
 .stats-subs-link { margin: 0 0 24px; }
+
+/* W7 views */
+#views-menu .menu-group { display: block; padding: 6px 10px 2px; }

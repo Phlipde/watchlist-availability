@@ -3,6 +3,20 @@ import {local, storageFor} from './profile-storage.js';
 const KEY = 'savedViews';
 const escape = text => String(text).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 
+// Ready-made views: plain filter addresses, never stored or deleted. "Highly rated" is TMDB 7.5+ (the chip's
+// threshold); "hidden gem" means at most 2,000 TMDB votes; "short" is the 90 minute runtime option.
+export const BUILTIN_VIEWS = [
+  {name: 'Hidden gems', search: '?tmdb=7.5&maxvotes=2000'},
+  {name: 'Short but highly rated', search: '?max=90&tmdb=7.5'},
+  {name: 'Only on one of my services', search: '?minproviders=only1'},
+  {name: 'Forgotten favorites', search: '?favorites=1&sort=oldest'},
+];
+
+export function builtinViewsHtml() {
+  const rows = BUILTIN_VIEWS.map(view => `<div class="menu-row"><a class="menu-item" href="/watchlist${view.search}" data-builtin-view>${escape(view.name)}</a></div>`).join('');
+  return `<div class="menu-group">Ready-made</div>${rows}`;
+}
+
 export function loadViews(storage = local) {
   try {
     const views = JSON.parse(storage.getItem(KEY) || '[]');
@@ -71,8 +85,9 @@ export function renderViews(container, {canSave = false, search = ''} = {}) {
     container.hidden = !save;
     const pop = document.getElementById('views-pop');
     if (pop) {
-      document.getElementById('views-menu').innerHTML = viewsMenuHtml(views, otherProfiles());
-      pop.hidden = views.length === 0;
+      const own = viewsMenuHtml(views, otherProfiles());
+      document.getElementById('views-menu').innerHTML = builtinViewsHtml() + (own ? `<div class="menu-group">Your views</div>${own}` : '');
+      pop.hidden = false;
     }
     return;
   }
