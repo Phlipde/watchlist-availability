@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 
-from . import costs, letterboxd, tmdb
+from . import costs, letterboxd, tmdb, trends
 from .models import Film, WatchlistEntry
 from .scan_run import (  # re-exported: importers and tests use them from here
     ALL_PROVIDERS,
@@ -343,10 +343,15 @@ class ScanService:
             )
             store.update_job(job_id, scan_id=outcome.scan_id, reused=outcome.reused)
             try:  # the history is a bonus; a problem there must not fail a good scan
+                mine = settings.subscriptions(job["country"])
+                counts = costs.service_counts(outcome.results, mine)
+                counts[trends.WATCHLIST_ROW] = trends.coverage_counts(
+                    outcome.results, outcome.unavailable, mine
+                )
                 store.record_service_counts(
                     job["country"],
                     time.strftime("%Y-%m-%d", time.localtime(outcome.created)),
-                    costs.service_counts(outcome.results, settings.subscriptions(job["country"])),
+                    counts,
                     profile_id=settings.profile_id,
                 )
             except Exception:

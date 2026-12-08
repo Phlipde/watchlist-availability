@@ -443,3 +443,17 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .seen-title:hover, .seen-title:focus-visible { text-decoration: underline; }
 .seen-meta, .seen-film .seen-note { color: var(--muted); font-size: var(--fs-small); }
 .seen-film .seen-remove { justify-self: start; padding: 0; }
+
+/* Stats: trends over months */
+.bars.bars-wide li { grid-template-columns: minmax(0, 9rem) 1fr 9ch; }
+.trend-pair { display: grid; gap: 2px; height: 10px; background: none; }
+.trend-pair .bar { height: 4px; border-radius: 0 2px 2px 0; }
+.trend-added { background: oklch(72% 0.090 165); }
+.trend-seen { background: color-mix(in oklch, var(--text-2) 55%, var(--bg)); }
+.trend-services { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font: var(--fs-body) system-ui, sans-serif; }
+.trend-services > li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.trend-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.histo.trend-spark { height: 32px; margin: 0; }
+.trend-spark li { flex: 0 1 16px; }
+.trend-legend { margin: 0 0 10px; }
+.histo-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }

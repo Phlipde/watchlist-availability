@@ -13,6 +13,7 @@ from watchlist_app.seen_stats import seen_stats
 from watchlist_app.settings import SCAN_INTERVALS_HOURS, AppSettings
 from watchlist_app.store import Store
 from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
+from watchlist_app.trends import monthly_trends
 from web.common import SORTS, active_profile_id, active_settings, page, provider_logos, status_overview
 
 
@@ -112,6 +113,9 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         return page(
             "stats.html",
             seen=seen_stats(entries, details, datetime.date.today()),
+            trends=monthly_trends(
+                store.service_history(s.country, profile_id=s.profile_id), entries, s.subscriptions()
+            ),
             client_config={
                 "country": s.country,
                 "imageBaseUrl": _TMDB_IMAGE_BASE_URL,
