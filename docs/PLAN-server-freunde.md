@@ -76,7 +76,13 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 | C. Kleiner VPS, z. B. Hetzner CX22 | etwa 4 bis 5 € im Monat | Verlässlich, mit Standort in der EU. | Nicht kostenlos. |
 | D. Render, Railway oder Fly.io (Gratis-Stufen) | 0 € oder nur kurz | Einfaches Deployment. | Der Server schläft ein, die Festplatte ist flüchtig: **schlecht für SQLite.** Davon abraten. |
 
-**Empfehlung: Option A.** Sie kostet nichts, ändert am Betrieb fast nichts und passt zu dem, was die App schon kann. Der Login-Header von Cloudflare Access wird bereits gelesen. Später kann die App ohne Code-Änderung auf C umziehen: Container und Datenordner mitnehmen.
+**Entschieden (2026-12-08): Option C, ein günstiger VPS in der EU.** Grund: unabhängig vom Heimnetz und vom Strom zu Hause. Was das ändert:
+
+- Cloudflare Tunnel und Access bleiben: Auch auf dem VPS muss kein Port offen sein, die Firewall lässt nur SSH herein (am besten nur mit Schlüssel).
+- Der VPS braucht Pflege: automatische Sicherheitsupdates (`unattended-upgrades`), Docker, ein Nutzer ohne Root-Rechte.
+- Umzug: Container und Datenordner von zu Hause mitnehmen. Vorher ein Backup, und erst umziehen, wenn der Nutzer zustimmt.
+- Das Backup an einem anderen Ort (Abschnitt 5) ist jetzt noch wichtiger, weil die Daten nicht mehr zu Hause liegen. Ein Snapshot beim Anbieter kostet meist etwas extra; rclone nach B2 reicht.
+- Mit 2 bis 4 GB RAM reicht die kleinste Stufe für SQLite und gunicorn.
 
 ## 4. Login: Login über einen Fremdanbieter, ja, aber vor der App
 
@@ -152,7 +158,7 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 
 ## 8. Offene Fragen (bitte entscheiden)
 
-1. Server: zu Hause bleiben (A, empfohlen) oder umziehen (B oder C)?
+1. ~~Server: zu Hause bleiben (A) oder umziehen (B oder C)?~~ Entschieden: C, ein günstiger VPS.
 2. Login: Cloudflare Access (empfohlen) oder ein eigener Login in der App?
 3. Neue Freunde: nur über eine Einladungsliste (empfohlen) oder legt jede erlaubte E-Mail automatisch ein Profil an?
 4. Together: sollen Freunde einander sehen können? Wenn ja, nur mit Zustimmung (empfohlen).
@@ -161,7 +167,7 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 ## 9. Reihenfolge der Umsetzung (später)
 
 1. **F1 Sicherheit:** Profil-Wahl im Login-Modus, JWT-Prüfung, `is_admin`, Admin-Bereiche sperren, Exporte nur fürs eigene Profil. Mit Tests: Ein Freund kommt mit `?profile=1` **nicht** an fremde Daten.
-2. **F2 Betrieb:** Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
+2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.
 4. **F4 Sicherung:** Backup an einen anderen Ort mit rclone, Überwachung, einmal das Einspielen testen.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
