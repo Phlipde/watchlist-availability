@@ -7,6 +7,7 @@ import {searchFilms, searchPeople} from './search-match.js';
 import {wayItems} from './rendering.js';
 import {wayText} from './bestway.js';
 import {outsideNote, watchUrl} from './drawer.js';
+import {addSeen} from './seen.js';
 import {addToWatchlist} from './own-list.js';
 import {local} from './profile-storage.js';
 import {pushRecent} from './recent.js';
@@ -218,6 +219,20 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     panel.querySelector('.search-back').focus();
   }
   panel.addEventListener('click', async event => {
+    // No drawer on this page: "Mark watched" saves a viewing for today (no stars, no note).
+    const seen = event.target.closest('.modal-seen');
+    if (seen) {
+      seen.disabled = true;
+      try {
+        await addSeen(outsideFilms.get(seen.dataset.tmdb));
+        seen.outerHTML = '<span class="pill pill-ok">Watched today</span>';
+      } catch (error) {
+        status.textContent = error.message;
+        status.hidden = false;
+        seen.disabled = false;
+      }
+      return;
+    }
     const add = event.target.closest('[data-watchlist-add]');
     if (add) {
       add.disabled = true;

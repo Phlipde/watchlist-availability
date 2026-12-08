@@ -430,3 +430,16 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .search-clear { min-height: var(--h-sm); padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); font: var(--fs-small) system-ui, sans-serif; cursor: pointer; }
 .search-clear:hover { color: var(--ink); }
 .search-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* G3 Seen page: films seen, by month */
+.seen-page #seen-count { margin-bottom: 12px; }
+.seen-search { max-width: 320px; margin: 0 0 16px; }
+.seen-month { margin-bottom: 24px; }
+.seen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.seen-film { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; font: var(--fs-body) system-ui, sans-serif; }
+.seen-film img, .seen-film .no-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: var(--radius-card); object-fit: cover; }
+.seen-film[hidden], .seen-month[hidden] { display: none; }
+.seen-film .seen-title { color: var(--text); font-weight: 600; text-decoration: none; }
+.seen-title:hover, .seen-title:focus-visible { text-decoration: underline; }
+.seen-meta, .seen-film .seen-note { color: var(--muted); font-size: var(--fs-small); }
+.seen-film .seen-remove { justify-self: start; padding: 0; }

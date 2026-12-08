@@ -134,7 +134,7 @@ class TestHeader:
         html = client.get("/settings/data").get_data(as_text=True)
         start = html.index('<nav class="page-nav"')
         nav = html[start : html.index("</nav>", start)]
-        assert nav.count("<a ") == 4 and "/settings" not in nav
+        assert nav.count("<a ") == 5 and "/settings" not in nav
         menu = html[html.index('id="profile-pop"') :]
         assert '<a class="menu-item" href="/settings" aria-current="page">' in menu
         assert 'href="/settings" aria-current' not in client.get("/").get_data(as_text=True)

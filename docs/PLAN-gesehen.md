@@ -73,7 +73,9 @@ Der Name `watched` steht also schon für zwei andere Dinge. Die neue Tabelle hei
 4. **G4 Import und Letterboxd:** `diary.csv`, `watched.csv`, IMDb `ratings.csv`; der tägliche `/films/`-Abruf trägt neue Filme ein.
 5. **G5 Statistik und Together.**
 
-**Erledigt (2026-12-08):** G1 ganz. G2: Drawer-Formular (Tag, Sterne, Notiz), Liste der Sichtungen mit „Remove“, Undo, Grid/Tonight blenden gesehene Filme aus, die eigene Liste wird gekürzt; Settings → Data listet die Sichtungen. Noch offen aus G2: Markieren aus der Suche und eine Taste (`w` ist wegen `g w` belegt). Die vier Fragen unten sind nach den Vorschlägen entschieden.
+**Erledigt (2026-12-08):** G1 ganz. G2: Drawer-Formular (Tag, Sterne, Notiz), Liste der Sichtungen mit „Remove“, Undo, Grid/Tonight blenden gesehene Filme aus, die eigene Liste wird gekürzt; Settings → Data listet die Sichtungen. Die vier Fragen unten sind nach den Vorschlägen entschieden.
+
+**Erledigt (2026-12-08, Teil 2):** Rest von G2: „Mark watched“ auch bei Filmen aus der Suche (im Drawer mit Formular, auf Seiten ohne Drawer sofort „heute“), Taste `w` (heute, ohne Sterne; `g w` bleibt „Gehe zur Watchlist“). G3: Seite `/seen` (Menüpunkt „Seen“), vom Server gezeichnet, Gruppen nach Monat, „Some day“ zuletzt, Suche nach Titel, „Remove“ je Sichtung. Bewusst weggelassen: eine Tabellen-Ansicht; der Titel führt zu TMDB, weil gesehene Filme nicht mehr im Grid stehen.
 
 ## Offene Fragen
 

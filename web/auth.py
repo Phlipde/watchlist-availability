@@ -52,6 +52,7 @@ OWN = frozenset(
         "status_page",
         "about_page",
         "stats_page",
+        "seen_page",
         "subscriptions_page",
         "service_worker",
         "manifest",

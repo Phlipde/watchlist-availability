@@ -80,3 +80,32 @@ def test_watched_films_are_listed_in_settings_data_with_remove(app_server, page)
     row.locator("button", has_text="Remove").click()
     expect(page.locator("#seen-section")).to_be_hidden()
     assert store.list_seen(profile_id=1) == []
+
+
+def test_the_seen_page_searches_and_removes_viewings(app_server, page):
+    expect = playwright_api.expect
+    store = app_server["store"]
+    for title, day in (("Heat", "2026-11-02"), ("Alien", "2026-10-01")):
+        store.add_seen(
+            clean_seen({"tmdb_id": 949, "title": title, "seen_on": day}, time.time()), profile_id=1
+        )
+    page.goto(app_server["url"] + "/seen")
+    expect(page.locator(".seen-film")).to_have_count(2)
+    page.locator("#seen-search").fill("ali")
+    expect(page.locator(".seen-film:visible")).to_have_count(1)
+    expect(page.locator(".seen-month:visible h2")).to_have_text("October 2026")
+    page.locator("#seen-search").fill("zzz")
+    expect(page.locator("#seen-none")).to_be_visible()
+    page.locator("#seen-search").fill("")
+    page.locator(".seen-film", has_text="Heat").locator("button", has_text="Remove").click()
+    expect(page.locator(".seen-film")).to_have_count(1)
+    assert [entry["title"] for entry in store.list_seen(profile_id=1)] == ["Alien"]
+
+
+def test_key_w_marks_the_film_in_focus_as_watched_today(app_server, page):
+    expect = playwright_api.expect
+    _open_drawer(app_server, page)
+    page.keyboard.press("w")
+    expect(page.locator(".toast")).to_contain_text("marked as watched")
+    expect(page.locator(".seen-viewings li")).to_have_count(1)
+    assert len(app_server["store"].list_seen(profile_id=1)) == 1

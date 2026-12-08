@@ -320,12 +320,12 @@ const state = createAppState();
       const button = event.target.closest('[data-way]');
       if (button) emptyWays[button.dataset.way]?.remove();
     });
-    const {showFilmDetails, showOutsideFilm, openPendingFilm} = createFilmDetails({
+    const {showFilmDetails, showOutsideFilm, openPendingFilm, markSeen} = createFilmDetails({
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
       toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest: () => loadLatestResult(), together: () => togetherMode() || togetherGrid.mode(),
     });
     initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
-    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms});
+    const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms, markSeen});
     // The skip link moves the focus without a #results in the address: going back to a #fragment entry
     // would pull the focus away from the card the details were opened from.
     document.querySelector('.skip-link')?.addEventListener('click', event => { event.preventDefault(); (VIEW === 'tonight' ? document.getElementById('tonight-rows') : results).focus(); });

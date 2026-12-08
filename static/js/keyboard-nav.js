@@ -3,7 +3,7 @@ import {NAV_KEYS, columnsFromTops, nextIndex, nextInRows} from './gridnav.js';
 import {letterboxdUrl} from './drawer.js';
 import {filmKey} from './filtering.js';
 
-export function createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms}) {
+export function createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms, markSeen = () => {}}) {
   const CARD_CONTROLS = '.film-open, .favorite, .card-action, .best-way-link, .best-more, .lstack';
   let activeKey = null;  // the film that holds the tab stop (roving tabindex): one stop in the whole list
   const navItems = () => [...results.querySelectorAll('article.film[data-key], tr[data-key]')];
@@ -97,6 +97,7 @@ export function createKeyboardNav({state, results, toggleFavorite, setFlag, setC
       if (button) { event.preventDefault(); toggleFavorite(button); }
     } else if (event.key === 's') { event.preventDefault(); setFlag(key, 'watched'); }
     else if (event.key === 'n') { event.preventDefault(); setFlag(key, 'not_now'); }
+    else if (event.key === 'w') { event.preventDefault(); markSeen(key); }
     else if (event.key === 'l') {
       const film = [...state.films, ...state.unavailable].find(item => filmKey(item) === key);
       if (film) { event.preventDefault(); window.open(letterboxdUrl(film), '_blank', 'noopener'); }

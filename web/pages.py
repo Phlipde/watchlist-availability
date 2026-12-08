@@ -1,5 +1,6 @@
 """The HTML pages, the service worker and the manifest."""
 
+import datetime
 import os
 import subprocess
 from pathlib import Path
@@ -117,6 +118,23 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     if entry.get("price") is not None
                 },
             },
+        )
+
+    @app.get("/seen")
+    def seen_page():
+        """The viewings of this profile, newest first, grouped by month ("Some day" without a date)."""
+        months: dict[str, list[dict]] = {}
+        entries = store.list_seen(profile_id=active_profile_id())
+        for entry in entries:
+            day = datetime.date.fromisoformat(entry["seen_on"]) if entry["seen_on"] else None
+            entry["day_text"] = f"{day.day} {day:%b %Y}" if day else "Some day"
+            months.setdefault(f"{day:%B %Y}" if day else "Some day", []).append(entry)
+        return page(
+            "seen.html",
+            months=months,
+            viewings=len(entries),
+            films=len({entry["tmdb_id"] for entry in entries}),
+            poster_base=_TMDB_IMAGE_BASE_URL.replace("w500", "w185"),
         )
 
     @app.get("/settings/data")

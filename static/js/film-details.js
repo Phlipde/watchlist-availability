@@ -123,7 +123,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       isFavorite: state.favorites.has(key),
       isSeen: state.flags.get(key)?.flag === 'watched' || saved?.status === 'watched',
       isHidden: state.flags.get(key)?.flag === 'not_now' && state.flags.get(key).until > Date.now() / 1000,
-      seen: state.seen.get(key) || [],
+      seen: state.seen.get(String(film.tmdb_id)) || [],
       today: today(),
       inCompare: state.compareKeys.has(key),
       series: film.collection ? seriesOrder(all.filter(item => item.collection === film.collection)) : [],
@@ -359,17 +359,18 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   }
   async function markSeen(key, values = {}) {
     const film = filmOf(key);
-    if (!film) return;
+    if (!film?.tmdb_id) return;
+    const seenKey = String(film.tmdb_id);  // viewings are kept by TMDB id; listed films have it as their key
     try {
       const entry = await addSeen(film, values);
-      state.seen.set(key, [entry, ...(state.seen.get(key) || [])]);
+      state.seen.set(seenKey, [entry, ...(state.seen.get(seenKey) || [])]);
       if (entry.left_watchlist) state.ownList.delete(Number(film.tmdb_id));
       redraw(key);
       showToast(`${film.title}: marked as watched.`, false, async () => {
         try {
           await removeSeen(entry.id);
           if (entry.left_watchlist) { await addToWatchlist(Number(film.tmdb_id)); state.ownList.add(Number(film.tmdb_id)); }
-          dropViewing(key, entry.id);
+          dropViewing(seenKey, entry.id);
           redraw(key);
         } catch (error) { showToast(error.message, true); }
       });
@@ -396,7 +397,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       const key = shownKey;
       try {
         await removeSeen(remove.dataset.seenRemove);
-        dropViewing(key, remove.dataset.seenRemove);
+        dropViewing(String(filmOf(key)?.tmdb_id), remove.dataset.seenRemove);
         redraw(key);
         showToast('Viewing removed.');
       } catch (error) { showToast(error.message, true); }

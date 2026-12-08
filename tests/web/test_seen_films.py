@@ -126,3 +126,16 @@ def test_layout_5_moves_its_seen_marks_over(tmp_path):
     assert seen == {949: ("Heat", "/heat.jpg"), 348: ("348", None)}  # unknown film: the id stands in
     assert store._read("SELECT movie_key, flag FROM flags") == [("11", "not_now")]
     store.close()
+
+
+def test_the_seen_page_groups_viewings_by_month(client, store):
+    assert "No film marked as watched yet" in client.get("/seen").get_data(as_text=True)
+    store.add_seen(_seen(seen_on="2026-11-02", rating=3.5, note="<i>cinema</i>"), profile_id=1)
+    store.add_seen(_seen(seen_on="2027-01-14"), profile_id=1)
+    store.add_seen(_seen(), profile_id=1)
+    html = client.get("/seen").get_data(as_text=True)
+    assert "3 viewings of 1 film" in html
+    assert html.index("January 2027") < html.index("November 2026") < html.index("Some day")
+    assert "2 Nov 2026" in html and "★★★½" in html
+    assert "&lt;i&gt;cinema" in html
+    assert 'aria-current="page"' in html.split('href="/seen"')[1][:60]
