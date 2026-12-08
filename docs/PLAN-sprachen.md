@@ -58,7 +58,7 @@ Die Regeln aus `CLAUDE.md` gelten in jeder Sprache: Knöpfe sagen, was sie tun, 
 
 1. **Grundgerüst.**
    - Einstellung `language` mit Validierung und Sicherung.
-   - Auswahl auf `/settings`.
+   - Auswahl nur auf `/settings`, nicht in der Kopfzeile (entschieden 08.12.2026).
    - `t()` in Jinja und JS, `lang` im `<html>`, Katalog in der Seite.
    - Englisch sieht danach genau so aus wie vorher.
 2. **Seiten** (Vorlagen): alle festen Texte über `t()`, auch `aria-label`, `title` und `data-tip`.
@@ -78,7 +78,6 @@ Die Regeln aus `CLAUDE.md` gelten in jeder Sprache: Knöpfe sagen, was sie tun, 
 
 ## Offene Fragen
 
-1. Wo wird die Sprache gewählt: nur unter Settings, oder zusätzlich in der Kopfzeile?
-2. Sollen API-Fehlermeldungen übersetzt werden, oder reicht es, wenn die Oberfläche eigene, übersetzte Texte zeigt?
-3. Wer prüft die polnischen Texte?
-4. Bleibt „Watchlist“ im Deutschen auf Englisch? Auf Letterboxd heißt es so.
+1. Sollen API-Fehlermeldungen übersetzt werden, oder reicht es, wenn die Oberfläche eigene, übersetzte Texte zeigt?
+2. Wer prüft die polnischen Texte?
+3. Bleibt „Watchlist“ im Deutschen auf Englisch? Auf Letterboxd heißt es so.
