@@ -111,3 +111,19 @@ class TestFeedAndTile:
 
     def test_tile_without_a_scan_is_still_a_page(self, client):
         assert "No film to suggest yet." in client.get("/tile").get_data(as_text=True)
+
+
+def test_sensors_list_films_that_left_and_accept_a_bearer_token(client, store, settings):
+    from web import auth
+
+    settings.update({"subscriptions": ["Netflix"]})
+    film = {"key": "1", "title": "Heat", "providers": {"Netflix": ["flatrate"]}}
+    store.save_scan("DE", "letterboxd", None, [film], [], {}, profile_id=1)
+    store.add_changes(
+        "DE",
+        [{"film_key": "1", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "removed"}],
+        profile_id=1,
+    )
+    token = auth.feed_token(store, 1)
+    data = client.get("/api/sensors", headers={"Authorization": f"Bearer {token}"}).get_json()
+    assert data["left_recently"] == [{"title": "Heat", "service": "Netflix"}]

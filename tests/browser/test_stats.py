@@ -68,3 +68,23 @@ def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips
     assert "availability=" not in page.url
     page.get_by_role("button", name="Clear filters").click()
     assert "runtimeMin" not in page.url
+
+
+def test_stats_trends_link_to_the_watchlist(app_server, page):
+    from watchlist_app.trends import WATCHLIST_ROW
+
+    expect = playwright_api.expect
+    store = app_server["store"]
+    store.record_service_counts("DE", "2026-10-30", {WATCHLIST_ROW: (10, 4), "Netflix": (5, 2)}, profile_id=1)
+    store.record_service_counts("DE", "2026-11-15", {WATCHLIST_ROW: (12, 6), "Netflix": (6, 3)}, profile_id=1)
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.goto(app_server["url"] + "/stats")
+    trends = page.locator("#trends")
+    expect(trends.locator(".bars li").first).to_contain_text("Oct 2026")
+    trends.get_by_role("link", name="Show uncovered films").click()
+    expect(page.locator("#filter-chips .filter-chip", has_text="Best way:")).to_be_visible()
+    expect(page.locator("#results article").first).to_be_visible()
+    page.go_back()
+    page.locator("#trends").get_by_role("link", name="Plan a Netflix month").click()
+    expect(page).to_have_url(re.compile(r"/watchlist\?.*providers=Netflix"))

@@ -83,8 +83,8 @@ Heute: „Filters“ (volle Breite) → Suche (volle Breite) → Ansicht-Icons +
 
 ## A7. Offen (29.11.2026)
 
-- [ ] **Abroad als Dropdown:** Der Abroad-Chip wird ein Menü mit „Only here“, „Here and abroad“ und „Only abroad“ (je mit Anzahl) statt drei Stufen per Klick.
-- [ ] **Suche zeigt alle Watchlist-Filme:** Wer in der Watchlist sucht, sieht auch Treffer, die nicht auf den eigenen Diensten laufen, ausgegraut und markiert (z. B. „Not on your services“).
+- [x] (2026-12-08: Menü `#abroad-pop` mit drei Radios und Anzahl, wie Runtime) **Abroad als Dropdown:** Der Abroad-Chip wird ein Menü mit „Only here“, „Here and abroad“ und „Only abroad“ (je mit Anzahl) statt drei Stufen per Klick.
+- [x] **Suche zeigt alle Watchlist-Filme:** Wer in der Watchlist sucht, sieht auch Treffer, die nicht auf den eigenen Diensten laufen, ausgegraut und markiert (z. B. „Not on your services“).
 
 ## Abnahme Teil A
 
@@ -142,37 +142,37 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 - [x] (gebaut 29.11.2026: Abschnitt „Sync and problems“ auf `/settings/data` mit letztem Sync je Quelle, Fehlern der letzten 7 Tage und Filmen ohne TMDB-Treffer samt Link zu `/settings/matches`; Benachrichtigungsfehler werden nirgends gespeichert, nur im Server-Log) **Fehlerlog** unter Settings → Data: letzter Sync je Quelle, Fehler der letzten 7 Tage, Filme ohne TMDB-Treffer mit „Match manually“.
 - [x] (Install-Hinweis nicht gebaut) **PWA:** Manifest, Service Worker (App-Shell + letzte Daten offline, „Stand von …“-Hinweis), Install-Hinweis einmalig.
 - [x] (ohne Blur-Platzhalter und ohne WebP/AVIF, TMDB liefert JPEG) **Bilder:** Poster in passender Größe (Raster w185, Retina w342, Drawer w500), WebP/AVIF wenn möglich, `loading="lazy"`, feste Seitenverhältnisse, Blur-Platzhalter.
-- [ ] **Virtualisierte Liste** ab ca. 200 Karten.
+- [~] (2026-12-08: Karten haben schon `content-visibility: auto`, das Layout kostet ~25 ms. Gemessen pro Neuaufbau (Sortierwechsel, warm): 177 Karten ~160 ms, 382 Karten (Here and abroad) vorher ~410 ms, jetzt ~280 ms, weil Ländernamen gecacht und je Sortierung nur einmal nachgeschlagen werden. Rest: `renderResults` ~0,3 ms je Karte, `fitBar` ~5 Layouts. Eine echte virtuelle Liste würde Strg+F, Pfeiltasten über nicht gezeichnete Reihen, Alle auswählen und viele Tests brechen; offen als Entscheidung) **Virtualisierte Liste** ab ca. 200 Karten.
 - [x] **Tests** für: bester Weg, Katalog-Mapping, Länder-Reihenfolge, Ereignisse Neu/Bald weg/Weg, Zählung mit/ohne Ausland, Filmreihen-Reihenfolge, Schlagwort-Filter, Bewertungsfilter.
 
 ## B2. Tonight und Suche
 
 - [x] (gebaut 29.11.2026: `static/js/endtime.js`; Karten zeigen ab 17 Uhr `ends HH:MM` hinter Jahr und Bewertung, bisher zeigten sie keine Laufzeit; Drawer „2 h 28 · ends 22:41“ immer) **Endzeit:** ab 17 Uhr zeigen Karten auf Tonight statt der Laufzeit `ends 22:41` (Start = jetzt, auf 5 min gerundet). Im Drawer immer zusätzlich zur Laufzeit.
 - [x] (gebaut 29.11.2026: Einstellung `tonight_end` pro Profil unter Settings → Tonight; Grenze vor 12 Uhr zählt als nächste Nacht) **Chip „Fits tonight“:** nur Filme, die vor einer einstellbaren Uhrzeit enden (Standard 23:30, Settings); steht vor „Under 2 h“.
-- [~] (gebaut ohne Gewichtung und Gedächtnis) **Pick for me:** Gewichtung Favoriten ×3, „Leaving soon“ ×2, hoch bewertet ×1,5; übersprungene Vorschläge 7 Tage seltener; Begründung nur aus echten Daten („Leaving Netflix on 30.11.“, „Favorite“, „★ 4.3 on Letterboxd“, „Director of 2 films you rated 4+“).
+- [x] (2026-12-08: `static/js/pick.js`; Gewichte wie geplant, „hoch bewertet“ = Letterboxd ≥ 3.8 oder TMDB ≥ 7.5; „Pick another“ merkt sich den Film 7 Tage (×0,2, je Gerät und Profil); Begründung „Favorite“, „Left Netflix recently“, „★ 4.3 on Letterboxd“; „Director of 2 films you rated 4+“ fehlt, weil gesehene Filme keine Regie gespeichert haben) **Pick for me:** Gewichtung Favoriten ×3, „Leaving soon“ ×2, hoch bewertet ×1,5; übersprungene Vorschläge 7 Tage seltener; Begründung nur aus echten Daten („Leaving Netflix on 30.11.“, „Favorite“, „★ 4.3 on Letterboxd“, „Director of 2 films you rated 4+“).
 - [x] (gebaut 29.11.2026: Dialog in `partials/header.html` auf jeder Seite, `static/js/search.js` + reine Suche `search-match.js`; `/` öffnet ihn überall, das Watchlist-Suchfeld bleibt eigenständig; neue Endpunkte `GET /api/search?q=` und `GET /api/film/<id>` in `web/api_search.py`, Cache nur im Speicher; andere Filme öffnen auf Tonight/Watchlist im Drawer, sonst als kleines Panel im Dialog; Watchlist-Logos nur auf Tonight/Watchlist; TMDB-Suche ohne `language`, wie der Rest der App; ob deutsche Titel dort immer treffen, ist nicht mit echtem TMDB geprüft) **Globale Suche** (Taste `/`, mobil Lupe): gruppiert „In your watchlist“ · „Other films“ (TMDB); bester Weg auch für Filme außerhalb der Watchlist; Personen-Treffer („Christopher Nolan · 6 films in your watchlist“) filtern die Watchlist; tippfehlertolerant, deutsche und Originaltitel; `Add on Letterboxd ↗` (die App schreibt nicht selbst).
 
 ## B3. Benachrichtigungen, Stats, Stimmung
 
 - [x] (ntfy/Gotify, Ruhezeiten in `notifications.py`) **Digest** wöchentlich (Fr 17 Uhr, einstellbar) per ntfy/Gotify-Webhook: neu verfügbar, bald weg, ein Abo-Tipp. Max. 1 Nachricht/Tag, Ruhezeiten 22–8 Uhr.
-- [~] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage vorher; offen: 1 Tag vorher; gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
-- [ ] **Home Assistant:** Endpunkte `films_leaving_soon`, `next_subscription_deadline`, `watchlist_coverage` (JSON, mit Token).
-- [~] (Kacheln und Balken führen gefiltert zur Watchlist; Verläufe über Monate offen) **Stats-Seite** (jede Zahl mit Aktion): Abdeckung über Zeit → „Show uncovered films“; exklusive Filme pro Dienst über Monate → „Plan a Disney+ month“; Watchlist-Zuwachs vs. gesehene Filme pro Monat (aus Letterboxd gelesen); Ø Wartezeit bis ein Film gratis/im Abo verfügbar wird.
+- [x] (gebaut: Favorit nicht mehr verfügbar, Kündigungsfrist 3 Tage und 1 Tag vorher, Tippen öffnet die Abos-Seite (2026-12-08); gestrichen 29.11.2026: „verschwindet in ≤ 7 Tagen“, weil TMDB/JustWatch kein Enddatum liefern) **Push** nur für Favoriten, die in ≤ 7 Tagen verschwinden, und für Kündigungsfristen (3 Tage + 1 Tag vorher); öffnet direkt Drawer bzw. Abos-Seite.
+- [x] (`GET /api/sensors` in `web/feeds.py` mit Feed-Token als `?token=` oder `Authorization: Bearer`; „leaving soon“ heißt `left_recently` = in den letzten 7 Tagen von einem eigenen Dienst verschwunden, weil es keine Enddaten gibt; YAML-Beispiel im README) **Home Assistant:** Endpunkte `films_leaving_soon`, `next_subscription_deadline`, `watchlist_coverage` (JSON, mit Token).
+- [~] (2026-12-08: Verläufe je Monat in `watchlist_app/trends.py`: Abdeckung → „Show uncovered films“, Filme nur auf einem eigenen Dienst → „Plan a Netflix month“, Watchlist-Zuwachs (netto) neben gesehenen Filmen. Abdeckung und Zuwachs sammeln ab dem nächsten Scan (Zeile `__watchlist__` in `service_history`, später eigene Tabelle). Nicht gebaut: Ø Wartezeit, weil `changes` die Angebotsart nicht speichert) **Stats-Seite** (jede Zahl mit Aktion): Abdeckung über Zeit → „Show uncovered films“; exklusive Filme pro Dienst über Monate → „Plan a Disney+ month“; Watchlist-Zuwachs vs. gesehene Filme pro Monat (aus Letterboxd gelesen); Ø Wartezeit bis ein Film gratis/im Abo verfügbar wird.
 - [x] (gebaut 29.11.2026: vier Chips hinter „Free only“, Regeln als Datenobjekt in `static/js/moods.js`, Tests `tests/js/moods.test.mjs`) **Stimmungs-Chips** auf Tonight mit festen Regeln aus Genres + Schlagwörtern (keine KI): `Light`, `Dark`, `Mind-bending`, `Feel-good`; Regeln in einer Konfigurationsdatei, Unit-Tests mit Beispielfilmen.
-- [~] (Haptik beim Wischen gebaut; Umschalter DE/EN offen) **Nebenbei:** Haptik (`navigator.vibrate(10)`) bei Favorit und Pick for me; Oberflächensprache konsequent EN mit Umschalter DE/EN in Settings.
+- [~] (Haptik beim Wischen und bei Pick for me gebaut; Umschalter DE/EN ist der eigene Plan `docs/PLAN-sprachen.md`) **Nebenbei:** Haptik (`navigator.vibrate(10)`) bei Favorit und Pick for me; Oberflächensprache konsequent EN mit Umschalter DE/EN in Settings.
 
 ## B4. Filmabend zu zweit (nur wenn B1–B3 abgenommen)
 
-- [ ] **Zweites Profil:** Letterboxd-Name + eigene Dienste der zweiten Person in Settings.
-- [ ] **Together-Modus** (Schalter auf Tonight): Filme auf **beiden** Watchlists zuerst, danach Filme auf einer Watchlist, die laut Letterboxd keiner von beiden gesehen hat. Dienste = Vereinigung; Karte zeigt, wessen Dienst es ist.
+- [x] (als Profile gebaut, `docs/PLAN-multi-user.md` M1–M5) **Zweites Profil:** Letterboxd-Name + eigene Dienste der zweiten Person in Settings.
+- [x] (gebaut, M4/M5: Together auf Tonight und im Raster) **Together-Modus** (Schalter auf Tonight): Filme auf **beiden** Watchlists zuerst, danach Filme auf einer Watchlist, die laut Letterboxd keiner von beiden gesehen hat. Dienste = Vereinigung; Karte zeigt, wessen Dienst es ist.
 - [ ] **Optional — Swipe-Abstimmung:** Link teilen, beide wischen durch 10 Vorschläge (♥ / ✕), Ergebnis „You both liked 3 films“ mit Haupt-Button. Kein Konto nötig (Token-Link, 24 h gültig).
 
 ## Abnahme Teil B
 
 - [x] Zugriff regelt Cloudflare Access bzw. das lokale Netz (kein Login in der App); Backups laufen.
 - [x] App lässt sich installieren und zeigt offline den letzten Stand.
-- [ ] Tonight zeigt abends Endzeiten; „Fits tonight“ filtert korrekt.
-- [ ] Globale Suche findet Watchlist-Filme, andere Filme und Personen.
-- [ ] Benachrichtigungen höchstens 1× täglich und führen direkt zum Ziel.
+- [x] (Browser-Test `test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff`) Tonight zeigt abends Endzeiten; „Fits tonight“ filtert korrekt.
+- [x] (`tests/browser/test_search.py`, `searchPeople` in `tests/js/search-match.test.mjs`) Globale Suche findet Watchlist-Filme, andere Filme und Personen.
+- [x] (`tests/test_notifications.py`: einmal am Tag, nie nachts; Tippen öffnet Watchlist bzw. Abos-Seite) Benachrichtigungen höchstens 1× täglich und führen direkt zum Ziel.
 - [ ] Jede Kennzahl auf der Stats-Seite hat eine Aktion.
 - [x] Nirgends Loggen/Seen/Bewerten in der App, nirgends Filmpreise.

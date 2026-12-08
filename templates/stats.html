@@ -41,6 +41,35 @@
       {% endif %}
     </section>
     {% endif %}
+    <section class="stats-section" id="trends">
+      <h2>How has it changed?</h2>
+      <p class="hint">The last scan of each month in {{ client_config.country }}; recorded with every scan, kept a year.</p>
+      {% if trends.coverage %}
+      <h3 class="stats-sub">Films on your services</h3>
+      <ol class="bars bars-wide">
+        {% for month in trends.coverage %}<li title="{{ month.label }}: {{ month.covered }} of {{ month.films }} films ({{ month.percent }}%)"><span class="bar-label">{{ month.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ month.percent }}%"></span></span><span class="bar-value">{{ month.percent }}%</span></li>
+        {% endfor %}
+      </ol>
+      <a class="stats-all" href="/watchlist?availability=free,ads,other_subscription,rent_buy,unavailable&amp;unavailable=1">Show uncovered films</a>
+      <h3 class="stats-sub">Watchlist growth and films seen</h3>
+      <p class="hint trend-legend"><i class="swatch trend-added" aria-hidden="true"></i> net change of the watchlist · <i class="swatch trend-seen" aria-hidden="true"></i> viewings on the <a href="/seen">Seen</a> page</p>
+      <ol class="bars bars-wide">
+        {% for month in trends.growth %}<li title="{{ month.label }}: {{ '%+d'|format(month.added) }} on the watchlist, {{ month.seen }} seen"><span class="bar-label">{{ month.label }}</span><span class="bar-track trend-pair" aria-hidden="true"><span class="bar trend-added" style="width:{{ (month.added|abs / trends.busiest * 100) if trends.busiest else 0 }}%"></span><span class="bar trend-seen" style="width:{{ (month.seen / trends.busiest * 100) if trends.busiest else 0 }}%"></span></span><span class="bar-value">{{ '%+d'|format(month.added) }} / {{ month.seen }}</span></li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="state-note" id="trends-note">Coverage and watchlist growth need scans from two months; {{ 'there is one month so far' if trends.months_recorded == 1 else 'none are recorded yet' }}. They show up after a scan next month.</p>
+      {% endif %}
+      {% if trends.exclusives %}
+      <h3 class="stats-sub">Films only one of your services has</h3>
+      <ul class="trend-services">
+        {% for item in trends.exclusives %}<li><span class="trend-name">{{ item.service }} <strong>{{ item.now }}</strong></span><ol class="histo trend-spark" aria-label="{{ item.service }}: films only there, by month">{% for label, count in item.months %}<li title="{{ label }}: {{ count }}"><span class="histo-col"><span class="histo-bar" style="height:{{ (count / item.peak * 100) if item.peak else 0 }}%"></span><span class="visually-hidden">{{ label }}: {{ count }}</span></span></li>{% endfor %}</ol><a href="/watchlist?providers={{ item.service|urlencode }}&amp;only=1&amp;cost=subscription">Plan a {{ item.service }} month</a></li>
+        {% endfor %}
+      </ul>
+      {% elif client_config.subscriptions %}
+      <p class="hint" id="exclusives-note">Films only one of your services has: shown once a service has two months of history.</p>
+      {% endif %}
+    </section>
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script>window.STATS_PAGE = {{ client_config|tojson }};</script>

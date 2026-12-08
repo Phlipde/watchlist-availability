@@ -14,7 +14,7 @@
   .watch-bar #year-pop { order: 6; }
   .watch-bar #rating-pop { order: 7; }
   .watch-bar #favorites-view { order: 8; }
-  .watch-bar #abroad-toggle { order: 9; }
+  .watch-bar #abroad-pop { order: 9; }
   .watch-bar #more-filters { order: 10; }
   .watch-bar #sort-pop { order: 11; margin-left: auto; }
   .watch-bar #share-button { order: 12; }
@@ -93,11 +93,8 @@ body:has(.more-filters[open])::after { content: ""; position: fixed; inset: 0; z
 .table-service { margin-right: 6px; color: var(--text-2); }
 .view-compact .film .poster-actions, .view-compact .film .card-foot { display: none; }
 .film > .poster { order: -1; }
-.watch-bar #abroad-toggle { min-height: var(--h-md); }
 #abroad-toggle .ti { margin-right: 4px; }
-#abroad-toggle[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
 #abroad-count { color: var(--text-2); font-variant-numeric: tabular-nums; }
-#abroad-toggle[aria-pressed="true"] #abroad-count { color: var(--text); }
 
 /* The card's line is only the logo; the words are a bubble on hover, focus or tap (the text stays for screen readers). */
 .best-way-link .way-text { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; width: max-content; max-width: 100%; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); color: var(--text); font: 12px/1.3 system-ui, sans-serif; white-space: normal; opacity: 0; pointer-events: none; transition: opacity .12s ease; }

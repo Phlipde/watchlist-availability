@@ -118,8 +118,9 @@ def test_the_weekly_summary_comes_on_friday_evening_once(store, settings, sent):
 def test_a_renewal_date_is_announced_once_per_stage(store, settings, sent):
     soon = datetime.date.fromtimestamp(at(21, 12)).isoformat()
     settings.update({"costs": {"Netflix": {"price": 10, "remind_on": soon}}})
-    assert notifications.run_notifications(store, settings, at(18, 9)) is True  # 3 days before
-    assert "in 3 days" in sent[0][1]["json"]["message"]
+    assert notifications.run_notifications(store, settings, at(18, 9), base_url="https://wl.example") is True
+    assert "in 3 days" in sent[0][1]["json"]["message"]  # 3 days before
+    assert sent[0][1]["json"]["url"] == "https://wl.example/subscriptions"  # the tap opens the subscriptions
     assert notifications.run_notifications(store, settings, at(19, 9)) is False  # not a stage day
     assert notifications.run_notifications(store, settings, at(20, 9, 10)) is True  # 1 day before
     assert "in 1 day" in sent[1][1]["json"]["message"]

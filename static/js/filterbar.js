@@ -319,7 +319,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
 
   // ---- chips ------------------------------------------------------------------------------------
   // Which panel holds a filter; every other one sits behind "Filters".
-  const PANELS = {'runtime-filter': 'runtime-pop', 'lb-filter': 'rating-pop', 'tmdb-filter': 'rating-pop', 'min-votes': 'rating-pop', 'year-from': 'year-pop', 'year-to': 'year-pop', 'film-search': 'film-search', 'cost-filter': 'cost-options', 'where-filter': 'abroad-toggle', 'favorite-status-filter': 'favorite-status-filter'};
+  const PANELS = {'runtime-filter': 'runtime-pop', 'lb-filter': 'rating-pop', 'tmdb-filter': 'rating-pop', 'min-votes': 'rating-pop', 'year-from': 'year-pop', 'year-to': 'year-pop', 'film-search': 'film-search', 'cost-filter': 'cost-options', 'where-filter': 'abroad-pop', 'favorite-status-filter': 'favorite-status-filter'};
   const insidePanel = id => Boolean($(id).closest('#more-filters') || $(PANELS[id])?.classList.contains('is-moved'));
   function openPanel(id) {
     let element = $(id);

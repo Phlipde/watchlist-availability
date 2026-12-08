@@ -1,5 +1,58 @@
 # Agent notes
 
+Read this first. `CLAUDE.md` holds the same project facts in more detail. Keep both files in step.
+
+## Current architecture
+
+- `app.py` builds the Flask app and calls `web.routes.register_routes`. Route modules live in `web/` (`pages`, `api_scan`, `api_data`, `api_search`, `feeds`, `common`, `auth`).
+- Logic lives in `watchlist_app/`. Database access goes through `Store` (`store.py`), built from `store_*.py` mixins on `store_base.py`. Schema and migrations are in `store_schema.py`.
+- Frontend: Tabler/Bootstrap 5.3 templates and plain ES modules in `static/js/`. No build step.
+- Storage: one SQLite file. Per-profile rows carry `profile_id`. A daily JSON backup is written by `store_backup.py`.
+- Details: `docs/AUFBAU.md` (parts, tables, speed) and `docs/STACK.md` (tools and versions). Do not repeat them here.
+
+## Target architecture
+
+Only the first phases of the modernisation plan. Nothing else is planned now.
+
+- Measured quick wins first. Run `scripts/bench.py` before and after each change (see `docs/BENCHMARK.md`).
+- Integrity migration to the next schema version (v7 planned). Add foreign keys with explicit delete rules, `NOT NULL` and `UNIQUE` constraints. Check duplicates and orphan rows before the migration runs. Enable foreign keys on every connection. Run `integrity_check` and `foreign_key_check` after it.
+- Profile isolation tests. Each per-profile table gets a test that one profile cannot read or change another profile's rows.
+- Not planned: PostgreSQL, microservices, new infrastructure. SQLite stays (decision of 2026-12-08 in `CLAUDE.md`).
+
+## Development rules
+
+- Keep diffs small and reviewable. Do not mix refactors with feature changes.
+- Read the file and its callers before you edit. Check whether the change touches user data, profile boundaries, backups or migrations.
+- Say which assumptions you made. Do not rewrite files you have not read.
+- Add tests with every change. Use the commands under "Commands" below. Business logic needs unit tests, SQL needs an integration test, API routes need request, response and permission tests, JS logic needs a `node --test` test. Do not weaken a test to make a change pass.
+- Migrations only in `watchlist_app/store_schema.py`. Raise the schema version and add the step. Add a test that migrates the previous schema version and checks the `.pre-vN` copy that the app writes before a migration.
+- Every write passes `profile_id` explicitly as a keyword argument. Never rely on a hidden "current profile" inside the store.
+- New SQL must also run on MariaDB/MySQL: no `INSERT OR REPLACE`, fixed-length `VARCHAR` keys. See `docs/AUFBAU.md`, section on the database.
+- Parametrise all SQL. Keep transactions short. Never make a network call inside an open transaction.
+- Add `UNIQUE` and `NOT NULL` in the schema, not only in Python. Decide delete rules on purpose. Do not use `ON DELETE CASCADE` for shared film data or history.
+- Validate input once, at the boundary (`validation.py`). Return the same error codes everywhere. Do not send internal exception text to clients.
+- Every external HTTP call has a timeout. No `except Exception: pass`, no bare `except`.
+- Type hints on new or changed functions. Keep `ruff` and `mypy` clean for the files you touched.
+- Keep files under 500 lines. Split by responsibility, as the split modules already do.
+- No new dependency without a clear need. Say why in the commit or in `PLAN.md`.
+- Never write secrets (tokens, keys, the `.env` values) into code, tests, logs or commits. `.env` stays git-ignored.
+- Do not invent API fields or provider features. Check the real response first.
+- Benchmarks count only when you have run them. Report measured numbers, not guesses.
+- Do not change the schema, constraints or indexes without checking the real data and `EXPLAIN QUERY PLAN`.
+- Remove temporary debug output before you finish.
+- Changes to the public interface (routes, JSON fields, backup format) are documented and go with their frontend and tests in one change.
+
+## Definition of Done
+
+- Behaviour and scope are documented (`PLAN.md`, a file in `docs/`, or the commit message).
+- Relevant tests pass. The Python and JS commands under "Commands" are green.
+- `ruff check`, `ruff format --check` and `mypy` pass.
+- UI changes: browser tests pass (`-m browser`).
+- Migrations: the old-schema test passes, and backup and restore were considered.
+- Profile isolation and permissions are checked for changed paths.
+- Relevant hot paths have a before/after benchmark.
+- No dependency, debug output or temporary file is left behind.
+
 ## Project: watchlist-availability
 
 Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Bootstrap 5.3 and plain ES modules in `static/js/` (no build step). Plan and progress live in `PLAN.md` (German); design reviews in `reviews/`.
@@ -16,7 +69,7 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 
 - `CRLF line endings` -- most files use CRLF; scripted edits must match `\r\n` or the replace finds nothing
 - `Stale templates in the preview` -- Flask caches templates; restart the preview server after template edits, or the old HTML loads the new JS and throws
-- `Asset version` -- bump `v=` in `templates/*.html` (`url_for(..., v='YYYYMMDD-n')`) after CSS/JS changes, else browsers keep the old files
+- `Asset version` -- automatic: `url_for('static', ...)` adds `?v=<content hash>` (`static_version` in `web/routes.py`). Own JS modules get no `?v=` (they import each other by bare name). Never hand-write `v=`
 - `.btn beats display:none` -- a later `.btn { display: inline-flex }` overrides `.x { display: none }`; hide buttons with a more specific selector (`.header-buttons .provider-toggle`)
 - `Disabled button loses focus` -- remember `document.activeElement` before `button.disabled = true` if focus must be restored
 - `Bootstrap modal and Escape` -- Escape only works after the modal has faded in; tests wait until focus is inside the dialog
@@ -26,11 +79,11 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 
 ### Patterns
 
-- Filters -- pure logic in `filtering.js`/`filters.js` (tested with a fake `doc`), DOM wiring in `app.js`; `FILTER_CONTROLS` drives chips, "Reset filters" and the "More filters (n active)" counter
-- Visible filter row stays at five (search, availability, genre, runtime, rating); every new filter goes under "More filters"
+- Filters -- pure logic in `filtering.js`/`filters.js` (tested with a fake `doc`), the bar's DOM in `filterbar.js`, wiring in `app.js`; `FILTER_CONTROLS` drives chips, "Reset all" and the "Filters (n)" counter
+- The filter bar stays one row (search, services, cost, genre, runtime, rating, Filters, sort); every new filter goes under "Filters"
 - New film field -- add it in `models.Film`, `tmdb._details_from_movie`, `results.make_film` and `validation.clean_film` (backups and the client go through validation); a field `make_film` copies straight from TMDB details also goes into `models.DETAIL_FIELDS` (saved scans leave those out and read them back from `films`)
 - Wording -- "service", not "provider", in the UI; one `.pill` class with tones ok/warn/danger/neutral; amber only for controls; buttons say what they do ("Clear filters", "Untick all", "Save this view"), never two controls with the same text
-- Tokens -- all in `:root` in `static/css/app.css` (colours in OKLCH, spacing, radii, heights, `--shadow-raised`); grays hue 255 with chroma <= .012, gold the one accent; borders white with alpha
+- Colours -- all in OKLCH in `static/css/app*.css` (six files in cascade order, linked by `partials/styles.html`; keep the order); tokens live in `:root` in `app.css`; grays hue 255 with chroma <= .012, gold the one accent; borders white with alpha
 - Font sizes -- `--fs-small/.75rem`, `--fs-body/.875rem`, `--fs-text/1rem`, `--fs-heading/2rem`; nothing under 12px
 
 ### Decisions

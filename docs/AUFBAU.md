@@ -1,6 +1,6 @@
 # Aufbau, Datenbank und Geschwindigkeit
 
-Stand 08.12.2026 (Branch `feat/f1-security`, Layout-Version 5). Die Werkzeuge und Versionen stehen in `docs/STACK.md`. Diese Datei erklärt, wie die Teile zusammenhängen, wo die Daten liegen und wo man ansetzt, um die App schneller zu machen.
+Stand 08.12.2026 (Branch `feat/f1-security`, Layout-Version 6). Die Werkzeuge und Versionen stehen in `docs/STACK.md`. Diese Datei erklärt, wie die Teile zusammenhängen, wo die Daten liegen und wo man ansetzt, um die App schneller zu machen.
 
 ## Kurz: Ist Python zu langsam?
 

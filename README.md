@@ -93,7 +93,7 @@ The **Abroad** chip adds films that your ticked services carry in another countr
 - `GET /tile` — a small page for Homepage or Homarr: new this week and a pick of the day.
 - `GET /feed.xml` — RSS of films that became watchable on your services (30 days).
 - `GET /calendar.ics` — your renewal dates as a calendar feed.
-- `GET /api/sensors` — numbers for a Home Assistant REST sensor (`new_on_my_services`, `gone_from_my_services`, `next_subscription_deadline`, `watchlist_coverage`, `films_available`).
+- `GET /api/sensors` — numbers for a Home Assistant REST sensor (`new_on_my_services`, `gone_from_my_services`, `next_subscription_deadline`, `watchlist_coverage`, `films_available`, `left_recently`: watchlist and favorite films that left one of your services in the last 7 days; there are no end dates, so no real "leaving soon"). The token (Settings → Data & status) goes in `?token=` or an `Authorization: Bearer` header. Home Assistant: `sensor: [{platform: rest, resource: "http://HOST:5000/api/sensors", headers: {Authorization: "Bearer TOKEN"}, name: Watchlist, value_template: "{{ value_json.watchlist_coverage }}", json_attributes: [left_recently, next_subscription_deadline, films_available]}]`.
 - PWA: installable over https or on localhost; opens offline with the data it saved last (films, favorites, marks, abroad).
 
 ---
