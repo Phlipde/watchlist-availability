@@ -52,7 +52,8 @@ def test_free_service_removal_can_be_undone(app_server, page):
     chip.click()
     playwright_api.expect(page.locator("#toast-text")).to_contain_text(name)
     assert name not in settings.subscriptions("DE")
-    page.locator("#toast-undo").click()
+    with page.expect_response(lambda r: "/api/settings" in r.url and r.request.method == "PUT"):
+        page.locator("#toast-undo").click()
     assert name in settings.subscriptions("DE")
 
 
