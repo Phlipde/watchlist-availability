@@ -215,7 +215,9 @@ class TestStatsAndDataPerProfile:
             {"notify_kind": "webhook", "notify_url": "https://hook.example/anna"}
         )
         sent = []
-        monkeypatch.setattr(routes.notifications, "send", lambda kind, url, *rest: sent.append((kind, url)))
+        monkeypatch.setattr(
+            routes.notifications, "send", lambda kind, url, *rest, **options: sent.append((kind, url))
+        )
         assert "Notifications for Anna" in client.get(f"/settings?profile={anna}").get_data(as_text=True)
         client.set_cookie("wl_profile", str(anna))
         assert client.post("/api/notify/test").status_code == 200

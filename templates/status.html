@@ -33,7 +33,7 @@
     <div class="analysis-panel status-tiles" id="shared-status">
       <div class="analysis-item">Automatic scan: <strong>{% if status.scan_interval_hours %}every {{ status.scan_interval_hours }} h{% else %}off{% endif %}</strong></div>
       <div class="analysis-item">Films known: <strong>{{ status.counts.films }}</strong></div>
-      <div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>
+      {% if is_admin %}<div class="analysis-item">Matches to check: <strong><a href="/settings/matches">{{ status.uncertain_matches }}</a></strong></div>{% endif %}
       <div class="analysis-item">Services from TMDB ({{ status.country }}): <strong>{% if status.provider_catalog.count %}{{ status.provider_catalog.count }}, <span class="time" data-time="{{ status.provider_catalog.fetched_at }}"></span>{% else %}not loaded yet{% endif %}</strong></div>
       <div class="analysis-item">Database: <strong>{% if status.database_bytes %}{{ '%.1f'|format(status.database_bytes / 1000000) }} MB{% else %}–{% endif %}</strong></div>
     </div>
@@ -52,11 +52,13 @@
     {% else %}
     <p class="meta" id="recent-errors">None. Failed notifications are only written to the server log.</p>
     {% endif %}
+    {% if is_admin %}
     <h3 class="h5">Films without a TMDB match</h3>
     {% if status.unmatched %}
     <p class="meta" id="unmatched-films">{{ status.unmatched|length }} (matches are shared by all profiles): {% for film in status.unmatched %}{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}. <a href="/settings/matches">Match them manually</a></p>
     {% else %}
     <p class="meta" id="unmatched-films">None.</p>
+    {% endif %}
     {% endif %}
 
     <h2 class="h4 mt-4">Export</h2>

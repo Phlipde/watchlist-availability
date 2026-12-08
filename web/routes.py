@@ -216,6 +216,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             if age is None
             else f"{'Out of date ·' if stale else 'Synced'} {ago_text(age)}",
             "profiles": g.profiles,
+            "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
             "active_profile": next(p for p in g.profiles if p["id"] == g.profile_id),
         }
 

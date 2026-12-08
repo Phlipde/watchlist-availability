@@ -137,3 +137,33 @@ def test_a_friends_status_lists_no_title_matches(client, monkeypatch, anna):
     assert "Someone else" in client.get("/api/status", headers=signed("me@example.org")).get_data(
         as_text=True
     )
+
+
+def test_a_friend_can_save_settings_while_the_page_sends_the_unchanged_interval(client, settings, anna):
+    same = {"scan_interval_hours": settings.scan_interval_hours, "weekly_hours": 7}
+    assert client.put("/api/settings", json=same, headers=signed()).status_code == 200
+
+
+def test_a_friend_does_not_see_the_admin_links(client, anna):
+    for path in ("/settings", "/settings/data"):
+        html = client.get(path, headers=signed()).get_data(as_text=True)
+        assert "/settings/profiles" not in html and "/settings/matches" not in html
+        assert 'id="backup-file"' not in html
+    assert "/settings/profiles" in client.get("/settings", headers=signed("me@example.org")).get_data(
+        as_text=True
+    )
+
+
+def test_a_friends_notification_cannot_reach_a_private_address(client, store, monkeypatch, anna):
+    from watchlist_app import notifications
+
+    sent = []
+    monkeypatch.setattr(notifications.requests, "post", lambda *a, **k: sent.append(a))
+    client.put(
+        "/api/settings",
+        json={"notify_kind": "webhook", "notify_url": "http://169.254.169.254/x"},
+        headers=signed(),
+    )
+    response = client.post("/api/notify/test", headers=signed())
+    assert response.status_code == 400 and "private network" in response.get_json()["error"]
+    assert sent == []

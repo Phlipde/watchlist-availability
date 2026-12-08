@@ -9,6 +9,8 @@ import os
 
 import jwt
 
+from watchlist_app import config
+
 TOKEN_HEADER = "Cf-Access-Jwt-Assertion"
 
 # Reached without a token: the Docker healthcheck calls it from inside the container.
@@ -88,7 +90,7 @@ def _team() -> str:
 
 def enabled() -> bool:
     # Either one set is enough: a half-filled config then refuses every token instead of running open.
-    return bool(_team() or os.getenv("WATCHLIST_CF_AUD", "").strip())
+    return config.login_mode()
 
 
 def verified_email(token: str | None) -> str | None:
@@ -117,5 +119,4 @@ def verified_email(token: str | None) -> str | None:
 
 
 def is_admin(email: str) -> bool:
-    admins = {part.strip().lower() for part in os.getenv("WATCHLIST_ADMIN_EMAILS", "").split(",")}
-    return email in admins - {""}
+    return config.is_admin_email(email)

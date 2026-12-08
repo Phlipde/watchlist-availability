@@ -6,14 +6,18 @@ day, nothing between 22:00 and 08:00 (events wait), and the secret token never l
 """
 
 import datetime
+import functools
+import ipaddress
 import json
 import logging
+import socket
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
-from . import costs
+from . import config, costs
 from .settings import AppSettings
 from .store import Store
 
@@ -39,26 +43,59 @@ def _state(store: Store, profile_id: int) -> dict[str, Any]:
     return state if isinstance(state, dict) else {}
 
 
-def send(kind: str, url: str, token: str, title: str, body: str, click: str | None = None) -> None:
-    """One message to the chosen target. Raises requests.RequestException when it cannot be delivered."""
+def check_public(url: str) -> None:
+    """Refuse an address in a private network (home router, the server itself, a cloud metadata service).
+
+    shortcut: the name is resolved here and again by requests, so a DNS answer that changes in between
+    (rebinding) slips through; pin the checked IP when friends are not trusted at all.
+    """
+    host = urlsplit(url).hostname
+    if not host:
+        raise requests.exceptions.InvalidURL("The notification address has no host name.")
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except OSError:
+        raise requests.exceptions.ConnectionError(f"The host {host} could not be found.") from None
+    for address in addresses:
+        ip = ipaddress.ip_address(str(address).split("%")[0])
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global:
+            raise requests.exceptions.InvalidURL("The notification address points into a private network.")
+
+
+def send(
+    kind: str,
+    url: str,
+    token: str,
+    title: str,
+    body: str,
+    click: str | None = None,
+    *,
+    public_only: bool = False,
+) -> None:
+    """One message to the chosen target. Raises requests.RequestException when it cannot be delivered.
+
+    public_only (a friend in login mode): no private addresses, and no redirects that could lead to one.
+    """
+    if public_only:
+        check_public(url)
+    post = functools.partial(requests.post, timeout=TIMEOUT_SECONDS, allow_redirects=not public_only)
     if kind == "ntfy":
         headers = {"Title": title}
         if click:
             headers["Click"] = click
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        response = requests.post(url, data=body.encode("utf-8"), headers=headers, timeout=TIMEOUT_SECONDS)
+        response = post(url, data=body.encode("utf-8"), headers=headers)
     elif kind == "gotify":
-        response = requests.post(
+        response = post(
             url.rstrip("/") + "/message",
             params={"token": token},
             json={"title": title, "message": body, "priority": 5},
-            timeout=TIMEOUT_SECONDS,
         )
     else:
-        response = requests.post(
-            url, json={"title": title, "message": body, "url": click}, timeout=TIMEOUT_SECONDS
-        )
+        response = post(url, json={"title": title, "message": body, "url": click})
     response.raise_for_status()
 
 
@@ -164,7 +201,17 @@ def run_notifications(
         store.set_profile_setting(STATE_KEY, json.dumps(state), profile_id=settings.profile_id)
         return False
     try:
-        send(kind, url, settings.notify_token, message["title"], message["body"], message.get("click"))
+        owner = next((p["email"] for p in store.list_profiles() if p["id"] == settings.profile_id), None)
+        public_only = config.login_mode() and not config.is_admin_email(owner)
+        send(
+            kind,
+            url,
+            settings.notify_token,
+            message["title"],
+            message["body"],
+            message.get("click"),
+            public_only=public_only,
+        )
     except requests.RequestException:
         logging.exception("Could not send the notification")
         return False

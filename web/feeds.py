@@ -38,7 +38,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 "Watchlist Availability",
                 "This is a test message. Notifications work.",
                 request.host_url.rstrip("/"),
+                public_only=not is_admin(),
             )
+        except requests.exceptions.InvalidURL as exc:
+            return jsonify({"error": str(exc)}), 400
         except requests.RequestException as exc:
             return jsonify(
                 {"error": f"The target did not accept the message: {exc.__class__.__name__}."}
@@ -114,7 +117,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         if not isinstance(changes, dict):
             return jsonify({"error": "Send the settings as a JSON object."}), 400
         if "scan_interval_hours" in changes and not is_admin():  # the one setting all profiles share
-            return jsonify({"error": "Only the admin can change the scan interval."}), 403
+            # The settings page always sends it along: unchanged is fine, a change is the admin's.
+            if str(changes["scan_interval_hours"]) != str(settings.scan_interval_hours):
+                return jsonify({"error": "Only the admin can change the scan interval."}), 403
+            changes = {key: value for key, value in changes.items() if key != "scan_interval_hours"}
         s = active_settings(settings)
         try:
             s.update(changes)

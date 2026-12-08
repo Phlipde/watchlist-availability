@@ -171,8 +171,8 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
    - Abweichung: Admin ist, wer in `WATCHLIST_ADMIN_EMAILS` steht, statt eines Felds `is_admin` in der Datenbank. So braucht es keine Migration der Daten.
    - Jeder Endpunkt steht in genau einer Liste in `web/auth.py` (öffentlich, eigenes Profil, nur Admin). Ein neuer Endpunkt ohne Eintrag lässt einen Test scheitern.
    - Nur Admin: Profile verwalten und wechseln, Backup einspielen, Titel-Korrekturen, TMDB-Test, `/dev/ui`, Together (bis F5 die Zustimmung bringt), das Scan-Intervall.
-   - Noch offen vor dem ersten Freund: Ein Freund kann als Benachrichtigungs-Adresse jede http(s)-Adresse eintragen, und „Send test“ ruft sie vom Server aus auf. Auf einem VPS gehören private, Loopback- und Link-Local-Adressen (z. B. der Metadaten-Dienst des Anbieters) beim Senden gesperrt.
-   - Noch offen: Freunde sehen weiter die Links „Manage profiles“, „Title matches“ und „Restore backup“ und bekommen beim Klick nur einen Text „Only the admin can do this.“ Die Links sollten für sie verschwinden.
+   - Benachrichtigungen eines Freundes gehen nicht an private, Loopback- oder Link-Local-Adressen und folgen keinen Weiterleitungen (`notifications.check_public`). Rest-Risiko: DNS-Rebinding zwischen Prüfung und Senden.
+   - Freunde sehen die Admin-Links nicht („Manage profiles“, „Unmatched films“, „Restore from file“); das Scan-Intervall ist für sie ausgegraut.
    - Bekannte Lücke bis F2: Kalender (ICS), RSS, `/tile` und `/api/sensors` brauchen im Login-Modus ein Token, das Kalender-Apps nicht schicken. Für Freunde gehen sie erst mit den Tokens aus F2.
 2. **F2 Betrieb:** VPS einrichten (SSH nur mit Schlüssel, Firewall, automatische Updates, Docker), Dockerfile mit gunicorn, `cloudflared`, Access-Anwendung mit erlaubten E-Mails, Abmelde-Link, Bypass für ICS/RSS mit Tokens.
 3. **F3 TMDB sparen:** Zähler pro Tag, Änderungsliste (vorher prüfen, ob Anbieter dort auftauchen), nur aktive Profile scannen, Aufräumen nach 5 Monaten, Tagesgrenze.

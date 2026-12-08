@@ -18,6 +18,20 @@ COUNTRY: str = os.getenv("COUNTRY", "FR")
 DOWNLOADS_DIR = Path.home() / "Downloads"
 PLATFORMS_TOML = PROJECT_DIR / "platforms.toml"
 FLAGS_DIR = PROJECT_DIR / "static" / "flags"
+
+
+def login_mode() -> bool:
+    """Login behind Cloudflare Access (web/auth.py); one of the two values is enough to switch it on."""
+    return bool(
+        os.getenv("WATCHLIST_CF_TEAM_DOMAIN", "").strip() or os.getenv("WATCHLIST_CF_AUD", "").strip()
+    )
+
+
+def is_admin_email(email: str | None) -> bool:
+    admins = {part.strip().lower() for part in os.getenv("WATCHLIST_ADMIN_EMAILS", "").split(",")} - {""}
+    return bool(email) and str(email).strip().lower() in admins
+
+
 # Flag files that are not countries.
 _NOT_COUNTRIES = frozenset({"EU", "UN", "XX"})
 
