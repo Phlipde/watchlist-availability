@@ -18,6 +18,10 @@ def _movie(key: str) -> dict:
 
 
 class TestMarks:
+    @pytest.fixture(autouse=True)
+    def _second_profile(self, store):
+        assert store.add_profile("Anna") == 2  # rows need their profile (foreign key)
+
     def test_favorites_are_per_profile(self, store):
         store.add_favorite(_movie("lb:heat"), profile_id=1)
         store.add_favorite(_movie("lb:alien"), profile_id=2)
@@ -57,6 +61,10 @@ def _scan(store, created: float, profile_id: int = 1, source: str = "me") -> int
 
 
 class TestScans:
+    @pytest.fixture(autouse=True)
+    def _second_profile(self, store):
+        assert store.add_profile("Anna") == 2  # rows need their profile (foreign key)
+
     def test_scans_of_another_profile_do_not_push_out_max_scans(self, store, monkeypatch):
         monkeypatch.setattr(store_module, "MAX_SCANS", 2)
         _scan(store, 1)

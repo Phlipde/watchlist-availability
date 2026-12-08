@@ -38,6 +38,7 @@ def test_countries_in_use_are_the_country_and_those_with_saved_services(settings
     settings._store.set_profile_setting("subscriptions:FR", "[]", profile_id=1)
     settings._store.set_profile_setting("subscription_costs:PL", "{}", profile_id=1)
     settings._store.set_profile_setting("subscriptionsXIT", "[]", profile_id=1)  # not the prefix
+    settings._store.add_profile("Anna")
     settings._store.set_profile_setting("subscriptions:GB", "[]", profile_id=2)  # another profile
     assert settings.countries_in_use() == ["DE", "FR", "PL"]
 

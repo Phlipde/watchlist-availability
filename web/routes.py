@@ -189,7 +189,8 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         pid = g.get("profile_id")
         if pid is not None and request.endpoint not in auth.FEEDS and response.status_code < 400:
             now = time.time()
-            if now - seen_written.get(pid, 0) > 3600:
+            # Not for a profile this request deleted: the row would point at nothing (a foreign key error).
+            if now - seen_written.get(pid, 0) > 3600 and any(p["id"] == pid for p in store.list_profiles()):
                 seen_written[pid] = now
                 store.set_profile_setting(LAST_SEEN_SETTING, str(now), profile_id=pid)
         return response

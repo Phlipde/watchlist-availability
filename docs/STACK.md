@@ -9,7 +9,7 @@ Stand 08.12.2026 (Branch `feat/f1-security`).
 | Sprache | Python | 3.12 im Docker-Image und in CI, lokal 3.14 |
 | Web | Flask | >= 3.0, Blueprints-frei: `app.py` + `web/` (Routen) |
 | App-Server | gunicorn | >= 22.0, 1 Worker, 4 Threads (der Scheduler läuft im Prozess) |
-| Datenbank | SQLite | Datei `.watchlist.sqlite3`, Layout-Version 6 (`PRAGMA user_version`), Migrationen in `store_schema.py`. Neues SQL muss auch auf MariaDB/MySQL laufen (Regeln in `docs/PLAN-server-freunde.md`) |
+| Datenbank | SQLite | Datei `.watchlist.sqlite3`, Layout-Version 7 (`PRAGMA user_version`), Migrationen in `store_schema.py`. Neues SQL muss auch auf MariaDB/MySQL laufen (Regeln in `docs/PLAN-server-freunde.md`) |
 | HTTP nach außen | requests | >= 2.31: TMDB, Letterboxd, Benachrichtigungen, Health-Check-Ping |
 | HTML lesen | beautifulsoup4 | >= 4.12: Letterboxd-Watchlist und gesehene Filme |
 | Login | PyJWT[crypto] | >= 2.8: prüft das Cloudflare-Access-Token (nur im Login-Modus) |

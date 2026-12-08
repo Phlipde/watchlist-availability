@@ -1,6 +1,6 @@
 # Aufbau, Datenbank und Geschwindigkeit
 
-Stand 08.12.2026 (Branch `feat/f1-security`, Layout-Version 6). Die Werkzeuge und Versionen stehen in `docs/STACK.md`. Diese Datei erklärt, wie die Teile zusammenhängen, wo die Daten liegen und wo man ansetzt, um die App schneller zu machen.
+Stand 08.12.2026 (Branch `feat/f1-security`, Layout-Version 7). Die Werkzeuge und Versionen stehen in `docs/STACK.md`. Diese Datei erklärt, wie die Teile zusammenhängen, wo die Daten liegen und wo man ansetzt, um die App schneller zu machen.
 
 ## Kurz: Ist Python zu langsam?
 
@@ -119,7 +119,7 @@ Alte Scans und Filmdaten löscht das tägliche Aufräumen (`purge_old_films`).
 
 - Neues SQL muss auch auf MariaDB/MySQL laufen: kein `INSERT OR REPLACE`, Text-Schlüssel mit fester Länge (`VARCHAR(n)`). Die Liste der Stellen, die heute nur SQLite können, steht in `docs/PLAN-server-freunde.md`, Abschnitt „Datenbank“.
 - Eine neue Tabelle oder Spalte braucht eine Migration in `store_schema.py` und eine höhere `SCHEMA_VERSION`. Vor einer Migration legt die App eine Kopie an (`.pre-v<N>`).
-- Eine Tabelle mit Nutzerdaten gehört in die Sicherung (`store_backup.py`) und in `_OWNED_TABLES` (`store_profiles.py`), damit sie beim Löschen eines Profils mitgeht.
+- Eine Tabelle mit Nutzerdaten gehört in die Sicherung (`store_backup.py`) und in `OWNED_TABLES` (`store_schema.py`), damit sie beim Löschen eines Profils mitgeht. Seit Layout 7 zeigt ihre `profile_id` per Fremdschlüssel auf `profiles` (ohne Default); die Löschregel je Tabelle (RESTRICT für Handgemachtes, CASCADE für Verlauf und Caches) steht bei `_LINKED_TABLES`.
 
 ### Was nur im Speicher liegt
 

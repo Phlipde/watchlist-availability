@@ -61,6 +61,7 @@ def test_viewings_list_newest_first_per_profile(store):
     store.add_seen(_seen(seen_on="2026-01-01"), profile_id=1)
     later = store.add_seen(_seen(seen_on="2026-06-01", rating=4.0), profile_id=1)
     store.add_seen(_seen(), profile_id=1)  # some day, not known
+    store.add_profile("Anna")
     store.add_seen(_seen(seen_on="2026-02-01"), profile_id=2)
     assert [entry["seen_on"] for entry in store.list_seen(profile_id=1)] == ["2026-06-01", "2026-01-01", None]
     assert store.remove_seen(later, profile_id=2) is False  # another profile's id

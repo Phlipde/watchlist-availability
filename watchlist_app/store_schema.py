@@ -1,5 +1,7 @@
 """Database layout of the Store: schema SQL, migrations, setting names and column lists."""
 
+import sqlite3
+
 # Time of the last match correction; a recent scan is not reused after it.
 MATCHES_CHANGED_SETTING = "matches_changed_at"
 # Settings the app keeps for itself; they are not part of a backup.
@@ -72,7 +74,21 @@ JOB_FIELDS = (
     "scan_id",
 )
 
-# The films a profile has seen: one row per viewing; title and poster stay when film data is purged.
+# Every table with rows owned by one profile; deleting the profile empties them for it.
+OWNED_TABLES = (
+    "favorites",
+    "watchlist_items",
+    "seen_films",
+    "flags",
+    "service_history",
+    "scans",
+    "changes",
+    "jobs",
+    "profile_settings",
+    "watched",
+)
+
+# seen_films as layout 6 made it (migration 6); layout 7 adds its foreign key in _LINKED_TABLES.
 _SEEN_TABLE = """
 CREATE TABLE IF NOT EXISTS seen_films (
     id INTEGER PRIMARY KEY,
@@ -92,8 +108,8 @@ CREATE INDEX IF NOT EXISTS seen_by_film ON seen_films (profile_id, tmdb_id);
 CREATE INDEX IF NOT EXISTS seen_by_day ON seen_films (profile_id, seen_on);
 """
 
-_SCHEMA = (
-    """
+# Tables that point at nothing: shared film data, global settings and the profiles themselves.
+_BASE_TABLES = """
 CREATE TABLE IF NOT EXISTS film_ids (
     film_key TEXT PRIMARY KEY,
     tmdb_id INTEGER,
@@ -110,88 +126,6 @@ CREATE TABLE IF NOT EXISTS films (
     poster_path TEXT,
     details TEXT NOT NULL DEFAULT '{}',
     fetched_at REAL
-);
-CREATE TABLE IF NOT EXISTS offers (
-    tmdb_id INTEGER NOT NULL,
-    country TEXT NOT NULL,
-    providers TEXT NOT NULL,
-    PRIMARY KEY (tmdb_id, country)
-);
-CREATE TABLE IF NOT EXISTS scans (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    created REAL NOT NULL,
-    country TEXT NOT NULL,
-    source_name TEXT NOT NULL DEFAULT '',
-    watchlist_key TEXT,
-    results TEXT NOT NULL,
-    unavailable TEXT NOT NULL,
-    stats TEXT NOT NULL DEFAULT '{}',
-    profile_id INTEGER NOT NULL DEFAULT 1
-);
-CREATE TABLE IF NOT EXISTS changes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    created REAL NOT NULL,
-    country TEXT NOT NULL,
-    film_key TEXT NOT NULL,
-    title TEXT NOT NULL,
-    year INTEGER,
-    provider TEXT NOT NULL,
-    change TEXT NOT NULL,
-    profile_id INTEGER NOT NULL DEFAULT 1
-);
-CREATE INDEX IF NOT EXISTS changes_by_country ON changes (country, created);
-CREATE INDEX IF NOT EXISTS changes_by_owner ON changes (profile_id, country, created);
-CREATE INDEX IF NOT EXISTS scans_by_owner ON scans (profile_id, country, created);
-CREATE TABLE IF NOT EXISTS favorites (
-    profile_id INTEGER NOT NULL DEFAULT 1,
-    movie_key TEXT NOT NULL,
-    title TEXT NOT NULL,
-    year INTEGER,
-    poster_path TEXT,
-    tmdb_url TEXT,
-    trailer_url TEXT,
-    rating REAL,
-    status TEXT NOT NULL DEFAULT 'plan',
-    notes TEXT NOT NULL DEFAULT '',
-    added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (profile_id, movie_key)
-);
-CREATE TABLE IF NOT EXISTS service_history (
-    profile_id INTEGER NOT NULL DEFAULT 1,
-    country TEXT NOT NULL,
-    day TEXT NOT NULL,
-    service TEXT NOT NULL,
-    films INTEGER NOT NULL,
-    only_here INTEGER NOT NULL,
-    PRIMARY KEY (profile_id, country, day, service)
-);
-CREATE TABLE IF NOT EXISTS flags (
-    profile_id INTEGER NOT NULL DEFAULT 1,
-    movie_key TEXT NOT NULL,
-    flag TEXT NOT NULL,
-    until REAL,
-    PRIMARY KEY (profile_id, movie_key)
-);
-CREATE TABLE IF NOT EXISTS jobs (
-    id TEXT PRIMARY KEY,
-    status TEXT NOT NULL,
-    trigger TEXT NOT NULL DEFAULT 'manual',
-    country TEXT NOT NULL,
-    source_name TEXT,
-    phase TEXT,
-    message TEXT,
-    completed INTEGER NOT NULL DEFAULT 0,
-    total INTEGER NOT NULL DEFAULT 0,
-    available INTEGER NOT NULL DEFAULT 0,
-    unavailable INTEGER NOT NULL DEFAULT 0,
-    failed TEXT NOT NULL DEFAULT '[]',
-    tmdb_requests INTEGER NOT NULL DEFAULT 0,
-    reused INTEGER NOT NULL DEFAULT 0,
-    started_at REAL NOT NULL,
-    heartbeat_at REAL,
-    finished_at REAL,
-    scan_id INTEGER,
-    profile_id INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
@@ -213,16 +147,121 @@ CREATE TABLE IF NOT EXISTS profiles (
     watched_fetched_at REAL
 );
 INSERT OR IGNORE INTO profiles (id, name, created) VALUES (1, 'Me', (julianday('now') - 2440587.5) * 86400.0);
+"""
+
+# Tables with a foreign key (layout 7). profile_id has no default: a write that forgets it fails.
+# Deleting a profile (ProfileStore.delete_profile empties every owned table first):
+# - RESTRICT where the person made the rows by hand (favorites, flags, watchlist_items, seen_films,
+#   profile_settings): a stray DELETE of a profile fails instead of wiping a diary or a watchlist.
+# - CASCADE where the rows are history or caches the next scan or sync builds again (scans, changes,
+#   jobs, service_history, watched).
+# Other relations: offers go with their film (CASCADE, a TMDB cache); a job keeps its history when its
+# scan is trimmed or purged (scan_id SET NULL). No foreign key on purpose: film_ids.tmdb_id,
+# watchlist_items/seen_films.tmdb_id (they outlive purged film data) and the free-form film keys of
+# favorites, flags, changes and watched.
+_LINKED_TABLES = """
+CREATE TABLE IF NOT EXISTS offers (
+    tmdb_id INTEGER NOT NULL,
+    country TEXT NOT NULL,
+    providers TEXT NOT NULL,
+    PRIMARY KEY (tmdb_id, country),
+    FOREIGN KEY (tmdb_id) REFERENCES films (tmdb_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created REAL NOT NULL,
+    country TEXT NOT NULL,
+    source_name TEXT NOT NULL DEFAULT '',
+    watchlist_key TEXT,
+    results TEXT NOT NULL,
+    unavailable TEXT NOT NULL,
+    stats TEXT NOT NULL DEFAULT '{}',
+    profile_id INTEGER NOT NULL,
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created REAL NOT NULL,
+    country TEXT NOT NULL,
+    film_key TEXT NOT NULL,
+    title TEXT NOT NULL,
+    year INTEGER,
+    provider TEXT NOT NULL,
+    change TEXT NOT NULL,
+    profile_id INTEGER NOT NULL,
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS changes_by_country ON changes (country, created);
+CREATE INDEX IF NOT EXISTS changes_by_owner ON changes (profile_id, country, created);
+CREATE INDEX IF NOT EXISTS scans_by_owner ON scans (profile_id, country, created);
+CREATE TABLE IF NOT EXISTS favorites (
+    profile_id INTEGER NOT NULL,
+    movie_key TEXT NOT NULL,
+    title TEXT NOT NULL,
+    year INTEGER,
+    poster_path TEXT,
+    tmdb_url TEXT,
+    trailer_url TEXT,
+    rating REAL,
+    status TEXT NOT NULL DEFAULT 'plan',
+    notes TEXT NOT NULL DEFAULT '',
+    added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (profile_id, movie_key),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE RESTRICT
+);
+CREATE TABLE IF NOT EXISTS service_history (
+    profile_id INTEGER NOT NULL,
+    country TEXT NOT NULL,
+    day TEXT NOT NULL,
+    service TEXT NOT NULL,
+    films INTEGER NOT NULL,
+    only_here INTEGER NOT NULL,
+    PRIMARY KEY (profile_id, country, day, service),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS flags (
+    profile_id INTEGER NOT NULL,
+    movie_key TEXT NOT NULL,
+    flag TEXT NOT NULL,
+    until REAL,
+    PRIMARY KEY (profile_id, movie_key),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE RESTRICT
+);
+CREATE TABLE IF NOT EXISTS jobs (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    trigger TEXT NOT NULL DEFAULT 'manual',
+    country TEXT NOT NULL,
+    source_name TEXT,
+    phase TEXT,
+    message TEXT,
+    completed INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL DEFAULT 0,
+    available INTEGER NOT NULL DEFAULT 0,
+    unavailable INTEGER NOT NULL DEFAULT 0,
+    failed TEXT NOT NULL DEFAULT '[]',
+    tmdb_requests INTEGER NOT NULL DEFAULT 0,
+    reused INTEGER NOT NULL DEFAULT 0,
+    started_at REAL NOT NULL,
+    heartbeat_at REAL,
+    finished_at REAL,
+    scan_id INTEGER,
+    profile_id INTEGER NOT NULL,
+    FOREIGN KEY (scan_id) REFERENCES scans (id) ON DELETE SET NULL,
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS profile_settings (
     profile_id INTEGER NOT NULL,
     key TEXT NOT NULL,
     value TEXT,
-    PRIMARY KEY (profile_id, key)
+    PRIMARY KEY (profile_id, key),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE RESTRICT
 );
 CREATE TABLE IF NOT EXISTS watched (
     profile_id INTEGER NOT NULL,
     film_key TEXT NOT NULL,
-    PRIMARY KEY (profile_id, film_key)
+    PRIMARY KEY (profile_id, film_key),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS watchlist_items (
     profile_id INTEGER NOT NULL,
@@ -230,11 +269,59 @@ CREATE TABLE IF NOT EXISTS watchlist_items (
     title VARCHAR(300) NOT NULL,
     year INTEGER,
     added_at REAL NOT NULL,
-    PRIMARY KEY (profile_id, tmdb_id)
+    PRIMARY KEY (profile_id, tmdb_id),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE RESTRICT
 );
-"""
-    + _SEEN_TABLE
+""" + _SEEN_TABLE.replace(
+    "    added_at REAL NOT NULL\n);",
+    "    added_at REAL NOT NULL,\n"
+    "    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE RESTRICT\n);",
 )
+LINKED_TABLE_NAMES = (
+    "offers",
+    "scans",
+    "changes",
+    "favorites",
+    "service_history",
+    "flags",
+    "jobs",
+    "profile_settings",
+    "watched",
+    "watchlist_items",
+    "seen_films",
+)
+
+_SCHEMA = _BASE_TABLES + _LINKED_TABLES
+
+
+def _relink_sql() -> str:
+    """Migration 7: rebuild the tables of _LINKED_TABLES with their foreign keys, every row kept.
+
+    The old tables are renamed first, so _LINKED_TABLES can create the new ones under their names. That is
+    safe only because layout 6 has no foreign keys (a rename rewrites the references to a table); a later
+    rebuild must create `x_new`, copy, drop `x` and rename `x_new` instead. Runs with foreign keys off.
+    """
+    memory = sqlite3.connect(":memory:")
+    memory.executescript(_SCHEMA)
+    columns = {
+        table: ", ".join(row[1] for row in memory.execute(f"PRAGMA table_info({table})"))
+        for table in LINKED_TABLE_NAMES
+    }
+    memory.close()
+    lines = [f"ALTER TABLE {table} RENAME TO {table}_v6;" for table in LINKED_TABLE_NAMES]
+    # Indexes move with a renamed table and would go with it; the new tables create them again.
+    for index in ("changes_by_country", "changes_by_owner", "scans_by_owner", "seen_by_film", "seen_by_day"):
+        lines.append(f"DROP INDEX IF EXISTS {index};")
+    lines.append(_LINKED_TABLES)
+    for table, names in columns.items():
+        lines.append(f"INSERT INTO {table} ({names}) SELECT {names} FROM {table}_v6;")
+    # Keep the AUTOINCREMENT counters: a new scan must not get the id of a trimmed one.
+    for table in ("scans", "changes"):
+        lines.append(f"DELETE FROM sqlite_sequence WHERE name = '{table}';")
+        lines.append(f"UPDATE sqlite_sequence SET name = '{table}' WHERE name = '{table}_v6';")
+    lines += [f"DROP TABLE {table}_v6;" for table in LINKED_TABLE_NAMES]
+    return "BEGIN;\n" + "\n".join(lines) + "\nPRAGMA user_version = 7;\nCOMMIT;\n"
+
 
 # The old "seen" marks (flags, no date) become seen films; titles and posters from the stored film data.
 # Used by migration 6 and by restoring a backup made before it.
@@ -256,10 +343,10 @@ DELETE FROM flags WHERE flag = 'seen' AND movie_key NOT GLOB '*[^0-9]*' AND movi
 
 # The database layout is versioned with SQLite's `user_version`. Version 1 is the baseline of 2026-11-22 (the
 # production database already had it); layouts before it are not migrated. _SCHEMA above is the current layout
-# and only runs on an empty database; an older one goes through the migrations.
+# and only runs on an empty database (in one transaction); an older one goes through the migrations.
 # A later change: put the SQL from version N-1 to N into _MIGRATIONS[N] (in BEGIN; ... COMMIT; with its
 # user_version, so a crash leaves the old layout), raise SCHEMA_VERSION to N and change _SCHEMA the same way.
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 _MIGRATIONS: dict[int, str] = {
     # 2: profiles; favorites, flags and service_history get profile_id in their key, scans, changes and jobs
     # an owner column. Everything that exists belongs to profile 1.
@@ -373,6 +460,8 @@ COMMIT;
 """,
     # 6: the films a profile has seen, with date, stars and note; the old "seen" marks move there.
     6: "BEGIN;" + _SEEN_TABLE + ADOPT_SEEN_FLAGS_SQL + "PRAGMA user_version = 6;\nCOMMIT;\n",
+    # 7: foreign keys (rules at _LINKED_TABLES), no default profile; store_base refuses orphans first.
+    7: _relink_sql(),
 }
 
 SEEN_FIELDS = (

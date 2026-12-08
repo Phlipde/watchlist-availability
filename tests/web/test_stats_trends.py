@@ -15,6 +15,7 @@ def test_two_months_show_coverage_growth_and_exclusives_with_their_links(client,
     store.record_service_counts(
         "DE", "2026-11-15", {WATCHLIST_ROW: (110, 55), "Netflix": (60, 12)}, profile_id=1
     )
+    store.add_profile("Anna")
     store.record_service_counts("DE", "2026-11-15", {WATCHLIST_ROW: (1, 1)}, profile_id=2)  # not this profile
     html = _trends(client)
     assert "Oct 2026" in html and "50%" in html and "trends-note" not in html
