@@ -5,8 +5,9 @@ import {favoriteFields, filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 import {abroadHtml, abroadRows, filterFlags} from './abroad.js';
 import {drawerHtml, historyHtml, seriesOrder} from './drawer.js';
+import {addToWatchlist, removeFromWatchlist} from './own-list.js';
 
-export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together = () => null}) {
+export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest = async () => {}, together = () => null}) {
   const pageTitle = document.title;
   // "Availability history": the film's stored changes, shown from two events on; the drawer may show another film by then.
   async function showHistory(key) {
@@ -132,6 +133,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       favoriteFields: saved ? favoriteFields(key, film.title, saved) : '',
       whose: mode?.whose,
       external,
+      onOwnList: !external && !mode && state.ownList.has(film.tmdb_id),
     };
     const content = document.getElementById('film-details-content');
     const back = backFilm ? `<button class="drawer-back film-link" type="button" data-back><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to ${escapeHtml(backFilm.title)}</button>` : '';
@@ -255,7 +257,30 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const card = event.target.closest('.film');
     if (card) showFilmDetails(card.dataset.key);
   });
+  // Add a film from the search to the own watchlist, or take one off it; the grid shows it without a rescan.
+  async function changeOwnList(button, adding) {
+    const tmdbId = Number(button.dataset.watchlistAdd || button.dataset.tmdb);
+    button.disabled = true;
+    try {
+      const answer = adding ? await addToWatchlist(tmdbId) : await removeFromWatchlist(tmdbId);
+      if (adding) state.ownList.add(tmdbId); else state.ownList.delete(tmdbId);
+      await reloadLatest();
+      if (adding && !answer.shown) {
+        showToast('Added to your watchlist. It shows after the next scan.');
+        button.textContent = 'Added';
+        return;
+      }
+      showToast(adding ? 'Added to your watchlist.' : 'Removed from your watchlist.');
+      if (adding) showFilmDetails(String(tmdbId), button);  // now a film of the list, with its actions
+      else bootstrap.Modal.getInstance(document.getElementById('film-details-modal'))?.hide();
+    } catch (error) {
+      showToast(error.message, true);
+      button.disabled = false;
+    }
+  }
   document.getElementById('film-details-content').addEventListener('click', event => {
+    const own = event.target.closest('[data-watchlist-add], .modal-watchlist-remove');
+    if (own) changeOwnList(own, own.hasAttribute('data-watchlist-add'));
     const button = event.target.closest('.modal-favorite');
     if (button) {
       event.preventDefault();

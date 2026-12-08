@@ -123,6 +123,37 @@ class ScanStore(StoreBase):
         )
         return self._scan_from_row(rows[0]) if rows else None
 
+    def _replace_scan_films(self, scan: dict, results: list[dict], unavailable: list[dict]) -> None:
+        self._write(
+            "UPDATE scans SET results = ?, unavailable = ? WHERE id = ?",
+            (json.dumps(self._slim(results)), json.dumps(self._slim(unavailable)), scan["id"]),
+        )
+
+    def put_into_latest_scan(self, country: str, film: dict, *, profile_id: int) -> bool:
+        """Add (or replace) one film in the newest scan of a country; False when there is none yet."""
+        scan = self.latest_scan(country, profile_id=profile_id)
+        if scan is None:
+            return False
+        keep = [item for item in scan["results"] + scan["unavailable"] if item["key"] != film["key"]]
+        positions = [item.get("watchlist_position") for item in keep]
+        film = {**film, "watchlist_position": max((p for p in positions if p is not None), default=-1) + 1}
+        # As in a scan: buying alone is not streaming, so such a film goes with the unavailable ones.
+        streams = any(kind != "buy" for kinds in film["providers"].values() for kind in kinds)
+        results = [item for item in scan["results"] if item["key"] != film["key"]]
+        unavailable = [item for item in scan["unavailable"] if item["key"] != film["key"]]
+        (results if streams else unavailable).append(film)
+        self._replace_scan_films(scan, results, unavailable)
+        return True
+
+    def take_out_of_latest_scan(self, country: str, key: str, *, profile_id: int) -> None:
+        scan = self.latest_scan(country, profile_id=profile_id)
+        if scan is not None:
+            self._replace_scan_films(
+                scan,
+                [item for item in scan["results"] if item["key"] != key],
+                [item for item in scan["unavailable"] if item["key"] != key],
+            )
+
     def latest_scan_created(self, country: str, *, profile_id: int) -> float | None:
         """When the newest scan of a country was made, without loading its films (asked on every page)."""
         rows = self._read(

@@ -125,6 +125,7 @@ export function drawerHtml(film, ctx) {
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
     toolButton('modal-flag', `data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', 'Not now', hideName, String(ctx.isHidden)),
     toolButton('modal-share', '', 'ti-share', 'Share', 'Copy the link to this film'),
+    ctx.onOwnList ? toolButton('modal-watchlist-remove', `data-tmdb="${Number(film.tmdb_id)}"`, 'ti-playlist-x', 'Remove', 'Remove from your watchlist (added here)') : '',
   ].join('')}</div>`;
 
   // After "Mark watched": the app never writes to Letterboxd, so this link is the way to log it there.
@@ -157,7 +158,7 @@ export function historyHtml(events, nowSeconds) {
   return `<h3 class="film-history-title">Availability history</h3><ul class="film-history-list">${rows}</ul>`;
 }
 
-export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span><a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
+export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span>${film.tmdb_id ? `<button class="btn btn-accent btn-sm" type="button" data-watchlist-add="${Number(film.tmdb_id)}">Add to watchlist</button>` : ''}<a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;
 
 const personLink = person => `<a class="person-link" href="/watchlist?q=${encodeURIComponent(person)}">${escapeHtml(person)}</a>`;
 

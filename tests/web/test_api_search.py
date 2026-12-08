@@ -158,3 +158,44 @@ def test_without_a_tmdb_key_both_say_so(store, tmp_path, calls):
         assert answer.status_code == 400
         assert answer.get_json() == {"error": "Other films need a TMDB key.", "needs_key": True}
     assert calls == []
+
+
+def test_a_film_from_the_search_goes_on_the_own_watchlist_and_into_the_grid(client, store, calls):
+    store.save_scan(
+        "DE",
+        "src",
+        "k",
+        [{"key": "949", "tmdb_id": 949, "title": "Heat", "providers": {}}],
+        [],
+        {},
+        profile_id=1,
+    )
+    answer = client.post("/api/watchlist", json={"tmdb_id": 387, "title": "ignored, TMDB names it"})
+    assert answer.status_code == 201 and answer.get_json()["shown"] is True
+    assert client.get("/api/watchlist").get_json() == [
+        {
+            "tmdb_id": 387,
+            "title": "Das Boot",
+            "year": 1981,
+            "added_at": store.list_watchlist_items(profile_id=1)[0]["added_at"],
+        }
+    ]
+    scan = store.latest_scan("DE", profile_id=1)
+    boot = next(film for film in scan["results"] if film["key"] == "387")
+    assert (boot["director"], boot["watchlist_position"]) == ("Wolfgang Petersen", 0)
+    assert client.get("/api/film/387").get_json()["in_watchlist"] is True
+    assert calls == [("film", 387)]  # the bundle of the add is reused
+
+    assert client.delete("/api/watchlist/387").status_code == 200
+    assert store.list_watchlist_items(profile_id=1) == []
+    assert [film["key"] for film in store.latest_scan("DE", profile_id=1)["results"]] == ["949"]
+    assert client.delete("/api/watchlist/387").status_code == 404
+
+
+def test_adding_without_a_scan_says_it_shows_later_and_bad_ids_are_refused(client, store, calls):
+    answer = client.post("/api/watchlist", json={"tmdb_id": 387})
+    assert answer.status_code == 201 and answer.get_json()["shown"] is False
+    assert [item["tmdb_id"] for item in store.list_watchlist_items(profile_id=1)] == [387]
+    assert client.post("/api/watchlist", json={"tmdb_id": "abc"}).status_code == 400
+    assert client.post("/api/watchlist", json={"tmdb_id": 5}).status_code == 404  # TMDB does not know it
+    assert [item["tmdb_id"] for item in store.list_watchlist_items(profile_id=1)] == [387]

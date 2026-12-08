@@ -322,7 +322,7 @@ const state = createAppState();
     });
     const {showFilmDetails, showOutsideFilm, openPendingFilm} = createFilmDetails({
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
-      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, together: () => togetherMode() || togetherGrid.mode(),
+      toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest: () => loadLatestResult(), together: () => togetherMode() || togetherGrid.mode(),
     });
     initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
     const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms});

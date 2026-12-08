@@ -72,3 +72,24 @@ def test_slash_on_a_settings_page_shows_an_other_film_in_the_dialog(app_server, 
     # A watchlist film opens on the watchlist, in its details.
     page.locator('#search-results [data-key="949"]').click()
     expect(page.locator("#film-details-title")).to_have_text("Heat", timeout=15000)
+
+
+def test_an_other_film_goes_on_the_watchlist_kept_here_and_comes_off_again(app_server, page):
+    expect = playwright_api.expect
+    open_watchlist(page, app_server["url"])
+    page.get_by_role("button", name="Search", exact=True).click()
+    page.locator("#search-input").fill("heat")
+    page.locator("#search-results [role=option]").filter(has_text="Heat 2").click()
+    content = page.locator("#film-details-content")
+    content.get_by_role("button", name="Add to watchlist").click()
+    expect(page.locator(".toast, #toast").first).to_contain_text("Added to your watchlist")
+    remove = content.get_by_role("button", name="Remove from your watchlist (added here)")
+    expect(remove).to_be_visible()  # the drawer now shows it as a film of the list
+    latest = (
+        "fetch('/api/latest?country=DE').then(r => r.json())"
+        ".then(d => [...d.results, ...d.unavailable].map(f => f.key))"
+    )
+    assert "111" in page.evaluate(latest)  # in the saved scan without a rescan
+    remove.click()
+    expect(page.locator("#film-details-modal")).to_be_hidden()
+    assert "111" not in page.evaluate(latest)

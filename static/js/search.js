@@ -7,6 +7,7 @@ import {searchFilms, searchPeople} from './search-match.js';
 import {wayItems} from './rendering.js';
 import {wayText} from './bestway.js';
 import {outsideNote, watchUrl} from './drawer.js';
+import {addToWatchlist} from './own-list.js';
 import {local} from './profile-storage.js';
 import {pushRecent} from './recent.js';
 
@@ -216,7 +217,20 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     panel.hidden = false;
     panel.querySelector('.search-back').focus();
   }
-  panel.addEventListener('click', event => {
+  panel.addEventListener('click', async event => {
+    const add = event.target.closest('[data-watchlist-add]');
+    if (add) {
+      add.disabled = true;
+      try {
+        await addToWatchlist(add.dataset.watchlistAdd);
+        add.closest('.outside-note').innerHTML = '<span class="pill pill-ok">On your watchlist</span>';
+      } catch (error) {
+        status.textContent = error.message;
+        status.hidden = false;
+        add.disabled = false;
+      }
+      return;
+    }
     if (!event.target.closest('.search-back')) return;
     panel.hidden = true;
     list.hidden = false;

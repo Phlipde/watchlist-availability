@@ -1,3 +1,4 @@
+import {loadOwnList} from './own-list.js';
 // Favorites and the Watched / Not now flags: loading, toggling with "Undo", and the status and note fields.
 import {favoriteFields} from './rendering.js';
 import {filmKey} from './filtering.js';
@@ -5,10 +6,12 @@ import {filmKey} from './filtering.js';
 export function createFilmFlags({state, results, showToast, renderFilms}) {
   async function loadFavorites() {
     // Both requests at once: the page redraws when they are in, and a later redraw steals the keyboard focus.
-    const [response, flags] = await Promise.all([
+    const [response, flags, ownList] = await Promise.all([
       fetch('/api/favorites'),
       fetch('/api/flags').then(answer => (answer.ok ? answer.json() : []), () => []),
+      loadOwnList(),
     ]);
+    state.ownList = ownList;
     const favorites = await response.json();
     state.favorites = new Map(favorites.map(movie => [movie.key, movie]));
     state.flags = new Map(flags.map(entry => [entry.key, entry]));

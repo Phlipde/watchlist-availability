@@ -10,7 +10,7 @@ from watchlist_app.results import make_film
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_settings, provider_logos
+from web.common import active_profile_id, active_settings, provider_logos
 
 MAX_QUERY = 100
 MAX_RESULTS = 8
@@ -43,6 +43,7 @@ def film_from_bundle(bundle: dict, tmdb_id: int, country: str) -> dict | None:
         "poster_path": bundle.get("poster_path"),
         "details": details,
         "release": (details.get("release_dates") or {}).get(country) or {},
+        "local_title": (details.get("titles") or {}).get(country),
         "providers": {
             name: set(kinds) for name, kinds in ((bundle.get("providers") or {}).get(country) or {}).items()
         },
@@ -99,3 +100,38 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         film["in_watchlist"] = tmdb_id in watchlist_ids(s)
         film["logos"] = {name: logos[name] for name in film["providers"] if name in logos}
         return jsonify(film)
+
+    @app.get("/api/watchlist")
+    def own_watchlist():
+        """The films this profile added in the app (next to its Letterboxd watchlist)."""
+        return jsonify(store.list_watchlist_items(profile_id=active_profile_id()))
+
+    @app.post("/api/watchlist")
+    def add_to_watchlist():
+        """Put a TMDB film on the own watchlist and into the latest scan, so it shows without a rescan."""
+        tmdb_id = validation.integer((request.get_json(silent=True) or {}).get("tmdb_id"), 1, 10**9)
+        if tmdb_id is None:
+            return jsonify({"error": "A TMDB id is a positive whole number."}), 400
+        s = active_settings(settings)
+        if not s.tmdb_api_key:
+            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+        try:
+            bundle = _cached(_bundles, tmdb_id, lambda: tmdb.get_movie_bundle(tmdb_id, s.tmdb_api_key))
+        except tmdb.TmdbError as exc:
+            return jsonify({"error": str(exc)}), 502
+        film = film_from_bundle(bundle, tmdb_id, s.country) if bundle else None
+        if film is None or bundle is None:
+            return jsonify({"error": "TMDB does not know this film."}), 404
+        store.save_bundle(tmdb_id, bundle)  # now on a watchlist: cached like the scanned films
+        store.add_watchlist_item(tmdb_id, film["title"], film["year"], profile_id=s.profile_id)
+        shown = store.put_into_latest_scan(s.country, film, profile_id=s.profile_id)
+        return jsonify({"film": film, "shown": shown}), 201
+
+    @app.delete("/api/watchlist/<int:tmdb_id>")
+    def remove_from_watchlist(tmdb_id: int):
+        """Take a film off the own watchlist and out of the latest scan (Letterboxd brings its own back)."""
+        s = active_settings(settings)
+        if not store.remove_watchlist_item(tmdb_id, profile_id=s.profile_id):
+            return jsonify({"error": "This film is not on the watchlist kept here."}), 404
+        store.take_out_of_latest_scan(s.country, str(tmdb_id), profile_id=s.profile_id)
+        return jsonify({"ok": True})
