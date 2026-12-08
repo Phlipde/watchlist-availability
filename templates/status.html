@@ -83,6 +83,14 @@
     <p class="meta" id="watchlist-preview" aria-live="polite" hidden></p>
     <button class="btn btn-sm btn-accent" id="watchlist-go" type="button" hidden>Add films</button>
 
+    <h2 class="h4 mt-4" id="add-seen">Add films you have seen</h2>
+    <p class="hint">From Letterboxd: <code>diary.csv</code> (with the day and stars), <code>watched.csv</code> or <code>ratings.csv</code> from the export. From IMDb: <code>ratings.csv</code> (the day you rated counts as the day you watched, 7/10 becomes 3½ stars). Running it again adds nothing twice; a diary fills in the day of a film you marked without one. The films are on the <a href="/seen">Seen</a> page.</p>
+    <div class="data-grid">
+      <span>Films seen</span><span class="data-actions"><label class="btn btn-sm btn-outline-secondary mb-0" for="import-seen">Choose file…</label><input class="visually-hidden" id="import-seen" type="file" accept=".csv,text/csv"></span>
+    </div>
+    <p class="meta" id="seen-preview" aria-live="polite" hidden></p>
+    <button class="btn btn-sm btn-outline-secondary" id="seen-go" type="button" hidden>Add viewings</button>
+
     <h2 class="h4 mt-4">Feeds for other apps</h2>
     <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see. They work without signing in, so keep them to yourself.</p>
     <ul class="meta" id="feed-links">
@@ -95,11 +103,6 @@
     <ul class="hidden-list" id="hidden-list"></ul>
     <button class="btn btn-sm btn-outline-secondary" id="greyouts-reset" type="button" disabled>Unhide all</button>
 
-    <div id="seen-section" hidden>
-      <h2 class="h4 mt-4">Watched here</h2>
-      <p class="meta">Each viewing you saved with the Watched button, newest first. These films are off Tonight and the list. Remove takes one viewing away.</p>
-      <ul class="hidden-list" id="seen-list"></ul>
-    </div>
 
     {% if status.reminders %}
     <h2 class="h4 mt-4">Subscription reminders</h2>

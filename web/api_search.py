@@ -174,6 +174,55 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 added += 1
         return jsonify({"added": added})
 
+    @app.post("/api/seen/import/preview")
+    def preview_seen_import():
+        """Read a diary, watched or ratings export and say what an import would add; nothing is saved yet."""
+        text = (request.get_json(silent=True) or {}).get("csv")
+        if not isinstance(text, str) or len(text) > MAX_CSV:
+            return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
+        s, now = active_settings(settings), time.time()
+        if not s.tmdb_api_key:
+            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+        try:
+            films = list_import.find_ids(list_import.parse_seen_csv(text), store, s.tmdb_api_key)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except tmdb.TmdbError as exc:
+            return jsonify({"error": str(exc)}), 502
+        have = {(entry["tmdb_id"], entry["seen_on"]) for entry in store.list_seen(profile_id=s.profile_id)}
+        seen = {film for film, _ in have}
+        new, already = [], 0
+        for film in films:
+            entry = validation.clean_seen({**film, "source": "import"}, now) if film["tmdb_id"] else None
+            if not entry:
+                continue
+            key = (entry["tmdb_id"], entry["seen_on"])
+            if key in have or (entry["seen_on"] is None and entry["tmdb_id"] in seen):
+                already += 1
+                continue
+            have.add(key)
+            seen.add(entry["tmdb_id"])
+            new.append({name: entry[name] for name in ("tmdb_id", "title", "year", "seen_on", "rating")})
+        missing = [film["title"] for film in films if not film["tmdb_id"]]
+        return jsonify(
+            {"found": len(films) - len(missing), "already": already, "new": new, "missing": missing}
+        )
+
+    @app.post("/api/seen/import")
+    def import_seen():
+        """Save the viewings a preview found; a day fills in a viewing that had none."""
+        films = (request.get_json(silent=True) or {}).get("films")
+        if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
+            return jsonify({"error": "Send the films of the preview."}), 400
+        now = time.time()
+        entries = [
+            entry
+            for film in films
+            if isinstance(film, dict) and (entry := validation.clean_seen({**film, "source": "import"}, now))
+        ]
+        added, dated = store.import_seen(entries, profile_id=active_profile_id())
+        return jsonify({"added": added, "dated": dated})
+
     @app.delete("/api/watchlist/<int:tmdb_id>")
     def remove_from_watchlist(tmdb_id: int):
         """Take a film off the own watchlist and out of the latest scan (Letterboxd brings its own back)."""

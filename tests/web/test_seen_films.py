@@ -139,3 +139,40 @@ def test_the_seen_page_groups_viewings_by_month(client, store):
     assert "2 Nov 2026" in html and "★★★½" in html
     assert "&lt;i&gt;cinema" in html
     assert 'aria-current="page"' in html.split('href="/seen"')[1][:60]
+
+
+def test_letterboxd_and_imdb_exports_become_viewings():
+    from watchlist_app.list_import import parse_seen_csv
+
+    watched = parse_seen_csv("Date,Name,Year,Letterboxd URI\n2026-01-01,Heat,1995,https://boxd.it/a\n")
+    assert watched == [{"title": "Heat", "year": 1995, "imdb_id": None, "seen_on": None, "rating": None}]
+    imdb = parse_seen_csv(
+        "Const,Your Rating,Date Rated,Title,Title Type,Year\n"
+        "tt0113277,7,2026-05-04,Heat,Movie,1995\n"
+        "tt0903747,10,2026-05-05,Breaking Bad,TV Series,2008\n"
+    )
+    assert imdb == [
+        {"title": "Heat", "year": 1995, "imdb_id": "tt0113277", "seen_on": "2026-05-04", "rating": 3.5}
+    ]
+    with pytest.raises(ValueError):
+        parse_seen_csv("a,b\n1,2\n")
+
+
+def test_an_import_fills_in_the_day_and_skips_what_is_there(store):
+    store.add_seen(_seen(), profile_id=1)  # some day
+    entries = [_seen(seen_on="2027-01-10", rating=4), _seen(seen_on="2027-01-10"), _seen(), _seen(tmdb_id=1)]
+    assert store.import_seen(entries, profile_id=1) == (1, 1)
+    assert [(e["tmdb_id"], e["seen_on"], e["rating"]) for e in store.list_seen(profile_id=1)] == [
+        (949, "2027-01-10", 4.0),
+        (1, None, None),
+    ]
+
+
+def test_films_letterboxd_lists_as_watched_become_viewings_once(store):
+    store.set_id("lb:heat", 949, "letterboxd", title="Heat", year=1995)
+    store.replace_watched(["lb:heat", "lb:unknown"], profile_id=1)
+    assert store.adopt_letterboxd_seen(NOW, profile_id=1) == 1
+    assert store.adopt_letterboxd_seen(NOW, profile_id=1) == 0
+    assert [(e["tmdb_id"], e["title"], e["source"]) for e in store.list_seen(profile_id=1)] == [
+        (949, "Heat", "letterboxd")
+    ]

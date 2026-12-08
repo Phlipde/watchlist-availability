@@ -81,6 +81,7 @@ def refresh_watched(store: Store, settings: AppSettings, max_age: float = WATCHE
         logging.warning("Could not load the watched films of @%s: %s", username, exc)
         return False
     store.replace_watched([film_key("", None, slug) for slug in slugs], profile_id=settings.profile_id)
+    store.adopt_letterboxd_seen(time.time(), profile_id=settings.profile_id)
     return True
 
 

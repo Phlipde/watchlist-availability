@@ -68,20 +68,6 @@ def test_mark_watched_saves_a_viewing_hides_the_film_with_undo(app_server, page)
     assert store.list_seen(profile_id=1) == []
 
 
-def test_watched_films_are_listed_in_settings_data_with_remove(app_server, page):
-    expect = playwright_api.expect
-    store = app_server["store"]
-    entry = clean_seen({"tmdb_id": 949, "title": "Heat", "year": 1995}, time.time())
-    store.add_seen(entry, profile_id=1)
-    page.goto(app_server["url"] + "/settings/data")
-    row = page.locator("#seen-list li")
-    expect(row).to_have_count(1)
-    expect(row).to_contain_text("Heat (1995)")
-    row.locator("button", has_text="Remove").click()
-    expect(page.locator("#seen-section")).to_be_hidden()
-    assert store.list_seen(profile_id=1) == []
-
-
 def test_the_seen_page_searches_and_removes_viewings(app_server, page):
     expect = playwright_api.expect
     store = app_server["store"]

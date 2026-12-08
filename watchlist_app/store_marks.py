@@ -5,6 +5,13 @@ import time
 from .store_base import StoreBase
 from .store_schema import ADOPT_SEEN_FLAGS_SQL, FAVORITE_FIELDS, SEEN_FIELDS
 
+# Imported viewings come without a poster: take it from the film data a scan stored, where there is one.
+_FILL_POSTERS = (
+    "UPDATE seen_films SET poster_path = "
+    "(SELECT m.poster_path FROM films m WHERE m.tmdb_id = seen_films.tmdb_id) "
+    "WHERE profile_id = ? AND poster_path IS NULL"
+)
+
 
 class MarkStore(StoreBase):
     # ----- films seen: one row per viewing, part of the backup -----
@@ -18,6 +25,63 @@ class MarkStore(StoreBase):
             (profile_id, *(entry[name] for name in names)),
         )
         return int(cursor.lastrowid or 0)
+
+    def import_seen(self, entries: list[dict], *, profile_id: int) -> tuple[int, int]:
+        """Add imported viewings (from validation.clean_seen); returns (added, dated).
+
+        A dated viewing of a film that has one without a day fills in that day instead of adding a row;
+        a viewing already there (same film, same day) is skipped, so an import can run twice.
+        """
+        added = dated = 0
+        names = SEEN_FIELDS[1:]
+        with self._lock, self._db:
+            have = {
+                (row[0], row[1])
+                for row in self._db.execute(
+                    "SELECT tmdb_id, seen_on FROM seen_films WHERE profile_id = ?", (profile_id,)
+                )
+            }
+            seen = {key[0] for key in have}
+            for entry in entries:
+                film, day = entry["tmdb_id"], entry["seen_on"]
+                if (film, day) in have or (day is None and film in seen):
+                    continue
+                if day and (film, None) in have:
+                    self._db.execute(
+                        "UPDATE seen_films SET seen_on = ?, rating = COALESCE(rating, ?) "
+                        "WHERE id = (SELECT MIN(id) FROM seen_films WHERE profile_id = ? AND tmdb_id = ? "
+                        "AND seen_on IS NULL)",
+                        (day, entry["rating"], profile_id, film),
+                    )
+                    have.discard((film, None))
+                    dated += 1
+                else:
+                    self._db.execute(
+                        f"INSERT INTO seen_films (profile_id, {', '.join(names)}) "
+                        f"VALUES ({', '.join('?' * (len(names) + 1))})",
+                        (profile_id, *(entry[name] for name in names)),
+                    )
+                    added += 1
+                have.add((film, day))
+                seen.add(film)
+            self._db.execute(_FILL_POSTERS, (profile_id,))
+        return added, dated
+
+    def adopt_letterboxd_seen(self, now: float, *, profile_id: int) -> int:
+        """Films Letterboxd lists as watched (table `watched`) whose TMDB id a scan knows become viewings
+        without a day, once per film; returns how many were added."""
+        with self._lock, self._db:
+            cursor = self._db.execute(
+                "INSERT INTO seen_films (profile_id, tmdb_id, title, year, source, added_at) "
+                "SELECT w.profile_id, i.tmdb_id, MIN(i.title), MIN(i.year), 'letterboxd', ? "
+                "FROM watched w JOIN film_ids i ON i.film_key = w.film_key "
+                "WHERE w.profile_id = ? AND i.tmdb_id IS NOT NULL AND NOT EXISTS "
+                "(SELECT 1 FROM seen_films s WHERE s.profile_id = w.profile_id AND s.tmdb_id = i.tmdb_id) "
+                "GROUP BY w.profile_id, i.tmdb_id",
+                (now, profile_id),
+            )
+            self._db.execute(_FILL_POSTERS, (profile_id,))
+        return cursor.rowcount
 
     def list_seen(self, *, profile_id: int) -> list[dict]:
         """Newest viewing first; the ones without a day after those with one, newest added first."""

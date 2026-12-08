@@ -77,6 +77,8 @@ Der Name `watched` steht also schon für zwei andere Dinge. Die neue Tabelle hei
 
 **Erledigt (2026-12-08, Teil 2):** Rest von G2: „Mark watched“ auch bei Filmen aus der Suche (im Drawer mit Formular, auf Seiten ohne Drawer sofort „heute“), Taste `w` (heute, ohne Sterne; `g w` bleibt „Gehe zur Watchlist“). G3: Seite `/seen` (Menüpunkt „Seen“), vom Server gezeichnet, Gruppen nach Monat, „Some day“ zuletzt, Suche nach Titel, „Remove“ je Sichtung. Bewusst weggelassen: eine Tabellen-Ansicht; der Titel führt zu TMDB, weil gesehene Filme nicht mehr im Grid stehen.
 
+**Erledigt (2026-12-08, Teil 3):** G4. Settings → Data „Add films you have seen“: Letterboxd `diary.csv`, `watched.csv`, `ratings.csv` und IMDb `ratings.csv` (nur Filme, keine Serien), mit Vorschau (`/api/seen/import/preview`, `/api/seen/import`, `list_import.parse_seen_csv`, `store.import_seen`). Doppelte (Film + Tag) werden übersprungen; ein Eintrag mit Tag füllt einen ohne Tag. Das Poster kommt aus `films`, wo vorhanden. Der tägliche `/films/`-Abruf trägt Filme mit bekannter TMDB-ID als `source = 'letterboxd'` ohne Tag ein (`adopt_letterboxd_seen`), einmal pro Film. Die Liste „Watched here“ unter Settings → Data ist weg; die Seite „Seen“ ersetzt sie. Grenze: Wer eine Letterboxd-Sichtung hier entfernt, bekommt sie beim nächsten Abruf zurück. Offen: Filter „Seen“ im Grid (Punkt 3), G5.
+
 ## Offene Fragen
 
 1. **Mehrmals sehen:** Jede Sichtung als eigene Zeile (Tagebuch, wie Letterboxd) oder nur „gesehen“ mit dem letzten Datum? Vorschlag: eigene Zeilen.

@@ -256,3 +256,37 @@ def test_a_bad_file_is_refused(client, calls, body, status):
     answer = client.post("/api/watchlist/import/preview", json=body)
     assert answer.status_code == status and answer.get_json()["error"]
     assert client.post("/api/watchlist/import", json={"films": "x"}).status_code == 400
+
+
+DIARY_CSV = (
+    "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n"
+    "2026-11-03,Heat,1995,https://boxd.it/a,4.5,,,2026-11-02\n"
+    "2026-10-02,Heat,1995,https://boxd.it/b,4,Yes,,2026-10-01\n"
+    "2026-10-02,Nope,2001,https://boxd.it/c,,,,2026-10-01\n"
+)
+
+
+def test_a_diary_import_adds_each_viewing_once_and_dates_an_undated_one(client, store, monkeypatch, calls):
+    monkeypatch.setattr(tmdb, "search_movie_id", lambda title, year, api_key=None: {"Heat": 949}.get(title))
+    client.post("/api/seen", json={"tmdb_id": 949, "title": "Heat", "seen_on": "2026-10-01"})
+    preview = client.post("/api/seen/import/preview", json={"csv": DIARY_CSV}).get_json()
+    assert preview == {
+        "found": 2,
+        "already": 1,
+        "new": [{"tmdb_id": 949, "title": "Heat", "year": 1995, "seen_on": "2026-11-02", "rating": 4.5}],
+        "missing": ["Nope"],
+    }
+    assert client.post("/api/seen/import", json={"films": preview["new"] + ["junk"]}).get_json() == {
+        "added": 1,
+        "dated": 0,
+    }
+    days = [(entry["seen_on"], entry["source"]) for entry in store.list_seen(profile_id=1)]
+    assert days == [("2026-11-02", "import"), ("2026-10-01", "app")]
+    again = client.post("/api/seen/import/preview", json={"csv": DIARY_CSV}).get_json()
+    assert again["new"] == [] and again["already"] == 2
+
+
+def test_a_bad_seen_file_is_refused(client, calls):
+    answer = client.post("/api/seen/import/preview", json={"csv": "a,b\n1,2\n"})
+    assert answer.status_code == 400 and answer.get_json()["error"]
+    assert client.post("/api/seen/import", json={"films": "x"}).status_code == 400

@@ -299,3 +299,24 @@ def test_a_watchlist_csv_shows_what_it_adds_then_adds_and_scans(app_server, page
     expect(preview).to_contain_text("Added 2 films. A scan has started")
     items = app_server["store"].list_watchlist_items(profile_id=1)
     assert [item["tmdb_id"] for item in items] == [348, 949]  # oldest first: Heat is the newest
+
+
+def test_a_diary_csv_shows_what_it_adds_then_adds_the_viewings(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/settings/data")
+    csv_text = (
+        "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n"
+        "2026-11-03,Heat,1995,x,4.5,,,2026-11-02\n2026-10-03,Alien,1979,y,,,,2026-10-02\n"
+    )
+    page.locator("#import-seen").set_input_files(
+        files=[{"name": "diary.csv", "mimeType": "text/csv", "buffer": csv_text.encode()}]
+    )
+    preview = page.locator("#seen-preview")
+    expect(preview).to_have_text("2 found · 0 already there · 2 new.")
+    page.get_by_role("button", name="Add 2 viewings").click()
+    expect(preview).to_have_text("Added 2 viewings. They are on the Seen page.")
+    seen = app_server["store"].list_seen(profile_id=1)
+    assert [(entry["tmdb_id"], entry["seen_on"], entry["rating"]) for entry in seen] == [
+        (949, "2026-11-02", 4.5),
+        (348, "2026-10-02", None),
+    ]

@@ -45,6 +45,60 @@ def parse_list_csv(text: str) -> list[dict]:
     return films
 
 
+def _number(value: str | None) -> float | None:
+    try:
+        return float(value) if value else None
+    except ValueError:
+        return None
+
+
+def parse_seen_csv(text: str) -> list[dict]:
+    """Viewings from Letterboxd (diary.csv, watched.csv, ratings.csv) or IMDb ratings.csv.
+
+    Each row: title, year, imdb_id, seen_on (None when the file has no watch date) and rating (0.5-5 or None).
+    """
+    text = text.lstrip("﻿")
+    columns = next(csv.reader(io.StringIO(text)), [])
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if "Your Rating" in columns:  # IMDb: 1-10, halved to stars; the day it was rated stands for the viewing
+        films = []
+        for row in rows:
+            kind = (row.get("Title Type") or "").lower()
+            if not _IMDB_ID.fullmatch((row.get("Const") or "").strip()) or (kind and "movie" not in kind):
+                continue
+            rating = _number(row.get("Your Rating"))
+            films.append(
+                {
+                    "title": (row.get("Title") or "").strip(),
+                    "year": tmdb.clean_year(row.get("Year") or None),
+                    "imdb_id": row["Const"].strip(),
+                    "seen_on": (row.get("Date Rated") or "").strip() or None,
+                    "rating": round(rating) / 2 if rating else None,
+                }
+            )
+    elif (
+        "Name" in columns
+    ):  # Letterboxd: only the diary knows the day; "Date" elsewhere is the day it was logged
+        films = [
+            {
+                "title": (row.get("Name") or "").strip(),
+                "year": tmdb.clean_year(row.get("Year") or None),
+                "imdb_id": None,
+                "seen_on": (row.get("Watched Date") or "").strip() or None,
+                "rating": _number(row.get("Rating")),
+            }
+            for row in rows
+            if (row.get("Name") or "").strip()
+        ]
+    else:
+        raise ValueError("This is not a diary, watched or ratings export from Letterboxd or IMDb.")
+    if not films:
+        raise ValueError("No films found in this file.")
+    if len(films) > MAX_ROWS:
+        raise ValueError(f"At most {MAX_ROWS} films can be imported at once.")
+    return films
+
+
 def find_ids(films: list[dict], store: Store, api_key: str | None) -> list[dict]:
     """Each film with its TMDB id (None when TMDB has no match); a TmdbError stops the whole import."""
 
