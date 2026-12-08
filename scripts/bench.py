@@ -107,6 +107,16 @@ def main() -> int:
                 elapsed, sizes[path] = timed(client, path)
                 times.append(elapsed)
             print(f"{path:<18}{statistics.median(times):>10.1f}{p95(times):>10.1f}{sizes[path]:>10}")
+        tag = client.get("/api/latest").headers.get("ETag", "")
+        if tag:  # a revalidation that matches: no body, no JSON, no gzip
+            times = []
+            for _ in range(args.runs):
+                start = time.perf_counter()
+                answer = client.get("/api/latest", headers={"If-None-Match": tag})
+                times.append((time.perf_counter() - start) * 1000)
+                assert answer.status_code == 304
+            label = "/api/latest 304"
+            print(f"{label:<18}{statistics.median(times):>10.1f}{p95(times):>10.1f}{len(answer.data):>10}")
         if args.lock:
             lock_wait(app_module, client, args.runs)
         app_module._STORE.close()
