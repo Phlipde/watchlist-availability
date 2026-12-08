@@ -18,6 +18,7 @@ import {createScanFlow} from './scan-flow.js';
 import {createTonightPage} from './tonight-page.js';
 import {createCompare} from './compare.js';
 import {createFilmFlags} from './film-flags.js';
+import {createBulkSelect} from './bulk-select.js';
 import {createFilmDetails} from './film-details.js';
 import {createKeyboardNav} from './keyboard-nav.js';
 import {initPhoneSheet} from './phone-sheet.js';
@@ -191,6 +192,7 @@ const state = createAppState();
       const note = typed && results.querySelector(`.favorite-note[data-key="${CSS.escape(typed.key)}"]`);
       if (note) { note.value = typed.value; note.focus(); note.setSelectionRange(typed.start, typed.end); }
       applyRoving();
+      bulkSelect.mark();
       if (heldKey && !note && document.activeElement === document.body) results.querySelector(`.film-open[data-key="${CSS.escape(heldKey)}"]`)?.focus();
       openPendingFilm();
       document.getElementById('unavailable-panel').hidden = view.unavailable.length === 0;
@@ -310,7 +312,8 @@ const state = createAppState();
       loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final), showTogether: () => togetherGrid.show(),
     });
     const togetherGrid = createTogetherGrid({state, view: VIEW, filterBar, populateGenres, renderFilms, showToast});
-    const {loadFavorites, setFlag, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
+    const {loadFavorites, setFlag, setMany, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
+    const bulkSelect = createBulkSelect({results, setMany});
     document.getElementById('empty-reset').addEventListener('click', () => filterBar.resetAll());
     document.getElementById('empty-subscriptions').addEventListener('click', () => filterBar.setServices(mySubscriptions()));
     document.getElementById('empty-ways').addEventListener('click', event => {

@@ -72,3 +72,12 @@
 .keyword-list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: var(--fs-body); }
 .keyword-list li:hover, .keyword-list li[aria-selected="true"] { background: rgb(255 255 255 / 0.08); }
 .keyword-list[hidden] { display: none; }
+
+/* W6 bulk */
+/* Select mode: a ring on every card, a filled check on the ticked ones; the compare box and bar make room. */
+.film .pick-mark { position: absolute; top: 8px; left: 8px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: rgb(0 0 0 / .5); color: transparent; font-size: 16px; pointer-events: none; }
+.film.is-picked .pick-mark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.film.is-picked > .poster { outline: 3px solid var(--accent); outline-offset: -3px; }
+body.select-mode .comparison-toggle, body.select-mode .poster-actions, body.select-mode #compare-bar { display: none; }
+#select-count { white-space: nowrap; }
+@media (max-width: 800px) { body.select-mode { padding-bottom: calc(64px + 56px + env(safe-area-inset-bottom)); } }

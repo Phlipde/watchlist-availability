@@ -13,16 +13,62 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     state.favorites = new Map(favorites.map(movie => [movie.key, movie]));
     state.flags = new Map(flags.map(entry => [entry.key, entry]));
   }
+  // A Not now that ran out counts as off.
+  const hasFlag = (key, flag) => { const entry = state.flags.get(key); return entry?.flag === flag && (flag === 'watched' || flag === 'seen' || entry.until > Date.now() / 1000); };
+  // One film's flag on the server and in the state (`kind` null takes it off); false when it failed.
+  async function saveFlag(key, kind) {
+    const url = `/api/flags/${encodeURIComponent(key)}`;
+    const response = await (kind ? fetch(url, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({flag: kind})}) : fetch(url, {method: 'DELETE'})).catch(() => null);
+    if (!response?.ok) return false;
+    if (kind) state.flags.set(key, await response.json()); else state.flags.delete(key);
+    return true;
+  }
+  // The selection bar: Hide, Not now or Favorite for several films; one redraw and one toast whose Undo puts each film back.
+  // Films that already have it are left alone (setFlag would toggle them off).
+  async function setMany(keys, action) {
+    const films = new Map([...state.films, ...state.unavailable].map(film => [filmKey(film), film]));
+    let wanted;
+    let save;
+    let undoOne;
+    if (action === 'favorite') {
+      wanted = keys.filter(key => !state.favorites.has(key) && films.has(key));
+      save = async key => {
+        const response = await fetch('/api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key, ...films.get(key)})}).catch(() => null);
+        if (response?.ok) state.favorites.set(key, {...films.get(key), key, status: 'plan', notes: ''});
+        return Boolean(response?.ok);
+      };
+      undoOne = async key => {
+        const response = await fetch(`/api/favorites/${encodeURIComponent(key)}`, {method: 'DELETE'}).catch(() => null);
+        if (response?.ok) state.favorites.delete(key);
+        return Boolean(response?.ok);
+      };
+    } else {
+      wanted = keys.filter(key => !hasFlag(key, action));
+      const before = new Map(wanted.map(key => [key, state.flags.get(key)?.flag ?? null]));
+      save = key => saveFlag(key, action);
+      undoOne = key => saveFlag(key, before.get(key));
+    }
+    const saved = await Promise.all(wanted.map(save));
+    const changed = wanted.filter((_, index) => saved[index]);
+    const failed = wanted.length - changed.length;
+    const count = changed.length === 1 ? '1 film' : `${changed.length} films`;
+    const done = {watched: `${count} hidden away`, not_now: `${count} set aside for 30 days`, favorite: `${count} added to favorites`}[action];
+    const undo = changed.length ? async () => {
+      const back = await Promise.all(changed.map(undoOne));
+      renderFilms();
+      if (back.includes(false)) showToast('Could not undo every change. Reload the page and try again.', true);
+    } : null;
+    showToast(failed ? `${done}; ${failed} could not be saved. Reload the page and try again.` : `${done}.`, failed > 0, undo);
+    renderFilms();
+  }
   // Watched / Not now from the card menu, the details and the keys; "Undo" puts the film back for five seconds.
   async function setFlag(key, flag) {
     const before = state.flags.get(key);
-    const turnOff = before?.flag === flag && (flag === 'watched' || flag === 'seen' || before.until > Date.now() / 1000);
-    const request = (target, kind) => (kind ? fetch(`/api/flags/${encodeURIComponent(target)}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({flag: kind})}) : fetch(`/api/flags/${encodeURIComponent(target)}`, {method: 'DELETE'}));
+    const turnOff = hasFlag(key, flag);
     const apply = async kind => {
-      const response = await request(key, kind).catch(() => null);
-      if (!response?.ok) { showToast('Could not save this. Reload the page and try again.', true); return false; }
-      if (kind) state.flags.set(key, await response.json()); else state.flags.delete(key);
-      return true;
+      if (await saveFlag(key, kind)) return true;
+      showToast('Could not save this. Reload the page and try again.', true);
+      return false;
     };
     if (!(await apply(turnOff ? null : flag))) return;
     const title = [...state.films, ...state.unavailable].find(film => filmKey(film) === key)?.title || 'Film';
@@ -117,5 +163,5 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
   [results, document.getElementById('tonight-rows')].forEach(area => area?.addEventListener('click', event => { const favoriteButton = event.target.closest('.favorite'); if (favoriteButton) { event.preventDefault(); toggleFavorite(favoriteButton); } }));
   results.addEventListener('change', event => { if (event.target.classList.contains('favorite-status')) updateFavoriteField(event.target); });
   results.addEventListener('change', event => { if (event.target.classList.contains('favorite-note')) updateFavoriteField(event.target); });
-  return {loadFavorites, setFlag, toggleFavorite, updateFavoriteField};
+  return {loadFavorites, setFlag, setMany, toggleFavorite, updateFavoriteField};
 }
