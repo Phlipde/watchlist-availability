@@ -89,6 +89,7 @@ def lookup_film(
         "poster_path": poster_path,
         "details": details or {},
         "release": ((details or {}).get("release_dates") or {}).get(country) or {},
+        "local_title": ((details or {}).get("titles") or {}).get(country),
         "letterboxd_rating": lb_rating,
         "providers": {provider: set(kinds) for provider, kinds in providers.items()},
     }

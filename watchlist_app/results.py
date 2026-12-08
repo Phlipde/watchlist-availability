@@ -55,6 +55,7 @@ def make_film(entry: WatchlistEntry, found: dict, targets: dict[str, str] | None
         vote_count=details.get("vote_count"),
         director=details.get("director"),
         original_title=details.get("original_title"),
+        local_title=found.get("local_title"),
         imdb_id=details.get("imdb_id"),
         cast=list(details.get("cast") or []),
         keywords=list(details.get("keywords") or []),

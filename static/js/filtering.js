@@ -77,7 +77,7 @@ function commonMatches(film, filters, context) {
     && (filters.favoriteStatus === 'all' || context.favorites.get(key)?.status === filters.favoriteStatus)
   );
   return favoriteMatch
-    && [film.title, film.director, ...(film.cast || []), ...(film.keywords || [])]
+    && [film.title, film.local_title, film.director, ...(film.cast || []), ...(film.keywords || [])]
       .filter(Boolean)
       .some(value => String(value).toLowerCase().includes(filters.query))
     && genresMatch(filters.genres, film.genres)

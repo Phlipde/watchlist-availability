@@ -14,7 +14,7 @@ class TestMovieBundle:
         assert get.call_count == 1
         assert (
             get.call_args[1]["params"]["append_to_response"]
-            == "videos,watch/providers,credits,keywords,recommendations,similar,release_dates"
+            == "videos,watch/providers,credits,keywords,recommendations,similar,release_dates,translations"
         )
         assert bundle["poster_path"] == "/p.jpg"
         assert bundle["details"]["runtime"] == 148
@@ -233,3 +233,20 @@ class TestCheckKey:
                 tmdb.check_key("wrong")
         with pytest.raises(tmdb.TmdbError, match="No TMDB key"):
             tmdb.check_key(None)
+
+
+def test_local_titles_per_country_only_where_they_differ():
+    movie = {
+        **MOVIE,
+        "title": "The Title",
+        "translations": {
+            "translations": [
+                {"iso_3166_1": "DE", "iso_639_1": "de", "data": {"title": "Der Titel"}},
+                {"iso_3166_1": "US", "iso_639_1": "en", "data": {"title": "The Title"}},
+                {"iso_3166_1": "FR", "iso_639_1": "fr", "data": {"title": ""}},
+            ]
+        },
+    }
+    with patch("watchlist_app.tmdb._http_get", return_value=response(movie)):
+        bundle = tmdb.get_movie_bundle(27205, API_KEY)
+    assert bundle["details"]["titles"] == {"DE": "Der Titel"}

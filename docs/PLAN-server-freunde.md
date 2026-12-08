@@ -67,6 +67,29 @@ Quelle: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use), Stand 2
 
 **Grobe Rechnung:** 10 Freunde mit je 300 Filmen ergeben vielleicht 2 000 verschiedene Filme. Heute: höchstens 2 000 Anfragen pro Tag. Mit den Punkten 2 und 3: eher 100 bis 300 pro Tag. Beides liegt weit unter jedem Limit.
 
+### Was TMDB noch bietet (Anwendungsbereiche)
+
+Stand 08.12.2026. „Günstig“ heißt: kommt in derselben Anfrage pro Film mit (`append_to_response`), kostet also keine zusätzliche Anfrage.
+
+**Schon da (gleiche Anfrage):** Trailer (`videos`), Regie und Besetzung (`credits`), Schlagwörter (`keywords`), ähnliche Filme (`recommendations`, `similar` → `similar_ids`), Kino- und Heimstart pro Land (`release_dates` → „in cinemas“, „at home“), Altersfreigabe mit Filter, Suche nach Regie, Besetzung und Schlagwort, Anbieter (`watch/providers`).
+
+**Neu gebaut:** Titel im eigenen Land (`translations` → `local_title`). Der Drawer zeigt ihn unter dem Titel, die Suche und der Suchfilter finden Filme auch über ihn. Wirkt erst nach dem nächsten Scan (`FILM_FORMAT` 5).
+
+**Möglich, gleiche Anfrage (günstig, noch nicht gebaut):**
+- Beschreibung auf Deutsch: steckt schon in `translations` (`overview` pro Sprache). Anwendung: Drawer zeigt die Beschreibung in der Sprache des Landes. Bewusst noch nicht gebaut, weil die Oberfläche Englisch ist; erst zusammen mit einer deutschen Oberfläche sinnvoll.
+
+**Möglich, aber mit Extra-Anfragen (nicht günstig):**
+- Discover mit `with_watch_providers` und `watch_region`: „Was läuft auf meinen Diensten“ über die Watchlist hinaus. Eine Anfrage pro Seite und Land; nur bei Bedarf laden und kurz cachen.
+- Trending und Upcoming: je eine Anfrage pro Tag und Land, für eine Startseite mit Vorschlägen.
+- Serien (`/tv`): eigener Datentyp, Staffeln, eigene Anbieter. Großer Umbau.
+- „Ähnliche Filme“ mit Anbietern: braucht eine Anfrage pro Vorschlag (darum bisher offen).
+
+**Beachten:**
+- Anbieterdaten kommen von JustWatch. Hinweis „Daten von JustWatch“ steht auf der About-Seite und muss bleiben.
+- Die API liefert keine direkten Links zu den Diensten, nur die TMDB-Seite „Where to watch“.
+- Anbieterdaten sind lückenhaft, vor allem bei Leih-Shops und kleinen Ländern.
+- Ein Schlüssel für alle (siehe oben), Cache höchstens 6 Monate (die Löschung nach 5 Monaten läuft schon).
+
 ## 3. Wo die App laufen kann (kostenlos)
 
 | Option | Kosten | Vorteile | Nachteile |

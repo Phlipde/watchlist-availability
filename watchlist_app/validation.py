@@ -108,6 +108,7 @@ def clean_film(data) -> dict | None:
         vote_count=integer(data.get("vote_count"), 0, 10**9),
         director=text(data.get("director"), 200),
         original_title=text(data.get("original_title"), 300),
+        local_title=text(data.get("local_title"), 300),
         imdb_id=_matching(data.get("imdb_id"), _IMDB_RE),
         cast=[person[:200] for person in cast[:MAX_PEOPLE] if isinstance(person, str)]
         if isinstance(cast, list)

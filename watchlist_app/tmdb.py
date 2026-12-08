@@ -103,6 +103,7 @@ def _details_from_movie(data: dict, tmdb_id: int) -> dict:
         "collection": (data.get("belongs_to_collection") or {}).get("name") or None,
         "similar_ids": _similar_ids(data, tmdb_id),
         "release_dates": _release_dates(data),
+        "titles": _local_titles(data),
         "original_language": data.get("original_language") or None,
         "original_title": data.get("original_title") or None,
         "imdb_id": data.get("imdb_id") or None,
@@ -111,7 +112,7 @@ def _details_from_movie(data: dict, tmdb_id: int) -> dict:
 
 
 # Everything the scan needs about a film comes in this one request.
-_APPENDED = "videos,watch/providers,credits,keywords,recommendations,similar,release_dates"
+_APPENDED = "videos,watch/providers,credits,keywords,recommendations,similar,release_dates,translations"
 _CINEMA_TYPES = {2, 3}  # TMDB release types: limited and wide theatrical
 _HOME_TYPES = {4, 5}  # digital and physical
 
@@ -141,6 +142,16 @@ def _release_dates(data: dict) -> dict[str, dict[str, str]]:
         if info:
             result[code] = info
     return result
+
+
+def _local_titles(data: dict) -> dict[str, str]:
+    """Per country the title the film goes by there ("DE": "Die Verurteilten"), where it differs."""
+    titles: dict[str, str] = {}
+    for item in (data.get("translations") or {}).get("translations", []):
+        code, title = item.get("iso_3166_1"), ((item.get("data") or {}).get("title") or "").strip()
+        if isinstance(code, str) and title and title != data.get("title") and code not in titles:
+            titles[code] = title
+    return titles
 
 
 def _similar_ids(data: dict, tmdb_id: int) -> list[int]:
