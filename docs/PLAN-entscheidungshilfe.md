@@ -79,8 +79,8 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 **W8. Zuletzt angesehen und Suchverlauf** — `search.js`, `profile-storage.js`
 - [ ] Die letzten 10 geöffneten Filme und die letzten Suchen im Suchdialog, pro Profil im Browser gespeichert, mit „Clear“.
 
-**W9. Swipe auf Karten — braucht deine Entscheidung**
-- [ ] Nur im Watchlist-Raster auf dem Handy: rechts = Favorit, links = Not now, immer mit Undo. Auf Tonight nicht (kollidiert mit den waagrechten Reihen und der Zurück-Geste des Handys).
+**W9. Swipe auf Karten — abgelehnt (Entscheidung 2026-12-07)**
+- [–] Nur im Watchlist-Raster auf dem Handy: rechts = Favorit, links = Not now, immer mit Undo. Auf Tonight nicht (kollidiert mit den waagrechten Reihen und der Zurück-Geste des Handys).
 
 ### Später oder geparkt
 
