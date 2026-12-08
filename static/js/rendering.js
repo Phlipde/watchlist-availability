@@ -76,8 +76,14 @@ export function wayItems(film, context) {
 // The logos are no links (tap shows the name); "+N" opens the details at "Other services".
 function wayLine(film, key, context) {
   const {way, items} = wayItems(film, context);
-  if (!items.length) return `<div class="best-way is-muted"><span class="best-way-link is-static" tabindex="0"><i class="ti ti-ban way-none" aria-hidden="true"></i><span class="way-text">${escapeHtml(wayText(way))}</span></span></div>`;
-  return `<div class="best-way${way.muted ? ' is-muted' : ''}">${logoStackHtml(items, {key})}</div>`;
+  if (!items.length) return `<div class="best-way is-muted"><span class="best-way-link is-static" tabindex="0"><i class="ti ti-ban way-none" aria-hidden="true"></i><span class="way-text">${escapeHtml(wayText(way))}</span></span></div>${statusPill(way)}`;
+  return `<div class="best-way${way.muted ? ' is-muted' : ''}">${logoStackHtml(items, {key})}</div>${statusPill(way)}`;
+}
+
+// One status per card from the same best way: included in a ticked service, or it costs extra (rent, buy, abroad, not yours).
+export function statusPill(way) {
+  if (['free', 'flatrate', 'ads'].includes(way.kind)) return '<span class="pill pill-ok card-status">On your services</span>';
+  return way.kind === 'none' ? '' : '<span class="pill pill-warn card-status">Extra cost</span>';
 }
 
 export function changeBadgesFor(film, selected) {
@@ -106,8 +112,8 @@ export function filmCard(film, section, context) {
   const poster = film.poster_path ? `<img src="${sized(context.imageBaseUrl, 'w342')}${escapeHtml(film.poster_path)}" srcset="${['w185', 'w342', 'w500'].map(size => `${sized(context.imageBaseUrl, size)}${escapeHtml(film.poster_path)} ${size.slice(1)}w`).join(', ')}" sizes="(max-width: 800px) 45vw, 220px" alt="" loading="lazy">` : `<div class="no-poster" aria-hidden="true"><span class="no-poster-title">${escapeHtml(film.title)}</span>${film.year ? `<span class="no-poster-year">${escapeHtml(String(film.year))}</span>` : ''}</div>`;
   // Letterboxd first (the community the watchlist comes from), TMDB when Letterboxd has no value yet.
   const rating = numberText(film.letterboxd_rating)
-    ? `<span aria-hidden="true">★</span><span class="visually-hidden">Letterboxd</span> ${Number(film.letterboxd_rating).toFixed(1)}`
-    : Number(film.rating) > 0 ? `TMDB ${Number(film.rating).toFixed(1)}` : '';
+    ? `<span class="rating" data-tip="Letterboxd rating"><span aria-hidden="true">★ LB</span><span class="visually-hidden">Letterboxd rating</span> ${Number(film.letterboxd_rating).toFixed(1)}</span>`
+    : Number(film.rating) > 0 ? `<span class="rating" data-tip="TMDB rating"><span aria-hidden="true">★ TMDB</span><span class="visually-hidden">TMDB rating</span> ${Number(film.rating).toFixed(1)}</span>` : '';
   // Only the essentials on the card; runtime, director and genres are in the details (Tonight adds "ends 22:41" in the evening).
   const ends = context.endsFrom ? endTime(film.runtime, context.endsFrom) : '';
   const meta = [numberText(film.year, 'Year unknown'), rating, ends && `ends ${ends}`].filter(Boolean).join(' · ');
