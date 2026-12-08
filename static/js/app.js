@@ -41,7 +41,10 @@ const state = createAppState();
     const filterBar = createFilterBar({state, config: window.WATCHLIST_CONFIG, mySubscriptions, freeServices, rentalShops, onChange: () => renderFilms(), setFavoritesOnly: on => setFavoritesOnly(on)});
     initPopovers(document);
     const results = document.getElementById('results');
-    const regionLabel = new Intl.DisplayNames(['en'], {type: 'region'});
+    // Country names, each looked up once: a redraw with abroad on asks for the same few hundred names again and again.
+    const regionNames = new Intl.DisplayNames(['en'], {type: 'region'});
+    const regionCache = new Map();
+    const regionLabel = {of: code => (regionCache.has(code) ? regionCache.get(code) : regionCache.set(code, regionNames.of(code)).get(code))};
     const {showToast} = createToast();
     const watchedKeys = () => new Set([
       ...[...state.favorites.values()].filter(film => film.status === 'watched').map(film => film.key),

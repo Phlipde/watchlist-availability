@@ -142,7 +142,7 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 - [x] (gebaut 29.11.2026: Abschnitt „Sync and problems“ auf `/settings/data` mit letztem Sync je Quelle, Fehlern der letzten 7 Tage und Filmen ohne TMDB-Treffer samt Link zu `/settings/matches`; Benachrichtigungsfehler werden nirgends gespeichert, nur im Server-Log) **Fehlerlog** unter Settings → Data: letzter Sync je Quelle, Fehler der letzten 7 Tage, Filme ohne TMDB-Treffer mit „Match manually“.
 - [x] (Install-Hinweis nicht gebaut) **PWA:** Manifest, Service Worker (App-Shell + letzte Daten offline, „Stand von …“-Hinweis), Install-Hinweis einmalig.
 - [x] (ohne Blur-Platzhalter und ohne WebP/AVIF, TMDB liefert JPEG) **Bilder:** Poster in passender Größe (Raster w185, Retina w342, Drawer w500), WebP/AVIF wenn möglich, `loading="lazy"`, feste Seitenverhältnisse, Blur-Platzhalter.
-- [ ] **Virtualisierte Liste** ab ca. 200 Karten.
+- [~] (2026-12-08: Karten haben schon `content-visibility: auto`, das Layout kostet ~25 ms. Gemessen pro Neuaufbau (Sortierwechsel, warm): 177 Karten ~160 ms, 382 Karten (Here and abroad) vorher ~410 ms, jetzt ~280 ms, weil Ländernamen gecacht und je Sortierung nur einmal nachgeschlagen werden. Rest: `renderResults` ~0,3 ms je Karte, `fitBar` ~5 Layouts. Eine echte virtuelle Liste würde Strg+F, Pfeiltasten über nicht gezeichnete Reihen, Alle auswählen und viele Tests brechen; offen als Entscheidung) **Virtualisierte Liste** ab ca. 200 Karten.
 - [x] **Tests** für: bester Weg, Katalog-Mapping, Länder-Reihenfolge, Ereignisse Neu/Bald weg/Weg, Zählung mit/ohne Ausland, Filmreihen-Reihenfolge, Schlagwort-Filter, Bewertungsfilter.
 
 ## B2. Tonight und Suche

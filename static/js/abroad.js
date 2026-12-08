@@ -32,7 +32,9 @@ export function countryScore(code, region, config = COUNTRY_CONFIG) {
 
 // Best first; a tie is alphabetical by the shown name.
 export function rankCountries(codes, region, nameOf = code => code, config = COUNTRY_CONFIG) {
-  return [...codes].sort((a, b) => countryScore(b, region, config) - countryScore(a, region, config) || nameOf(a).localeCompare(nameOf(b)));
+  // Each name once, not per comparison: Intl.DisplayNames lookups made a redraw with abroad on ~80 ms slower.
+  const names = new Map([...codes].map(code => [code, nameOf(code)]));
+  return [...names.keys()].sort((a, b) => countryScore(b, region, config) - countryScore(a, region, config) || names.get(a).localeCompare(names.get(b)));
 }
 
 const WATCH = ['free', 'ads', 'flatrate'];
