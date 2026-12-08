@@ -13,6 +13,7 @@ from watchlist_app.models import WatchlistEntry
 from watchlist_app.scan_service import ScanService, perform_scan, result_stats, watchlist_key
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
+from watchlist_app.trends import WATCHLIST_ROW
 
 ENTRIES = [WatchlistEntry("Heat", 1995)]
 
@@ -440,6 +441,8 @@ class TestProfiles:
         assert store.latest_scan("DE", profile_id=anna)["id"] == stored["scan_id"]
         assert store.latest_scan("DE", profile_id=1) is None and store.list_jobs(profile_id=1) == []
         assert store.service_history("DE", profile_id=anna) and not store.service_history("DE", profile_id=1)
+        # The Stats trends: watchlist size and films on the own services, one row a day.
+        assert WATCHLIST_ROW in store.service_history("DE", profile_id=anna)
         assert service.status(job_id, profile_id=anna)["results"][0]["only_on_my_services"] is True
 
     def test_a_restart_resumes_each_profile_with_its_own_profile(self, store, settings, anna):
