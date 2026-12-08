@@ -51,6 +51,12 @@ def test_escape_leaves_select_mode(app_server, page):
     page.locator("#select-toggle").click()
     page.locator("article.film").first.locator(".film-open").click()
     expect(page.locator("article.film.is-picked")).to_have_count(1)
+    # On a narrow bar the range menus move into "More filters" and stay open there; that is no open menu.
+    page.evaluate(
+        "document.querySelectorAll('details.filter-pop')"
+        ".forEach(d => { d.classList.add('is-moved'); d.open = true; })"
+    )
+    page.evaluate("document.querySelectorAll('details.filter-group').forEach(d => { d.open = true; })")
     page.keyboard.press("Escape")
     expect(page.locator("#select-bar")).to_be_hidden()
     expect(page.locator("#select-toggle")).to_have_attribute("aria-pressed", "false")

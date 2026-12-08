@@ -61,7 +61,7 @@ export function createBulkSelect({results, setMany}) {
   document.addEventListener('keydown', event => {
     if (!on || event.key !== 'Escape') return;
     // Escape belongs to an open dialog, menu or the phone filter sheet first.
-    if (document.querySelector('.modal.show, dialog[open], details[open]:not(.unavailable)') || document.body.classList.contains('tools-open')) return;
+    if (document.querySelector('.modal.show, dialog[open], details.filter-pop[open]:not(.is-moved)') || document.body.classList.contains('tools-open')) return;
     if (bar.contains(document.activeElement)) toggle.focus();
     setMode(false);
   });
