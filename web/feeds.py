@@ -86,6 +86,18 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             for c in store.recent_changes(s.country, time.time() - 7 * 24 * 3600, profile_id=pid)
             if c["provider"] in own
         ]
+        # TMDB and JustWatch give no end dates, so "leaving soon" cannot be known: this lists the
+        # watchlist and favorite films that LEFT one of the own services in the last 7 days.
+        wanted = {f["key"] for f in store.list_favorites(profile_id=pid)} | {
+            r["key"] for r in (scan["results"] if scan else [])
+        }
+        left = sorted(
+            {
+                (c["title"], c["provider"])
+                for c in week
+                if c["change"] == "removed" and c["film_key"] in wanted
+            }
+        )
         deadlines = costs.reminders({s.country: s.costs(s.country)})
         upcoming = next((item for item in deadlines if item["days"] >= 0), None)
         overview = costs.overview(
@@ -98,6 +110,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             {
                 "new_on_my_services": len({c["film_key"] for c in week if c["change"] == "added"}),
                 "gone_from_my_services": len({c["film_key"] for c in week if c["change"] == "removed"}),
+                "left_recently": [{"title": t, "service": p} for t, p in left],
                 "next_subscription_deadline": upcoming,
                 "watchlist_coverage": overview["coverage"]["percent"],
                 "films_available": overview["coverage"]["covered"],
