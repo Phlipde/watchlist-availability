@@ -8,7 +8,6 @@ from tests.helpers import BUNDLE
 from tests.test_store_migration import _v1_database
 from watchlist_app import store as store_module
 from watchlist_app import store_base
-from watchlist_app.models import Film
 from watchlist_app.store import SCHEMA_VERSION, Store
 
 
@@ -201,10 +200,10 @@ class TestBackup:
         assert fresh.recent_changes("DE", 0, profile_id=1)[0]["created"] == 50.0
         restored = fresh.latest_scan("DE", profile_id=1)
         assert restored["created"] == 20.0
-        assert restored["results"][0] == {
-            **Film(title="Heat", year=1995, tmdb_id=949).to_dict(),
-            "providers": {"Netflix": ["flatrate"]},
-        }
+        # The scan reads Heat's details from the films table of the store it came from.
+        heat = restored["results"][0]
+        assert (heat["title"], heat["runtime"], heat["overview"]) == ("Heat", 148, "A thief.")
+        assert heat["providers"] == {"Netflix": ["flatrate"]}
         assert fresh.get_id("lb:heat-1995")["source"] == "manual"
         # Restoring the same file twice adds nothing.
         assert fresh.import_backup(backup) == {

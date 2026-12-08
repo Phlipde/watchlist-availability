@@ -5,7 +5,7 @@ Stand 08.12.2026. Noch nicht gebaut, nur geplant.
 ## Ziel
 
 - Wer kein Letterboxd hat, führt seine Watchlist direkt in der App: Filme suchen, hinzufügen, entfernen, importieren.
-- Wer Letterboxd hat, kann beides nutzen. Die eigene Liste ergänzt dann die Letterboxd-Liste.
+- Wer Letterboxd hat, kann beides nutzen. Die eigene Liste **ergänzt** die Letterboxd-Liste (entschieden 08.12.2026). Abruf über den Benutzernamen und Import aus Letterboxd bleiben.
 - Alles andere bleibt gleich: Dienste, Filter, Tonight, Together, Benachrichtigungen.
 
 ## Wo Letterboxd heute steckt
@@ -67,6 +67,5 @@ Stand 08.12.2026. Noch nicht gebaut, nur geplant.
 
 ## Offene Fragen
 
-1. Soll die eigene Liste die Letterboxd-Liste **ergänzen**, also beide zusammen (Vorschlag), oder pro Profil **ersetzen** (entweder Letterboxd oder die App)?
-2. Welcher Import zuerst: IMDb, oder auch Trakt und JustWatch? Für Trakt bräuchte es einen eigenen API-Schlüssel und OAuth.
-3. Soll ein gesehener Film von der eigenen Liste verschwinden oder nur ausgeblendet werden?
+1. Welcher Import zuerst: IMDb, oder auch Trakt und JustWatch? Für Trakt bräuchte es einen eigenen API-Schlüssel und OAuth.
+2. Soll ein gesehener Film von der eigenen Liste verschwinden oder nur ausgeblendet werden?

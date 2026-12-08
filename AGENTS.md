@@ -28,7 +28,7 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 
 - Filters -- pure logic in `filtering.js`/`filters.js` (tested with a fake `doc`), DOM wiring in `app.js`; `FILTER_CONTROLS` drives chips, "Reset filters" and the "More filters (n active)" counter
 - Visible filter row stays at five (search, availability, genre, runtime, rating); every new filter goes under "More filters"
-- New film field -- add it in `models.Film`, `tmdb._details_from_movie`, `results.make_film` and `validation.clean_film` (backups and the client go through validation)
+- New film field -- add it in `models.Film`, `tmdb._details_from_movie`, `results.make_film` and `validation.clean_film` (backups and the client go through validation); a field `make_film` copies straight from TMDB details also goes into `models.DETAIL_FIELDS` (saved scans leave those out and read them back from `films`)
 - Wording -- "service", not "provider", in the UI; one `.pill` class with tones ok/warn/danger/neutral; amber only for controls; buttons say what they do ("Clear filters", "Untick all", "Save this view"), never two controls with the same text
 - Tokens -- all in `:root` in `static/css/app.css` (colours in OKLCH, spacing, radii, heights, `--shadow-raised`); grays hue 255 with chroma <= .012, gold the one accent; borders white with alpha
 - Font sizes -- `--fs-small/.75rem`, `--fs-body/.875rem`, `--fs-text/1rem`, `--fs-heading/2rem`; nothing under 12px

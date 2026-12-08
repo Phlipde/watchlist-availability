@@ -4,6 +4,31 @@ from dataclasses import asdict, dataclass, field, fields
 
 OFFER_KINDS = ("free", "ads", "flatrate", "rent", "buy")
 
+# The Film fields results.make_film copies straight from the TMDB details. A saved scan leaves them
+# out and reads them back from the shared films table (store_scans), so each film is stored once.
+DETAIL_FIELDS = (
+    "overview",
+    "rating",
+    "popularity",
+    "vote_count",
+    "director",
+    "original_title",
+    "imdb_id",
+    "cast",
+    "keywords",
+    "backdrop_path",
+    "runtime",
+    "genres",
+    "release_date",
+    "tmdb_url",
+    "trailer_url",
+    "collection",
+    "similar_ids",
+    "original_language",
+    "origin_countries",
+)
+LIST_DETAIL_FIELDS = {"cast", "keywords", "genres", "similar_ids", "origin_countries"}
+
 
 def sort_kinds(kinds) -> list[str]:
     """Offer types in a fixed order, without duplicates."""
