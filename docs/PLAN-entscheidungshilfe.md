@@ -66,7 +66,7 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 ### Welle 2 (nach Welle 1, weil sie `rendering.js` und `app.js` teilen)
 
 **W5. Filmkarte** — `rendering.js`, CSS
-- [x] Eine Statuszeile: „On your services“ oder „Extra cost“ (Leihen/Kaufen/Ausland).
+- [x] Eine Statuszeile nur für die Ausnahme: „Extra cost“ (Leihen/Kaufen/Ausland); enthaltene Filme bleiben ohne Pill.
 - [x] Die Quelle der Bewertung sichtbar (Letterboxd oder TMDB).
 - [x] Endzeit auf dem Handy nicht abgeschnitten.
 

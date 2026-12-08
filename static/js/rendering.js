@@ -80,10 +80,10 @@ function wayLine(film, key, context) {
   return `<div class="best-way${way.muted ? ' is-muted' : ''}">${logoStackHtml(items, {key})}</div>${statusPill(way)}`;
 }
 
-// One status per card from the same best way: included in a ticked service, or it costs extra (rent, buy, abroad, not yours).
+// Only the exception gets a pill: it costs extra (rent, buy, abroad, not yours). Included films stay quiet.
 export function statusPill(way) {
-  if (['free', 'flatrate', 'ads'].includes(way.kind)) return '<span class="pill pill-ok card-status">On your services</span>';
-  return way.kind === 'none' ? '' : '<span class="pill pill-warn card-status">Extra cost</span>';
+  if (['free', 'flatrate', 'ads', 'none'].includes(way.kind)) return '';
+  return '<span class="pill pill-warn card-status">Extra cost</span>';
 }
 
 export function changeBadgesFor(film, selected) {

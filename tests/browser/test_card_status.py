@@ -7,13 +7,12 @@ playwright_api = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.browser
 
 
-def test_card_says_on_your_services_and_names_the_rating_source(app_server, page):
+def test_included_card_has_no_status_pill_and_names_the_rating_source(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     card = page.locator('article.film[data-key="949"]')
-    expect(card.locator(".card-status")).to_have_text("On your services")
-    expect(card.locator(".card-status")).to_have_class(r"pill pill-ok card-status")
+    expect(card.locator(".card-status")).to_have_count(0)
     rating = card.locator(".year .rating")
     expect(rating).to_have_attribute("data-tip", "TMDB rating")
     assert "rating" in rating.text_content()

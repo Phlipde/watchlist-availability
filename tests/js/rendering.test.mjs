@@ -150,7 +150,7 @@ test('the card says if a film is on your services or costs extra, and where the 
   const own = {key: 'a', title: 'A', providers: {Netflix: ['flatrate']}};
   const shop = {key: 'b', title: 'B', rating: 7.7, providers: {'Apple TV': ['rent']}};
   const none = {key: 'c', title: 'C', providers: {}};
-  assert.match(filmCard(own, 'Paid', context), /pill-ok card-status">On your services</);
+  assert.ok(!filmCard(own, 'Paid', context).includes('card-status'));
   assert.match(filmCard(shop, 'Paid', context), /pill-warn card-status">Extra cost</);
   assert.match(filmCard(shop, 'Paid', context), /TMDB rating<\/span> 7\.7/);
   assert.ok(!filmCard(none, 'Paid', context).includes('card-status'));
