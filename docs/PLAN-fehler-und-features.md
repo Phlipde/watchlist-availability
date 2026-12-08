@@ -171,8 +171,8 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 
 - [x] Zugriff regelt Cloudflare Access bzw. das lokale Netz (kein Login in der App); Backups laufen.
 - [x] App lässt sich installieren und zeigt offline den letzten Stand.
-- [ ] Tonight zeigt abends Endzeiten; „Fits tonight“ filtert korrekt.
-- [ ] Globale Suche findet Watchlist-Filme, andere Filme und Personen.
-- [ ] Benachrichtigungen höchstens 1× täglich und führen direkt zum Ziel.
+- [x] (Browser-Test `test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff`) Tonight zeigt abends Endzeiten; „Fits tonight“ filtert korrekt.
+- [x] (`tests/browser/test_search.py`, `searchPeople` in `tests/js/search-match.test.mjs`) Globale Suche findet Watchlist-Filme, andere Filme und Personen.
+- [x] (`tests/test_notifications.py`: einmal am Tag, nie nachts; Tippen öffnet Watchlist bzw. Abos-Seite) Benachrichtigungen höchstens 1× täglich und führen direkt zum Ziel.
 - [ ] Jede Kennzahl auf der Stats-Seite hat eine Aktion.
 - [x] Nirgends Loggen/Seen/Bewerten in der App, nirgends Filmpreise.
