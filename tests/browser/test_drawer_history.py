@@ -76,15 +76,16 @@ def test_the_seen_page_searches_and_removes_viewings(app_server, page):
             clean_seen({"tmdb_id": 949, "title": title, "seen_on": day}, time.time()), profile_id=1
         )
     page.goto(app_server["url"] + "/seen")
-    expect(page.locator(".seen-film")).to_have_count(2)
-    page.locator("#seen-search").fill("ali")
-    expect(page.locator(".seen-film:visible")).to_have_count(1)
-    expect(page.locator(".seen-month:visible h2")).to_have_text("October 2026")
+    # One row per film (both viewings share the TMDB id), with all its viewings behind the row.
+    expect(page.locator(".seen-row")).to_have_count(1)
+    expect(page.locator(".seen-row")).to_contain_text("Watched 2×")
     page.locator("#seen-search").fill("zzz")
     expect(page.locator("#seen-none")).to_be_visible()
     page.locator("#seen-search").fill("")
-    page.locator(".seen-film", has_text="Heat").locator("button", has_text="Remove").click()
-    expect(page.locator(".seen-film")).to_have_count(1)
+    page.locator(".seen-row [data-open]").click()
+    page.get_by_role("button", name="Remove the viewing of 2 Nov 2026").click()
+    expect(page.locator(".seen-row")).not_to_contain_text("Watched 2×")
+    expect(page.locator(".seen-group-title")).to_have_text("October 2026")
     assert [entry["title"] for entry in store.list_seen(profile_id=1)] == ["Alien"]
 
 
