@@ -68,6 +68,8 @@ export function createBulkSelect({results, setMany, compare}) {
     setMode(false);
   });
   document.getElementById('select-cancel').addEventListener('click', () => { toggle.focus(); setMode(false); });
+  // Every card drawn right now (the filters decide which); no data-bulk, so it stays usable at 0 selected.
+  document.getElementById('select-all').addEventListener('click', () => { cards().forEach(card => picked.add(card.dataset.key)); mark(); });
   bar.addEventListener('click', event => {
     const action = event.target.closest('[data-bulk]')?.dataset.bulk;
     if (!action || !picked.size) return;

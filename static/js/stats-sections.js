@@ -1,5 +1,6 @@
 // The sections of the stats page, one function each. They only draw what computeStats returned; nothing is calculated here.
 import {escapeHtml as esc} from './ui.js';
+import {baseExtra} from './filtering.js';
 import {AVAILABILITY, AVAILABILITY_LABEL} from './statistics.js';
 
 const number = value => Number(value).toLocaleString('en');
@@ -31,7 +32,7 @@ export function head(stats) {
     tile(number(free), 'free elsewhere (not your services)', {sub: `~${number(stats.availabilityBreakdown[1].hours + stats.availabilityBreakdown[2].hours)} h`, href: watchlistHref({availability: 'free,ads'})}),
     tip ? tile(number(tip.films), `more films with ${tip.group}`, {sub: 'a subscription you do not have', href: `?svcq=${encodeURIComponent(tip.group)}&svctype=all#services-section`})
       : tile('–', 'more films with another subscription', {sub: 'nothing to add'}),
-    tile(number(watchlist), 'films on the watchlist', {sub: `~${number(rows.reduce((sum, item) => sum + item.hours, 0))} h in total${o.comingSoon ? ` · +${number(o.comingSoon)} coming soon` : ''}`, href: '/watchlist'}),
+    tile(number(watchlist), 'films on the watchlist', {sub: `~${number(rows.reduce((sum, item) => sum + item.hours, 0))} h in total${baseExtra(o.comingSoon, stats.toCheck, false)}`, href: '/watchlist'}),
   ].join('');
   const segments = rows.map(item => `<a class="avail-seg avail-${item.kind}" style="flex:${item.films}" href="${esc(watchlistHref({availability: item.kind}))}" title="${esc(AVAILABILITY_LABEL[item.kind])}: ${item.films} films (${percent(item.films, watchlist)}%)" aria-label="${esc(AVAILABILITY_LABEL[item.kind])}: ${item.films} films"></a>`).join('');
   const legend = rows.map(item => `<li><a href="${esc(watchlistHref({availability: item.kind}))}"><i class="swatch avail-${item.kind}" aria-hidden="true"></i>${esc(AVAILABILITY_LABEL[item.kind])} <strong>${number(item.films)}</strong> <span class="muted">${percent(item.films, watchlist)}%</span></a></li>`).join('');
@@ -107,8 +108,8 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
   const decadeNote = o.unknownYears ? `${plural(o.unknownYears, 'film')} without a confirmed release year are left out.` : '';
   const keywords = stats.keywords.slice(0, 15);
   const gaps = list => list.map(item => `<li><a href="/watchlist?film=${encodeURIComponent(item.film.key)}">${esc(item.film.title)}</a> <span class="muted">★ ${Number(item.film.letterboxd_rating).toFixed(1)} · TMDB ${Number(item.film.rating).toFixed(1)}</span></li>`).join('');
-  // The tiles count released films; these charts count every film on the list, coming soon included.
-  const base = `All ${number(o.total)} films on the list${o.comingSoon ? `, the ${number(o.comingSoon)} coming soon included` : ''}. Click a bar to open those films.`;
+  // The tiles count the watchlist (released films); these charts add the films coming soon.
+  const base = `${number(o.total - o.comingSoon)} films on the watchlist${o.comingSoon ? ` and the +${number(o.comingSoon)} coming soon` : ''}. Click a bar to open those films.`;
   return section('What does my list look like?', base,
     `<div class="stats-grid">
       ${card('Genres', bars(stats.genres.map(genre => [genre.name, genre.total]), o.total, {hrefOf: name => anyService({genre: name})}), 'A film can have several genres.')}

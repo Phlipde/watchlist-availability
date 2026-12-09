@@ -1,4 +1,5 @@
 import {computeStats} from './stats-compute.js';
+import {toCheckCount} from './filtering.js';
 import {mountServiceTable} from './service-table-view.js';
 import {changes, distribution, head, nextUp, people, subscriptions, wirePeople} from './stats-sections.js';
 
@@ -36,16 +37,19 @@ function render(stats, scan) {
 
 async function load() {
   try {
-    const [scan, favorites] = await Promise.all([
+    const [scan, favorites, matches] = await Promise.all([
       fetch(`/api/latest?country=${encodeURIComponent(config.country)}`).then(response => response.json()),
       fetch('/api/favorites').then(response => (response.ok ? response.json() : [])),
+      fetch('/api/matches').then(response => (response.ok ? response.json() : []), () => []),  // admin only, like the watchlist's
     ]);
     if (!scan.available) {
       root.innerHTML = '<p class="empty">No scan yet. Open the <a href="/watchlist">Watchlist</a> to run the first one.</p>';
       root.setAttribute('aria-busy', 'false');
       return;
     }
-    render(computeStats(scan, {subscriptions: config.subscriptions, prices: config.prices, favorites}), scan);
+    const stats = computeStats(scan, {subscriptions: config.subscriptions, prices: config.prices, favorites});
+    stats.toCheck = toCheckCount(matches, [...scan.results, ...scan.unavailable]);
+    render(stats, scan);
   } catch {
     root.innerHTML = '<p class="error">The statistics could not be loaded. Reload the page to try again.</p>';
     root.setAttribute('aria-busy', 'false');

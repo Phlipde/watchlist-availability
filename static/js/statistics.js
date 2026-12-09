@@ -90,7 +90,8 @@ export function watchlistStats(scan, {subscriptions = [], favorites = [], now = 
     averageLetterboxd: average(numbers(all.map(film => film.letterboxd_rating))),
     oldestYear: years.length ? Math.min(...years) : null,
     newestYear: years.length ? Math.max(...years) : null,
-    comingSoon: all.filter(film => [film.cinema_date, film.home_date].some(date => date && date >= today)).length,
+    // As base.py and baseCounts: only films without an offer count as coming soon (a rental with a later home date is on the watchlist).
+    comingSoon: unavailable.filter(film => [film.cinema_date, film.home_date].some(date => date && date >= today)).length,
     favorites: favorites.length,
     watched: favorites.filter(favorite => favorite.status === 'watched').length,
   };

@@ -81,7 +81,4 @@
 body.select-mode .comparison-toggle, body.select-mode .poster-actions, body.select-mode #compare-bar { display: none; }
 #select-count { white-space: nowrap; }
 @media (max-width: 800px) { body.select-mode { padding-bottom: calc(64px + 56px + env(safe-area-inset-bottom)); } }
-@media (max-width: 800px) {
-  /* On a phone the Select button is the icon alone, so the view switch still fits on a 375px screen. */
-  .select-toggle .select-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+/* The Select button keeps its word on phones too: as an icon alone it read as a fourth view. */

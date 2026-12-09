@@ -84,6 +84,17 @@ def _uncertain_matches(store: Store, now: float) -> list[dict]:
     return store.matches_cache[1]
 
 
+def to_check_count(store: Store, scan: dict | None) -> int:
+    """Matches to check of the films on this list (and those TMDB did not find); toCheckCount in JS.
+
+    The matches cover every profile's watchlist: only the admin sees them (web/auth.py)."""
+    if not is_admin():
+        return 0
+    keys = {film.get("key") for film in [*scan["results"], *scan["unavailable"]]} if scan else set()
+    rows = _uncertain_matches(store, time.time())
+    return sum(1 for row in rows if row.get("tmdb_id") is None or str(row["tmdb_id"]) in keys)
+
+
 def status_overview(store: Store, settings: AppSettings, service: ScanService) -> dict:
     """What the status page shows: recent scan runs, the schedule and the size of the data.
 
@@ -138,7 +149,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             if job["started_at"] > now - ERROR_DAYS * 86400
             and (job["status"] in ("error", "interrupted") or job["failed"])
         ],
-        "base": base.base_counts(latest, len(uncertain)),
+        "base": base.base_counts(latest, to_check_count(store, latest)),
         "provider_catalog": {
             "count": len(catalog),
             "fetched_at": max((item["fetched_at"] for item in catalog), default=None),
