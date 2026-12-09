@@ -129,17 +129,82 @@ def test_layout_5_moves_its_seen_marks_over(tmp_path):
     store.close()
 
 
-def test_the_seen_page_groups_viewings_by_month(client, store):
-    assert "No film marked as watched yet" in client.get("/seen").get_data(as_text=True)
+def _archive(html: str) -> dict:
+    import json
+
+    start = html.index('<script type="application/json" id="seen-data">') + len(
+        '<script type="application/json" id="seen-data">'
+    )
+    return json.loads(html[start : html.index("</script>", start)])
+
+
+def test_the_seen_page_carries_every_viewing_and_the_film_details_as_json(client, store):
+    html = client.get("/seen").get_data(as_text=True)
+    assert "No film marked as watched yet" in html and "tap Watched in its details" in html
+    assert 'id="seen-data"' not in html
     store.add_seen(_seen(seen_on="2026-11-02", rating=3.5, note="<i>cinema</i>"), profile_id=1)
     store.add_seen(_seen(seen_on="2027-01-14"), profile_id=1)
-    store.add_seen(_seen(), profile_id=1)
+    store.add_seen(_seen(tmdb_id=348, title="Alien"), profile_id=1)
+    store._write(
+        "INSERT INTO films (tmdb_id, details) VALUES (949, ?)",
+        (
+            '{"genres": ["Crime"], "director": "Michael Mann", "cast": ["Al Pacino"], "runtime": 170,'
+            ' "release_date": "1995-12-15"}',
+        ),
+    )
     html = client.get("/seen").get_data(as_text=True)
-    assert "3 viewings of 1 film" in html
-    assert html.index("January 2027") < html.index("November 2026") < html.index("Some day")
-    assert "2 Nov 2026" in html and "★★★½" in html
-    assert "&lt;i&gt;cinema" in html
+    assert "<i>cinema" not in html  # the note is escaped inside the JSON
+    archive = _archive(html)
+    assert [(v["tmdb_id"], v["seen_on"], v["rating"]) for v in archive["viewings"]] == [
+        (949, "2027-01-14", None),
+        (949, "2026-11-02", 3.5),
+        (348, None, None),
+    ]
+    assert archive["viewings"][1]["note"] == "<i>cinema</i>"
+    assert "source" not in archive["viewings"][0]
+    assert archive["films"]["949"] == {
+        "genres": ["Crime"],
+        "director": "Michael Mann",
+        "cast": ["Al Pacino"],
+        "runtime": 170,
+        "release_year": 1995,
+        "on_watchlist": False,
+    }
+    # A film whose details a cleanup removed: empty details, nothing made up.
+    assert archive["films"]["348"] == {
+        "genres": [],
+        "director": "",
+        "cast": [],
+        "runtime": None,
+        "release_year": None,
+        "on_watchlist": False,
+    }
     assert 'aria-current="page"' in html.split('href="/seen"')[1][:60]
+
+
+def test_seen_archive_marks_the_films_on_the_watchlist():
+    from watchlist_app.seen_stats import seen_archive
+
+    entries = [{**_seen(), "id": 1}, {**_seen(tmdb_id=2, title="X"), "id": 2}]
+    archive = seen_archive(entries, {949: {"cast": [f"Actor {n}" for n in range(30)]}}, {949})
+    assert archive["films"]["949"]["on_watchlist"] is True
+    assert archive["films"]["2"]["on_watchlist"] is False
+    assert len(archive["films"]["949"]["cast"]) == 10
+
+
+def test_watchlist_tmdb_ids_reads_the_newest_scan_of_the_country(store):
+    assert store.watchlist_tmdb_ids("DE", profile_id=1) == set()
+    store.save_scan(
+        country="DE",
+        source_name="me",
+        watchlist_key="me",
+        results=[{"key": "949", "tmdb_id": 949, "title": "Heat", "providers": {}}],
+        unavailable=[{"key": "Gone|2000", "tmdb_id": None, "title": "Gone", "providers": {}}],
+        stats={},
+        profile_id=1,
+    )
+    assert store.watchlist_tmdb_ids("DE", profile_id=1) == {949}
+    assert store.watchlist_tmdb_ids("GB", profile_id=1) == set()
 
 
 def test_letterboxd_and_imdb_exports_become_viewings():
@@ -218,4 +283,7 @@ def test_the_stats_page_shows_what_was_seen(client, store):
     html = client.get("/stats").get_data(as_text=True)
     assert "What have I seen?" in html and "4.5" in html
     assert f'<a href="/seen#seen-{this_month:%Y-%m}">' in html  # a month with viewings jumps to it on /seen
-    assert f'id="seen-{this_month:%Y-%m}"' in client.get("/seen").get_data(as_text=True)
+    # /seen draws the month group (id "seen-YYYY-MM") in the browser from this viewing; see
+    # tests/browser/test_seen_archive.py for the jump itself.
+    seen_html = client.get("/seen").get_data(as_text=True)
+    assert [v["seen_on"][:7] for v in _archive(seen_html)["viewings"]] == [f"{this_month:%Y-%m}"]

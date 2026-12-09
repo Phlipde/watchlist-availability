@@ -26,16 +26,20 @@ def _open_drawer(app_server, page, key=KEY):
     page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
 
 
-def test_history_shows_from_two_past_events(app_server, page):
+def test_history_shows_from_one_past_event(app_server, page):
     expect = playwright_api.expect
     store, now = app_server["store"], time.time()
+    _open_drawer(app_server, page)
+    expect(page.locator("#film-history")).to_be_hidden()  # no event, no history
+    page.keyboard.press("Escape")
     store.add_changes("DE", [_change("Netflix", "added")], now - 20 * 86400, profile_id=1)
     _open_drawer(app_server, page)
-    expect(page.locator("#film-history")).to_be_hidden()  # one event is not a history
+    expect(page.locator("#film-history summary")).to_have_text("Availability history (1)")
     page.keyboard.press("Escape")
     store.add_changes("DE", [_change("Sky Go", "removed")], now - 2 * 86400, profile_id=1)
     store.add_changes("DE", [_change("MUBI", "added")], now + 5 * 86400, profile_id=1)  # future: never shown
     _open_drawer(app_server, page)
+    page.locator("#film-history summary").click()
     rows = page.locator("#film-history li")
     expect(rows).to_have_count(2)
     expect(rows.first).to_contain_text("Gone from Sky Go")
@@ -76,15 +80,16 @@ def test_the_seen_page_searches_and_removes_viewings(app_server, page):
             clean_seen({"tmdb_id": 949, "title": title, "seen_on": day}, time.time()), profile_id=1
         )
     page.goto(app_server["url"] + "/seen")
-    expect(page.locator(".seen-film")).to_have_count(2)
-    page.locator("#seen-search").fill("ali")
-    expect(page.locator(".seen-film:visible")).to_have_count(1)
-    expect(page.locator(".seen-month:visible h2")).to_have_text("October 2026")
+    # One row per film (both viewings share the TMDB id), with all its viewings behind the row.
+    expect(page.locator(".seen-row")).to_have_count(1)
+    expect(page.locator(".seen-row")).to_contain_text("Watched 2×")
     page.locator("#seen-search").fill("zzz")
     expect(page.locator("#seen-none")).to_be_visible()
     page.locator("#seen-search").fill("")
-    page.locator(".seen-film", has_text="Heat").locator("button", has_text="Remove").click()
-    expect(page.locator(".seen-film")).to_have_count(1)
+    page.locator(".seen-row [data-open]").click()
+    page.get_by_role("button", name="Remove the viewing of 2 Nov 2026").click()
+    expect(page.locator(".seen-row")).not_to_contain_text("Watched 2×")
+    expect(page.locator(".seen-group-title")).to_have_text("October 2026")
     assert [entry["title"] for entry in store.list_seen(profile_id=1)] == ["Alien"]
 
 

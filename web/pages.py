@@ -9,7 +9,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 from watchlist_app import base, costs, providers
 from watchlist_app.scan_service import ScanService
-from watchlist_app.seen_stats import seen_stats
+from watchlist_app.seen_stats import seen_archive, seen_stats
 from watchlist_app.settings import SCAN_INTERVALS_HOURS, AppSettings
 from watchlist_app.store import Store
 from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
@@ -151,18 +151,17 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.get("/seen")
     def seen_page():
-        """The viewings of this profile, newest first, grouped by month ("Some day" without a date)."""
-        months: dict[str, list[dict]] = {}
-        entries = store.list_seen(profile_id=active_profile_id())
-        for entry in entries:
-            day = datetime.date.fromisoformat(entry["seen_on"]) if entry["seen_on"] else None
-            entry["day_text"] = f"{day.day} {day:%b %Y}" if day else "Some day"
-            months.setdefault(f"{day:%B %Y}" if day else "Some day", []).append(entry)
+        """The archive of films seen: the viewings and the stored film details as JSON; seen-page.js draws the
+        figures, sort, filters and groups (static/js/seen-archive.js)."""
+        s = active_settings(settings)
+        entries = store.list_seen(profile_id=s.profile_id)
+        ids = sorted({entry["tmdb_id"] for entry in entries})
+        on_watchlist = store.watchlist_tmdb_ids(s.country, profile_id=s.profile_id) if entries else set()
         return page(
             "seen.html",
-            months=months,
+            archive=seen_archive(entries, store.details_for(ids), on_watchlist),
             viewings=len(entries),
-            films=len({entry["tmdb_id"] for entry in entries}),
+            today=datetime.date.today().isoformat(),
             poster_base=_TMDB_IMAGE_BASE_URL.replace("w500", "w185"),
         )
 

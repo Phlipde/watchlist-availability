@@ -3,14 +3,14 @@ import {escapeHtml} from './ui.js';
 import {similarOnServices} from './similar.js';
 import {favoriteFields, filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
-import {abroadHtml, abroadRows, filterFlags} from './abroad.js';
-import {drawerHtml, historyHtml, seriesOrder} from './drawer.js';
+import {abroadHtml, abroadRows, countryCount, filterFlags, freeAbroadRows} from './abroad.js';
+import {abroadSummary, drawerHtml, historyHtml, seriesOrder} from './drawer.js';
 import {addToWatchlist, removeFromWatchlist} from './own-list.js';
 import {addSeen, removeSeen, today} from './seen.js';
 
 export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest = async () => {}, together = () => null}) {
   const pageTitle = document.title;
-  // "Availability history": the film's stored changes, shown from two events on; the drawer may show another film by then.
+  // "Availability history (n)": the film's stored changes, folded, from one event on; the drawer may show another film by then.
   async function showHistory(key) {
     let events;
     try {
@@ -25,7 +25,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     target.innerHTML = historyHtml(events, Date.now() / 1000);
     target.hidden = !target.innerHTML;
   }
-  // "Abroad on your services": from stored scan data (no TMDB request); filled in when it arrives.
+  // "Abroad on your services" and "Free abroad on other services": from stored scan data (no TMDB request).
   async function showElsewhere(tmdbId, key, own) {
     let byCountry;
     try {
@@ -42,15 +42,16 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const nameOf = code => regions.of(code) || code;
     const {providerLogos, logoBaseUrl} = window.WATCHLIST_CONFIG;
     const logoOf = (name, className = 'provider-logo') => (providerLogos[name] ? `<img class="${className}" src="${escapeHtml(logoBaseUrl + providerLogos[name])}" alt="" loading="lazy">` : '');
-    const rows = abroadRows(byCountry, own, document.getElementById('country-select').value, nameOf);
-    if (!rows.length) return;
-    target.innerHTML = abroadHtml(rows, {nameOf, logoOf});
+    const region = document.getElementById('country-select').value;
+    const rows = abroadRows(byCountry, own, region, nameOf);
+    const free = freeAbroadRows(byCountry, own, region, nameOf);
+    if (!rows.length && !free.length) return;
+    target.innerHTML = abroadHtml(rows, {nameOf, logoOf, free});
     target.hidden = false;
     // The block lives inside "Other services": show that, and say in its line how many countries there are.
     const more = document.getElementById('film-more');
     more.hidden = false;
-    const total = new Set(rows.flatMap(row => row.countries)).size;
-    more.querySelector('.os-abroad').textContent = ` · ${total} abroad`;
+    more.querySelector('.os-abroad').textContent = abroadSummary(countryCount([...rows, ...free]));
     revealMore();
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
@@ -128,6 +129,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       inCompare: state.compareKeys.has(key),
       series: film.collection ? seriesOrder(all.filter(item => item.collection === film.collection)) : [],
       similar: similarOnServices(film, state.films, own, watched),
+      watchlist: all.filter(item => !watched.has(filmKey(item))),  // "Same director" / "Same cast"
       serviceOf: item => includedOn(item, own).split(', ')[0],
       keyOf: filmKey,
       releaseText: upcomingText(film),

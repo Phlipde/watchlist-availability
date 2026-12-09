@@ -226,7 +226,13 @@ def overview(
         "free_empty": sum(1 for item in free_block if not item["films"]),
         "free_films": len(free_films),
         "book": [
-            {"name": name, "films": gain[0], "hours": round(gain[1] / 60), "favorites": gain[2]}
+            {
+                "name": name,
+                "films": gain[0],
+                "hours": round(gain[1] / 60),
+                "favorites": gain[2],
+                **_booking_detail(name, gain[0], uncovered, grouped, subscriptions, costs.get(name) or {}),
+            }
             for name, gain in book
         ],
         "plan": plan,
@@ -236,6 +242,48 @@ def overview(
             map(_label, rent_films), key=lambda item: (-(item["letterboxd_rating"] or 0), item["title"] or "")
         ),
         "rent_shops": sorted(shops, key=str.casefold),  # a link to the rent-only films must tick them
+    }
+
+
+def _booking_detail(
+    name: str,
+    films: int,
+    uncovered: list[dict],
+    grouped: list[tuple[dict, dict[str, set[str]]]],
+    subscriptions: list[str],
+    entry: dict,
+) -> dict:
+    """What booking `name` would add (its sheet on the costs page), with the same rules as `book`:
+    a subscription offer of the service or one of its Amazon Channels (`catalog_name`).
+
+    `would_add`: the films none of your services has and no service shows for free. `on_yours`: films of
+    the service you can already watch on your own services, with their names. `per_film` only when a price
+    for the service is stored (TMDB has no prices).
+    """
+
+    def on_service(film: dict) -> bool:
+        return any(
+            catalog_name(other) == name and "flatrate" in kinds
+            for other, kinds in film.get("providers", {}).items()
+        )
+
+    def by_title(items: list[dict]) -> list[dict]:
+        return sorted(items, key=lambda item: item["title"] or "")
+
+    on_yours = []
+    for film, groups in grouped:
+        if not on_service(film):
+            continue
+        mine = [own for own in subscriptions if _watchable(film, own, groups)]
+        if mine:
+            on_yours.append({**_label(film), "on": mine})
+    price = entry.get("price")
+    own_share = price / (entry.get("shared") or 1) if price else None
+    return {
+        "would_add": by_title([_label(film) for film in uncovered if on_service(film)]),
+        "on_yours": by_title(on_yours),
+        "price": price,
+        "per_film": round(own_share / films, 2) if own_share and films else None,
     }
 
 

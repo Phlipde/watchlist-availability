@@ -5,11 +5,11 @@ import {stars, viewingText} from './seen.js';
 import {ratingHtml, ratingsOf} from './rating.js';
 import {
   alternatives, catalogRows, dedupeKeywords, isReleased, justWatchSearch, letterboxdUrl, metaLine, primaryAction,
-  sourceText, statusBadges, watchUrl,
+  sameCredits, sourceText, statusBadges, watchUrl,
 } from './film-meta.js';
 export {
   alternatives, catalogName, catalogRows, certificationText, dedupeKeywords, isReleased, letterboxdUrl, metaLine,
-  primaryAction, seriesOrder, sourceText, statusBadges, watchUrl,
+  primaryAction, abroadSummary, sameCredits, seriesOrder, sourceText, statusBadges, watchUrl,
 } from './film-meta.js';
 
 export function linkChips(film, country) {
@@ -104,7 +104,8 @@ export function seenHtml(key, ctx) {
 // The complete content of the drawer. ctx: own (Set), country, regionName, logos, logoBaseUrl, imageBaseUrl,
 // countryNames (Set), key, isFavorite, isSeen, isHidden, inCompare, series (films of the collection, oldest
 // first, with this one), similar (films), watched (Set of keys), serviceOf(film), keyOf(film), releaseText,
-// favoriteFields (HTML), whose(service) (Together only: 'your', "Anna's" or '' for a shared service).
+// favoriteFields (HTML), whose(service) (Together only: 'your', "Anna's" or '' for a shared service),
+// watchlist (the own watchlist films, for "Same director" / "Same cast"; left out: no such rows).
 export function drawerHtml(film, ctx) {
   const key = ctx.key;
   const name = escapeHtml(film.title);
@@ -157,7 +158,12 @@ export function drawerHtml(film, ctx) {
     ? `<p class="film-modal-credits">${film.director ? `Directed by ${personLink(film.director)}` : ''}${film.director && film.cast?.length ? ' · ' : ''}${film.cast?.length ? `Cast: ${film.cast.slice(0, 5).map(personLink).join(', ')}` : ''}</p>` : '';
   const collection = ctx.series.length > 1
     ? `<div class="film-modal-series"><p>Part of ${escapeHtml(film.collection)}${firstUnseen(ctx, key)}</p>${posterRow(ctx.series, ctx, key)}</div>` : '';
-  const similar = ctx.similar.length ? `<div class="film-modal-similar"><p>Similar on your services</p>${posterRow(ctx.similar.slice(0, 6), ctx)}</div>` : '';
+  const similarShown = ctx.similar.slice(0, 6);
+  const similar = similarShown.length ? `<div class="film-modal-similar"><p>Similar on your services</p>${posterRow(similarShown, ctx)}</div>` : '';
+  const inRows = new Set([...(ctx.series.length > 1 ? ctx.series : []), ...similarShown].map(ctx.keyOf));
+  const same = sameCredits(film, ctx.watchlist || [], ctx.keyOf, inRows);
+  const creditRow = (items, title, name) => (items.length ? `<div class="film-modal-same" data-row="${name}"><p>${title}</p>${posterRow(items, ctx)}</div>` : '');
+  const sameRows = creditRow(same.director, 'Same director', 'director') + creditRow(same.cast, 'Same cast', 'cast');
   const regionNames = ctx.regionNames || ((code) => code);
   const origin = (film.origin_countries || []).slice(0, 3);
   const words = dedupeKeywords(film.keywords, new Set([...(ctx.countryNames || []), ...origin.map(code => String(regionNames(code)).toLowerCase())]));
@@ -166,18 +172,19 @@ export function drawerHtml(film, ctx) {
     ? `<p class="film-modal-chips">${words.slice(0, 8).map(chip).join('')}${words.slice(8).map(word => chip(word).replace('class="chip-link"', 'class="chip-link is-extra" hidden')).join('')}${words.length > 8 ? `<button class="chip-link chip-more" type="button" aria-expanded="false">+${words.length - 8}</button>` : ''}</p>` : '';
   const release = ctx.releaseText ? `<p class="film-modal-release">Coming ${escapeHtml(ctx.releaseText)}</p>` : '';
 
-  return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
+  return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${sameRows}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
 
 const HISTORY_WORDS = {added: 'New on', removed: 'Gone from', now_free: 'Now free on', now_paid: 'No longer free on'};
 
-// "Availability history": past events of one film, newest first; nothing until there are two of them.
+// "Availability history (n)": past events of one film, newest first, folded; shown from one event on. The date is
+// that of the scan that noticed the change (the app does not know when it happened), so it says "noticed".
 export function historyHtml(events, nowSeconds) {
   const past = (events || []).filter(item => item.created <= nowSeconds);
-  if (past.length < 2) return '';
+  if (!past.length) return '';
   const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  const rows = past.map(item => `<li><time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time> · ${HISTORY_WORDS[item.change] || 'Changed on'} ${escapeHtml(item.provider)}</li>`).join('');
-  return `<h3 class="film-history-title">Availability history</h3><ul class="film-history-list">${rows}</ul>`;
+  const rows = past.map(item => `<li>${HISTORY_WORDS[item.change] || 'Changed on'} ${escapeHtml(item.provider)} <span class="film-history-when">· noticed <time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time></span></li>`).join('');
+  return `<details class="film-history-box"><summary class="film-history-title">Availability history (${past.length})</summary><ul class="film-history-list">${rows}</ul></details>`;
 }
 
 export const outsideNote = film => `<p class="outside-note"><span class="pill pill-neutral">Not on your watchlist</span>${film.tmdb_id ? `<button class="btn btn-accent btn-sm" type="button" data-watchlist-add="${Number(film.tmdb_id)}">Add to watchlist</button><button class="btn btn-outline-secondary btn-sm modal-seen" type="button" data-tmdb="${Number(film.tmdb_id)}" aria-controls="seen-form" aria-expanded="false">Mark watched</button>` : ''}<a class="btn btn-outline-secondary btn-sm" href="${escapeHtml(letterboxdUrl(film))}" target="_blank" rel="noreferrer">Add on Letterboxd ↗</a></p>`;

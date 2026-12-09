@@ -116,7 +116,9 @@ def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
     price = card.get("own_share", card.get("price"))  # your share, as on the Subscriptions page
     saves = f" · cancelling saves {symbol}{price:.2f}/month" if price else ""
     if card["loses_nothing"]:
-        return f"Nothing on {card['name']} is only there{saves}"
+        if not card.get("elsewhere"):
+            return f"None of your films is on {card['name']}{saves}"
+        return f"All your films on {card['name']} are also on other services{saves}"
     return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"
 
 
@@ -152,6 +154,7 @@ def _recommendations(
                 "own_share": item["own_share"],  # what cancelling saves: a shared price split
                 "per_film": item["per_film"],
                 "loses_nothing": not item["only_here"],
+                "elsewhere": len(item.get("elsewhere") or []),  # its watchlist films that run elsewhere too
                 "based_on": "price" if item["price"] else "count",
                 "weeks": round(weeks, 1) if weeks is not None and weeks < WEEKS_PER_MONTH else None,
                 "vs": {"name": other["name"], "films": len(other["only_here"]), "per_film": other["per_film"]}

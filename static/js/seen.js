@@ -32,12 +32,13 @@ export async function loadSeen() {
 }
 
 // {…entry, id, left_watchlist}: left_watchlist says the film came off the watchlist kept here.
-export const addSeen = (film, {seen_on = today(), rating = null, note = ''} = {}) => send('/api/seen', {
+// added_at is only sent by an undo on the Seen page, so a viewing put back keeps its place.
+export const addSeen = (film, {seen_on = today(), rating = null, note = '', added_at = undefined} = {}) => send('/api/seen', {
   method: 'POST',
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({
     tmdb_id: film.tmdb_id, title: film.title, year: film.year, poster_path: film.poster_path, runtime: film.runtime,
-    seen_on: seen_on || null, rating: rating ? Number(rating) : null, note,
+    seen_on: seen_on || null, rating: rating ? Number(rating) : null, note, added_at,
   }),
 }, 'Could not save this.');
 

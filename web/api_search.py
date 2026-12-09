@@ -18,6 +18,8 @@ CACHE_SECONDS = 6 * 3600
 CACHE_SIZE = 300
 NO_KEY = "Other films need a TMDB key."
 MAX_CSV = 2_000_000
+# An other film in the list: its second line is "Year · Genre · ★ 7.2 TMDB" (genres are added as a list).
+SEARCH_FIELDS = ("tmdb_id", "title", "original_title", "year", "poster_path", "rating")
 
 # In memory only: films outside the watchlist stay out of the database (and the backups).
 _searches: dict[str, tuple[float, list[dict]]] = {}
@@ -76,7 +78,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             return jsonify({"error": str(exc)}), 502
         known = watchlist_ids(s)
         films = [
-            {key: film[key] for key in ("tmdb_id", "title", "original_title", "year", "poster_path")}
+            {key: film.get(key) for key in SEARCH_FIELDS} | {"genres": film.get("genres") or []}
             for film in found
             if film["tmdb_id"] not in known
         ]

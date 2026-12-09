@@ -186,11 +186,11 @@ def test_phone_header_shows_the_brand_without_overflow(app_server, browser):
     page = context.new_page()
     page.goto(f"{app_server['url']}/watchlist")
     page.add_style_tag(content="html { font-size: 130%; }")
-    assert page.locator(".app-header .brand-name").inner_text() == "Watchlist"
+    assert page.locator(".app-header .header-page").inner_text() == "Watchlist"
     page.wait_for_timeout(200)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.evaluate(
-        "(() => { const b = document.querySelector('.brand-name').getBoundingClientRect();"
+        "(() => { const b = document.querySelector('.header-page').getBoundingClientRect();"
         " const t = document.querySelector('.header-tools').getBoundingClientRect();"
         " return b.right <= t.left + 1; })()"
     )

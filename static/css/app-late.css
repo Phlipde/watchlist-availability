@@ -421,15 +421,6 @@ p, .hint, .meta, li { text-wrap: pretty; }
 /* G3 Seen page: films seen, by month */
 .seen-page #seen-count { margin-bottom: 12px; }
 .seen-search { max-width: 320px; margin: 0 0 16px; }
-.seen-month { margin-bottom: 24px; }
-.seen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.seen-film { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; font: var(--fs-body) system-ui, sans-serif; }
-.seen-film img, .seen-film .no-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: var(--radius-card); object-fit: cover; }
-.seen-film[hidden], .seen-month[hidden] { display: none; }
-.seen-film .seen-title { color: var(--text); font-weight: 600; text-decoration: none; }
-.seen-title:hover, .seen-title:focus-visible { text-decoration: underline; }
-.seen-meta, .seen-film .seen-note { color: var(--muted); font-size: var(--fs-small); }
-.seen-film .seen-remove { justify-self: start; padding: 0; }
 
 /* Stats: trends over months */
 .bars.bars-wide li { grid-template-columns: minmax(0, 9rem) 1fr 9ch; }
@@ -492,3 +483,39 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .decide-where .logo-sm { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
 .decide-where .logo-fallback { display: inline-grid; place-items: center; font-size: 9px; background: var(--surface-2); }
 .row-hint { margin-right: auto; color: var(--muted); font: var(--fs-small) system-ui, sans-serif; }
+
+/* Tonight cards: "Ends 22:30" on a line of its own under year and rating (never cut off by the ellipsis). */
+.film .year .film-ends { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: the header names the page ("Tonight"), not the cut-down brand ("Watchlist" read like the wrong tab).
+   aria-hidden: the bottom bar's aria-current already tells screen readers where they are. */
+.header-page { display: none; }
+@media (max-width: 800px) {
+  .app-header .brand:has(.header-page) .brand-name { display: none; }
+  .app-header .header-page { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
+}
+/* Phones: "Help me decide" folds to a round dice button while scrolling down (tonight-page.js), so it covers less. */
+@media (max-width: 800px) {
+  .view-tonight .decide-actions.is-compact .fab-label { display: none; }
+  .view-tonight .decide-actions.is-compact .btn { width: 44px; padding-inline: 0; justify-content: center; }
+}
+
+/* Search dialog S1-S6 (search.js): groups split by heading and a quiet line, a count on the right of each heading,
+   compact rows for people, collections, keywords and recent searches, one remove button per recent search. */
+.search-group + .search-group { margin-top: 4px; border-top: 1px solid var(--line); }
+.search-heading { display: flex; align-items: center; gap: 8px; }
+.search-count { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.search-heading .search-clear { margin-right: -8px; }
+.search-sub:empty { display: none; }
+.search-thumb.is-icon { display: grid; place-items: center; width: 32px; height: 24px; background: transparent; color: var(--text-2); font-size: 16px; }
+.search-option.is-compact { padding-block: 3px; }
+.search-way:not(.is-muted) { color: var(--ink); }
+.search-way.is-muted { opacity: 1; color: var(--muted); }
+.search-way.is-muted .search-logo { opacity: .6; }
+.search-remove { display: inline-grid; place-items: center; width: var(--h-sm); height: var(--h-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); cursor: pointer; }
+.search-remove:hover { color: var(--ink); background: var(--surface); }
+.search-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search-empty-title, .search-empty-hint { display: block; }
+.search-empty-title { color: var(--ink); }
+.search-empty-hint { margin-top: 2px; color: var(--text-2); font-size: var(--fs-small); }
+.search-status > span { display: block; }
+@media (pointer: coarse) { .search-remove { width: var(--h-lg); height: var(--h-lg); } .search-option.is-compact { min-height: var(--h-lg); } }
