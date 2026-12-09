@@ -163,13 +163,7 @@ a.stat-tile:focus-visible, .avail-seg:focus-visible, .avail-legend a:focus-visib
 .hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Phone: no header line on Subscriptions and Settings (the nav stays at the bottom; Settings says country and sync
    state in one small line). Tonight and the watchlist keep it: profile, country and sync are needed there. */
-.phone-status { display: none; }
 @media (max-width: 800px) {
-  body > .app-header:has(~ main.page:not(.stats-page)) .brand, body > .app-header:has(~ main.page:not(.stats-page)) .header-tools { display: none; }
-  body > .app-header:has(~ main.page:not(.stats-page)) { min-height: 0; padding: 0; border: 0; }
-  :is(.view-watchlist, .view-tonight) .app-header .brand { display: none; }
-  .phone-status { display: block; margin: -4px 0 12px; }
-  .phone-status .sync-toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
 }
 /* Phone: "Add a service" is a bottom sheet on its own raised background, the list scrolls inside it. */
 @media (max-width: 800px) {
@@ -363,9 +357,6 @@ input[type=search]:not(#svc-q) { padding-left: 32px; background-image: url("data
 .outside-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 @media (max-width: 800px) {
   .search-dialog { width: 100%; max-width: none; margin: 0 auto auto; border-width: 0 0 1px; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-  /* Subscriptions and Settings hide the header line on a phone; the profile menu (the way to Settings) and the magnifier stay, top right. */
-  body > .app-header:has(~ main.page:not(.stats-page)) .header-tools { display: flex; margin-left: auto; padding: 6px 8px 0; }
-  body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > :not(.search-open, .profile-picker) { display: none; }
 }
 @media (pointer: coarse) { .search-open, .search-close { min-width: var(--h-lg); min-height: var(--h-lg); } .search-option { min-height: var(--h-lg); } }
 /* S2: the lasting offline note in the header; amber like a stale sync, with words, never colour alone. */
@@ -373,7 +364,6 @@ input[type=search]:not(#svc-q) { padding-left: 32px; background-image: url("data
 .offline-note span { overflow: hidden; text-overflow: ellipsis; }  /* a long date gives way on a narrow header; the title has it all */
 .offline-note[hidden] { display: none; }
 .offline-note i { color: oklch(82% 0.130 85); font-size: 16px; }
-@media (max-width: 800px) { body > .app-header:has(~ main.page:not(.stats-page)) .header-tools > .offline-note:not([hidden]) { display: inline-flex; } }
 
 /* Harden pass: estimate marker stays with its number (word joiner), the date button looks like a field on phones, brand without a dangling dot, About text measure, fewer one-word last lines. */
 .est::after { content: "\2060"; }
@@ -387,7 +377,7 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .tonight-filters .tonight-chips { flex: 0 1 auto; min-width: 0; margin: 0; }
 .more-chips { flex: none; }
 .more-chips[data-active] > .filter-button { border-color: var(--accent); color: var(--text); }
-.more-chips-menu { min-width: 240px; }
+.more-chips-menu { min-width: 240px; left: auto; right: 0; max-width: calc(100vw - 16px); }
 .more-chips-menu .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
 .more-chips-menu .chip-group:last-child { margin-bottom: 0; }
 .decide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -405,9 +395,10 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .decide-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .decide-count { margin: 0 0 8px; color: var(--muted); font: var(--fs-body) system-ui, sans-serif; }
 .decide-films { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.decide-film { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.decide-film { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
 .decide-film:hover { border-color: var(--line-strong); }
 .decide-film:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.decide-text { display: grid; gap: 2px; min-width: 0; }
 .decide-title { font-weight: 600; overflow-wrap: anywhere; }
 .decide-reason { color: var(--muted); font-size: var(--fs-small); }
 @media (pointer: coarse) { .decide-option span { min-height: var(--h-lg); } .decide-film { min-height: var(--h-lg); } }
@@ -457,3 +448,19 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .trend-spark li { flex: 0 1 16px; }
 .trend-legend { margin: 0 0 10px; }
 .histo-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+/* Phones: one header on every page, one slim row: country on the left; search, profile and sync on the right. */
+@media (max-width: 800px) {
+  .app-header, body > .app-header, .view-watchlist .app-header { flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 48px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+  .app-header .brand, .view-watchlist .app-header .brand { display: flex; align-items: center; flex: none; }
+  .app-header .brand-name { display: none; }
+  .app-header .header-tools { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; padding: 0; }
+  .app-header .profile-name { max-width: 8ch; }
+  .app-header .sync-toggle { min-width: 0; white-space: nowrap; }
+  .app-header #sync-label { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Location hint under the header (country-hint.js): the visitor seems to be in another country. */
+.country-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: var(--fs-body) system-ui, sans-serif; }
+.country-hint[hidden] { display: none; }
+.country-hint > .ti { color: var(--accent); font-size: 18px; }
+.country-hint-text { flex: 1 1 200px; }
+.country-hint-actions { display: flex; gap: 8px; }

@@ -3,6 +3,7 @@ import './icons.js';
 import './profile-switch.js';
 import {initPopovers} from './popovers.js';
 import {initCountryPicker, switchCountryAway} from './country-picker.js';
+import {initCountryHint} from './country-hint.js';
 // Pages without the film list (header and the settings page): a new country is saved, its scan starts
 // and the watchlist opens to follow it.
 initPopovers(document);
@@ -10,6 +11,7 @@ initPopovers(document);
 const loadSearch = () => import('./search.js').then(({initSearch}) => initSearch());
 // Offline without a saved copy the module cannot load: try again once the network is back.
 loadSearch().catch(() => addEventListener('online', () => loadSearch().catch(() => {}), {once: true}));
+initCountryHint(code => switchCountryAway(code).catch(() => { location.href = '/settings'; }));  // Settings has the picker
 document.querySelectorAll('[data-country-picker]').forEach(root => initCountryPicker(root, {
   onPick: async code => {
     try {

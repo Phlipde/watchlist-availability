@@ -48,7 +48,17 @@ def free_tagged(page) -> list[str]:
     )
 
 
-def pick_country(page, search: str, picker: str = "header") -> None:
+def switch_by_hint(page, code: str) -> None:
+    """Act as a visitor Cloudflare places in `code`: reload, then press "Switch" in the location hint."""
+    from playwright.sync_api import expect
+
+    page.set_extra_http_headers({"Cf-Ipcountry": code})
+    page.reload()
+    page.get_by_role("button", name=f"Switch to {code}").click()
+    expect(page.locator("#country-hint")).to_be_hidden()
+
+
+def pick_country(page, search: str, picker: str = "settings") -> None:
     """Choose a country with the keyboard: open the picker, type, arrow down to the first hit, Enter."""
     from playwright.sync_api import expect
 

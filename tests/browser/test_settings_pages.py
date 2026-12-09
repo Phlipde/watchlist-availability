@@ -48,7 +48,7 @@ def test_settings_country_picker_saves_and_scans(app_server, page):
     assert app_server["settings"].country == "FR"
     assert [line for line in requests if line.startswith("PUT") and line.endswith("/api/settings")]
     assert [line for line in requests if line.startswith("POST") and line.endswith("/api/scan")]
-    expect(page.locator("#header-country-pop .country-button .country-code")).to_have_text("FR")
+    expect(page.locator("#country-select")).to_have_value("FR")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
 
 

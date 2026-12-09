@@ -399,3 +399,8 @@
   
 /* Keep the scrollbar's room when a search makes the page short, so the header does not jump sideways. */
 @media (min-width: 801px) { html { scrollbar-gutter: stable; } }  /* phones: overlay scrollbars, full width */
+
+/* No double-tap zoom on phones; pinch zoom is off via the viewport tag. */
+html { touch-action: manipulation; }
+/* Large phone text must never make the page wider than the screen (the browser then zooms out and slides sideways). */
+body { overflow-x: clip; }
