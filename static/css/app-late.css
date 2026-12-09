@@ -519,3 +519,7 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .search-empty-hint { margin-top: 2px; color: var(--text-2); font-size: var(--fs-small); }
 .search-status > span { display: block; }
 @media (pointer: coarse) { .search-remove { width: var(--h-lg); height: var(--h-lg); } .search-option.is-compact { min-height: var(--h-lg); } }
+
+/* Search: phones and touch screens close with an X; a keyboard sees the Esc hint. */
+.search-close-x { display: none; font-size: 1.25rem; }
+@media (pointer: coarse), (max-width: 575.98px) { .search-close { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; color: var(--text); } .search-close-key { display: none; } .search-close-x { display: inline; } }
