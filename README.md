@@ -4,7 +4,7 @@
 
 **Which films on your Letterboxd watchlist can you watch tonight — on the streaming services you already pay for?**
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](#requirements)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white)](#requirements)
 [![Flask](https://img.shields.io/badge/flask-SQLite-000?logo=flask)](#project-structure)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ed?logo=docker&logoColor=white)](#docker--self-hosting-unraid)
 [![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)](#install-and-offline)
@@ -117,14 +117,14 @@ The **Abroad** chip adds films that your ticked services carry in another countr
 
 ### Requirements
 
-- **Python 3.11+**
+- **Python 3.12** (3.11 compiles; CI and the Docker image use 3.12)
 - A free [TMDB account and API key](https://www.themoviedb.org/settings/api)
 - A Letterboxd account with a **public watchlist** (or an exported ZIP/CSV)
 
 ### Install
 
 ```bash
-git clone https://github.com/CorbeusUltra/watchlist-availability.git
+git clone https://github.com/Phlipde/watchlist-availability.git
 cd watchlist-availability
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -146,10 +146,10 @@ The key stays in the environment and is never stored in the database or a backup
 
 ```bash
 ./run_web.sh          # macOS / Linux
-python app.py         # Windows (PowerShell)
+.\run_web.ps1         # Windows (PowerShell)
 ```
 
-Open <http://127.0.0.1:5000>. The first scan starts from the page.
+Both scripts use `.venv` when it exists. Open <http://127.0.0.1:5000> (Flask's default port; the app listens on 127.0.0.1 only, Docker on all interfaces). The first scan starts from the page.
 
 ### Or the command line
 
@@ -174,7 +174,7 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 
 **Unraid:** build the image on the server (`docker build -t watchlist-availability .` from a clone), add `unraid-template.xml` under *Docker → Add Container → Template*, and map `/data` to `/mnt/user/appdata/watchlist-availability`. To update: pull, build again, recreate the container; the data stays in `/data`. GitHub builds and starts the image on every push (`.github/workflows/docker.yml`).
 
-> **There is no login.** Run it in your home network only, or behind a reverse proxy that asks for one. The proxy also gives you HTTPS, which installing the app as a PWA needs.
+> **There is no login of its own.** Run it in your home network only, behind a reverse proxy that asks for one, or in login mode behind Cloudflare Access (see below). The proxy also gives you HTTPS, which installing the app as a PWA needs.
 
 ### Environment variables
 
