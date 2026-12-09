@@ -120,13 +120,14 @@ export function alternatives(film, own, primaryService) {
 // "12 Nov" from epoch seconds (the app's dates are English everywhere: "27 Nov 2026").
 const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 
-// "New on Netflix · since 12 Nov" / "Gone from Prime Video · since 14 Nov", only for the services that count.
+// "New on Netflix · noticed 12 Nov" / "Gone from Prime Video · noticed 14 Nov", only for the services that count.
+// The app only knows the scan that noticed a change, not when it happened: "noticed", never "since".
 // `main` is the service of the drawer's main button: a film new on another one says "Also new on …", so
 // "New on Prime Video" above "Watch on Netflix" does not read like a contradiction.
 export function statusBadges(film, selected, main = '') {
   const {added, removed} = selectedChanges(film, selected);
   const since = film.provider_changes?.since;
-  const when = since ? ` · since ${shortDate(since)}` : '';
+  const when = since ? ` · noticed ${shortDate(since)}` : '';
   return [
     ...removed.map(name => ({tone: 'gone', text: `Gone from ${name}${when}`})),
     ...added.map(name => ({tone: 'new', text: `${main && serviceGroup(main) !== serviceGroup(name) ? 'Also new' : 'New'} on ${name}${when}`})),
@@ -145,3 +146,26 @@ export function sourceText(country, seconds) {
   const stamp = when ? `, as of ${two(when.getDate())}.${two(when.getMonth() + 1)}.${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}` : '';
   return `Source: TMDB (JustWatch data), ${country}${stamp}`;
 }
+
+// "Same director" / "Same cast": films of the own watchlist (no TMDB request) that share the director or a lead
+// actor, without the film itself and the films in `skip` (keys of the series and similar rows). The cast row also
+// leaves out the director row. Director row oldest first; cast row the most shared actors first, then oldest.
+export function sameCredits(film, films, keyOf, skip = new Set(), limit = 6) {
+  const key = keyOf(film);
+  const year = item => Number(item.year) || 9999;
+  const pool = (films || []).filter(item => item !== film && keyOf(item) !== key && !skip.has(keyOf(item)));
+  const director = film.director
+    ? pool.filter(item => item.director === film.director).sort((a, b) => year(a) - year(b)).slice(0, limit)
+    : [];
+  const taken = new Set(director.map(keyOf));
+  const cast = new Set(film.cast || []);
+  const shared = item => (item.cast || []).filter(name => cast.has(name)).length;
+  const castRow = cast.size
+    ? pool.filter(item => !taken.has(keyOf(item)) && shared(item))
+      .sort((a, b) => shared(b) - shared(a) || year(a) - year(b)).slice(0, limit)
+    : [];
+  return {director, cast: castRow};
+}
+
+// The tail of the folded "Other services" line: " · 3 abroad" (empty without countries).
+export const abroadSummary = count => (count ? ` · ${count} abroad` : '');

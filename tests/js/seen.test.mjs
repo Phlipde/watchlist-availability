@@ -27,7 +27,7 @@ test('viewings: stars, the day or "some day", grouped by film, escaped in the dr
   assert.equal(html.includes('<b>x'), false);
 });
 
-test('the history needs two past events and says them newest first', () => {
+test('the history is folded, shows from one past event, newest first, dated by the scan that noticed it', () => {
   const day = (iso) => Date.parse(iso) / 1000;
   const events = [
     {created: day('2026-12-03T12:00:00Z'), provider: 'Sky Go', change: 'removed'},
@@ -35,10 +35,14 @@ test('the history needs two past events and says them newest first', () => {
   ];
   const now = day('2026-12-10T00:00:00Z');
   const html = historyHtml(events, now);
-  assert.match(html, /3 Dec 2026<\/time> · Gone from Sky Go/);
-  assert.match(html, /12 Nov 2026<\/time> · New on Netflix/);
+  assert.match(html, /^<details class="film-history-box"><summary class="film-history-title">Availability history \(2\)<\/summary>/);
+  assert.match(html, /Gone from Sky Go <span class="film-history-when">· noticed <time datetime="2026-12-03">3 Dec 2026<\/time>/);
+  assert.match(html, /New on Netflix <span class="film-history-when">· noticed <time datetime="2026-11-12">12 Nov 2026<\/time>/);
   assert.ok(html.indexOf('Sky Go') < html.indexOf('Netflix'));
-  assert.equal(historyHtml(events.slice(1), now), '');
-  assert.equal(historyHtml([...events.slice(1), {created: now + 86400, provider: 'MUBI', change: 'added'}], now), '');
+  assert.doesNotMatch(html, /since/);
+  assert.match(historyHtml(events.slice(1), now), /Availability history \(1\)/);
+  assert.match(historyHtml([...events.slice(1), {created: now + 86400, provider: 'MUBI', change: 'added'}], now), /Availability history \(1\)/);
+  assert.equal(historyHtml([{created: now + 86400, provider: 'MUBI', change: 'added'}], now), '');
+  assert.equal(historyHtml([], now), '');
   assert.equal(historyHtml([{created: 1, provider: '<b>', change: 'added'}, ...events.slice(1)], now).includes('<b>'), false);
 });

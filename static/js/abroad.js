@@ -69,6 +69,41 @@ export function abroadRows(byCountry, own, region, nameOf = code => code, config
   }).sort((a, b) => b.countries.length - a.countries.length || a.service.localeCompare(b.service));
 }
 
+// Free abroad on services that are not yours: free or with ads (no subscription, nothing to pay), in a country
+// other than the home one, and not free here already (then it is in "Other services" at home). Own services are
+// left out (abroadRows has them). Same shape as abroadRows; hint "Free", "With ads" or "Free or with ads".
+const FREE = ['free', 'ads'];
+export function freeAbroadRows(byCountry, own, region, nameOf = code => code, config = COUNTRY_CONFIG) {
+  const mine = name => own.has(name) || own.has(catalogName(name));
+  const freeKind = kinds => FREE.find(kind => (kinds || []).includes(kind));
+  const freeHome = new Set(Object.entries(byCountry?.[region] || {}).filter(([, kinds]) => freeKind(kinds)).map(([name]) => catalogName(name)));
+  const rows = new Map();
+  for (const [country, offers] of Object.entries(byCountry || {})) {
+    if (country === region) continue;
+    for (const [name, kinds] of Object.entries(offers)) {
+      const service = catalogName(name);
+      const kind = freeKind(kinds);
+      if (!kind || mine(name) || freeHome.has(service)) continue;
+      const row = rows.get(service) || {service, kinds: new Map()};
+      if (row.kinds.get(country) !== 'free') row.kinds.set(country, kind);  // free beats "with ads"
+      rows.set(service, row);
+    }
+  }
+  return [...rows.values()].map(row => {
+    const kinds = new Set(row.kinds.values());
+    return {
+      service: row.service,
+      countries: rankCountries(row.kinds.keys(), region, nameOf, config),
+      kinds: Object.fromEntries(row.kinds),
+      hint: kinds.size === 2 ? 'Free or with ads' : HINT[[...kinds][0]],
+      free: true,
+    };
+  }).sort((a, b) => b.countries.length - a.countries.length || a.service.localeCompare(b.service));
+}
+
+// How many countries the rows name together (for "Other services (10) · 3 abroad").
+export const countryCount = rows => new Set(rows.flatMap(row => row.countries)).size;
+
 // For the grid of the remaining countries.
 const EUROPE = 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK'.split(' ');
 const AMERICAS = 'AG AR AW BB BO BR BS BZ CA CL CO CR CU DO EC GT GY HN HT JM MX NI PA PE PR PY SR SV TT US UY VE'.split(' ');
@@ -90,10 +125,11 @@ const flag = (code, name, serviceName, kind) => {
 
 // The block inside "Other services": a heading with the country count, the VPN note and one compact line per
 // service (logo, three flags, "+N" for the rest). logoOf(name) → <img> or ''. nameOf(code) → country name.
-export function abroadHtml(rows, {nameOf, logoOf}) {
-  if (!rows.length) return '';
-  const total = new Set(rows.flatMap(row => row.countries)).size;
-  const table = rows.map(row => {
+// `free` (rows of freeAbroadRows) comes below the own services under its own heading, each row marked free.
+export function abroadHtml(rows, {nameOf, logoOf, free = []}) {
+  if (!rows.length && !free.length) return '';
+  const counted = total => `<span class="abroad-count">· ${total} ${total === 1 ? 'country' : 'countries'}</span>`;
+  const table = list => list.map(row => {
     const shown = row.countries.slice(0, 3);
     const more = row.countries.slice(3);
     // Flags only, one folded region each ("Europe 24 ▸"); from 10 countries a search that also finds the names.
@@ -104,9 +140,12 @@ export function abroadHtml(rows, {nameOf, logoOf}) {
     const logo = logoOf(row.service, 'provider-logo-sm');
     const kind = ['free', 'flatrate', 'ads'].find(k => Object.values(row.kinds).includes(k));
     const badge = kind ? `<span class="way-badge way-badge-${kind}" aria-hidden="true"><i class="ti ${TYPE_ICON[kind]}"></i></span>` : '';
-    return `<li class="abroad-row"><div class="abroad-line"><span class="abroad-service" role="img" aria-label="${escapeHtml(row.service)}" data-tip="${escapeHtml(row.service)}">${logo || `<span class="provider-logo-sm logo-fallback" aria-hidden="true">${escapeHtml(initials(row.service))}</span>`}${badge}</span><span class="abroad-flags">${shown.map(code => flag(code, nameOf(code), row.service, row.kinds[code])).join('')}${more.length ? `<button class="flag-more" type="button" aria-expanded="false">+${more.length} <i class="ti ti-chevron-right" aria-hidden="true"></i></button>` : ''}</span>${row.hint ? `<span class="abroad-hint">${row.hint}</span>` : ''}</div>${grid}</li>`;
+    return `<li class="abroad-row${row.free ? ' is-free' : ''}"><div class="abroad-line"><span class="abroad-service" role="img" aria-label="${escapeHtml(row.service)}" data-tip="${escapeHtml(row.service)}">${logo || `<span class="provider-logo-sm logo-fallback" aria-hidden="true">${escapeHtml(initials(row.service))}</span>`}${badge}</span><span class="abroad-flags">${shown.map(code => flag(code, nameOf(code), row.service, row.kinds[code])).join('')}${more.length ? `<button class="flag-more" type="button" aria-expanded="false">+${more.length} <i class="ti ti-chevron-right" aria-hidden="true"></i></button>` : ''}</span>${row.hint ? `<span class="abroad-hint">${row.hint}</span>` : ''}</div>${grid}</li>`;
   }).join('');
-  return `<div class="abroad"><h3 class="offer-heading">Abroad on your services <span class="abroad-count">· ${total} ${total === 1 ? 'country' : 'countries'}</span></h3><p class="abroad-note">Needs a VPN or being in that country.</p><ul class="abroad-table">${table}</ul></div>`;
+  const note = '<p class="abroad-note">Needs a VPN or being in that country.</p>';
+  const mine = rows.length ? `<h3 class="offer-heading">Abroad on your services ${counted(countryCount(rows))}</h3>${note}<ul class="abroad-table">${table(rows)}</ul>` : '';
+  const others = free.length ? `<div class="abroad-free"><h3 class="offer-heading">Free abroad on other services ${counted(countryCount(free))}</h3>${rows.length ? '' : note}<ul class="abroad-table">${table(free)}</ul></div>` : '';
+  return `<div class="abroad">${mine}${others}</div>`;
 }
 
 // Your services that have a film abroad, from the server's {service: {country: kind}}: the service with the most
