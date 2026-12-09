@@ -38,9 +38,13 @@ def test_together_shows_both_lists_with_owner_badges_and_turns_off(app_server, p
     expect(page.locator("#row-both")).to_have_text("On both lists 1")
     expect(page.locator("#row-one")).to_have_text("One of you, unseen 1")
     expect(page.locator("#together-label")).to_have_text("Together with Anna")
-    expect(page.locator("#context-text")).to_have_text(
+    expect(page.locator("#context-text")).to_contain_text(
         "2 films available on the 2 services you have between you"
     )
+    # Everybody's services as logos, each a link to the Together grid with that service, whose it is named.
+    mubi_link = page.get_by_role("link", name="MUBI · 1 film · Anna's service")
+    expect(mubi_link).to_have_attribute("href", "/watchlist?together=2&providers=MUBI")
+    expect(mubi_link.locator(".way-badge-owner")).to_have_text("A")
     expect(page.locator("#together-note")).to_be_hidden()  # Anna's scan is fresh
     heat = page.locator('#tonight-rows article.film[data-key="949"]')
     up = page.locator('#tonight-rows article.film[data-key="14160"]')

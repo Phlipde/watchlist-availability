@@ -162,3 +162,13 @@ test('a row can limit the badge to its own service', () => {
   assert.match(filmCard(film, 'Paid', context), /Gone<span class="visually-hidden"> from Sky Go/);
   assert.ok(!filmCard(film, 'Paid', {...context, badgeServices: new Set(['Netflix'])}).includes('poster-badge'));
 });
+
+test('a card shows the note line only with a non-empty cardNote, escaped', () => {
+  const film = {key: 'x', title: 'Film', providers: {Netflix: ['flatrate']}};
+  const context = {imageBaseUrl: '', selected: new Set(['Netflix']), favorites: new Map(), compareKeys: new Set(), greyKeys: new Set()};
+  assert.ok(!filmCard(film, 'Paid', context).includes('film-note'));
+  assert.ok(!filmCard(film, 'Paid', {...context, cardNote: () => ''}).includes('film-note'));
+  const html = filmCard(film, 'Paid', {...context, cardNote: () => `Favorite · ${attack}`});
+  assert.match(html, /<p class="film-note">Favorite · &lt;img/);
+  assert.ok(!html.includes('<img src=x'));
+});

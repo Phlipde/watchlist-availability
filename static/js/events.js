@@ -115,10 +115,15 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
   return {rows: rows.filter(row => row.films.length), available: watchable};
 }
 
-// The rows Tonight shows at once (Top picks and two more) and the ones behind "More rows".
-export function splitRows(rows, shown = 3) {
+// The rows Tonight draws now and the ones that load as you scroll near the end (Top picks and two more at first).
+export const FIRST_ROWS = 3;
+export const ROW_BATCH = 2;
+export function splitRows(rows, shown = FIRST_ROWS) {
   return [rows.slice(0, shown), rows.slice(shown)];
 }
+
+// How many rows after the next scroll batch: never fewer than at first, never more than there are.
+export const moreRowsShown = (shown, total, batch = ROW_BATCH) => Math.min(Math.max(shown, FIRST_ROWS) + batch, total);
 
 // Together (films from /api/together, each with `group`): "On both lists" and "One of you, unseen", with the same
 // quick chips and skip as tonightRows. Both rows are always returned, so the page can say when one is empty.

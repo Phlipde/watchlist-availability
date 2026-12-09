@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {newOnServices, nowOnText, pickFilm, pickReason, recentlyGone, splitRows, tonightRows, watchableOn} from '../../static/js/events.js';
+import {moreRowsShown, newOnServices, nowOnText, pickFilm, pickReason, recentlyGone, splitRows, tonightRows, watchableOn} from '../../static/js/events.js';
 
 const NOW = 2_000_000_000;
 const DAY = 24 * 3600;
@@ -132,8 +132,13 @@ test('service rows are sized by the films left for them after the rows above', (
   assert.deepEqual(rows.map(row => [row.title, titles(row.films)]), [['On MUBI', ['A', 'B', 'C']]]);
 });
 
-test('Tonight shows three rows at once, the rest behind "More rows"', () => {
+test('Tonight shows three rows at once, the rest loads in batches while scrolling', () => {
   const rows = ['top', 'new', 'free', 'a', 'b'].map(id => ({id}));
   assert.deepEqual(splitRows(rows).map(part => part.map(row => row.id)), [['top', 'new', 'free'], ['a', 'b']]);
   assert.deepEqual(splitRows(rows.slice(0, 2))[1], []);
+  assert.deepEqual(splitRows(rows, 5)[1], []);  // rows loaded before a redraw stay drawn
+  assert.equal(moreRowsShown(3, 10), 5);
+  assert.equal(moreRowsShown(9, 10), 10);
+  assert.equal(moreRowsShown(0, 10), 5);
+  assert.equal(moreRowsShown(3, 4, 3), 4);
 });

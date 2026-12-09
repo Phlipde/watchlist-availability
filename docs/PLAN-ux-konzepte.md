@@ -65,8 +65,12 @@ Tonight (die Kritik hat 9 Chips auf einen reduziert; der Rest steckt in Help me 
 (war außerhalb des Daumenbereichs). Nicht möglich: Leaving soon (keine Ablaufdaten), Continue watching
 (keine Wiedergabedaten), Trending (nur Watchlist-Filme). Keine Begrüßung ("Good evening") – Text ohne Nutzen.
 
-Offen für später: Logos in "available on 6 services" als Filter-Links; "Why this pick" als Zeile auf den Top picks
-(`pickReason` gibt es schon für "Pick for me").
+Gebaut (danach):
+- T5 Dienst-Logos unter "N films available on M services" als Links ins Grid (`?providers=`, in Together mit
+  `?together=` und Besitzer-Initiale), höchstens 6 Logos, dann "+N" zur Watchlist (`service-links.js`).
+- T6 "Why this pick": eine gedämpfte Zeile auf den Top-picks-Karten aus `pickReason`, ohne die Bewertung (steht
+  schon auf der Karte); leer, wenn `pickReason` nichts hat.
+- T7 Weitere Reihen laden beim Scrollen automatisch statt hinter "More rows".
 
 ## 4. Seen
 

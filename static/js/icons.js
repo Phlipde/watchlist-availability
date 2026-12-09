@@ -70,7 +70,7 @@ addEventListener('scroll', () => {
   if (current?.contains(document.activeElement)) place(current); else if (current) hide();
 }, {capture: true, passive: true});
 
-const LOGOS = '.lstack-logo, .svc-logo, .provider-logo, .provider-logo-sm, .table-logo, .mini-logo';
+const LOGOS = '.lstack-logo, .svc-logo, .provider-logo, .provider-logo-sm, .table-logo, .mini-logo, .service-link-logo';
 document.addEventListener('error', event => {
   const img = event.target;
   if (img.tagName !== 'IMG') return;

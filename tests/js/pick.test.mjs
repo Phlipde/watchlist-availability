@@ -47,3 +47,10 @@ test('reasons come from the data only', () => {
   assert.equal(pickReason({key: '3', rating: 8}, ''), '★ 8.0 TMDB');
   assert.deepEqual(pickNotes({key: '1', group: 'both'}, undefined, {favorites: new Map([['1', {}]])}), ['On both lists', 'Favorite']);
 });
+
+test('the Top picks line leaves out the rating the card already shows', () => {
+  const film = {key: '1', letterboxd_rating: 4.3, runtime: 107};
+  const options = {favorites: new Map([['1', {}]]), rating: false};
+  assert.equal(pickReason(film, 'on Netflix', undefined, options), 'Favorite · 1h 47m · on Netflix');
+  assert.equal(pickReason({key: '3', rating: 8}, '', undefined, {rating: false}), '');
+});
