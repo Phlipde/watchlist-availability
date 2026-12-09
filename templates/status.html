@@ -94,7 +94,7 @@
     <h2 class="h4 mt-4">Feeds for other apps</h2>
     <p class="hint">These addresses always show {{ active_profile.name }}'s data, whichever profile the other app would see. They work without signing in, so keep them to yourself.</p>
     <ul class="meta" id="feed-links">
-      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?token={{ feed_token() }}</code></li>
+      {% for label, path in [('Calendar with the subscription dates', 'calendar.ics'), ('RSS of films new on your services', 'feed.xml'), ('Tile for Homepage or Homarr', 'tile'), ('Home Assistant sensors (JSON)', 'api/sensors')] %}<li>{{ label }}: <code>{{ request.url_root }}{{ path }}?token=••••••</code> <button class="btn btn-sm btn-outline-secondary copy-link" type="button" data-copy-url="{{ request.url_root }}{{ path }}?token={{ feed_token() }}" aria-label="Copy the link: {{ label }}">Copy link</button> <span class="feedback copy-state" role="status"></span></li>
       {% endfor %}
     </ul>
 
@@ -138,6 +138,7 @@
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/data-tools.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/copy-link.js') }}" type="module"></script>
   <script>
     document.querySelectorAll('.time').forEach(element => {
       const seconds = Number(element.dataset.time);

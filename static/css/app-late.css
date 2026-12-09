@@ -464,3 +464,5 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .country-hint > .ti { color: var(--accent); font-size: 18px; }
 .country-hint-text { flex: 1 1 200px; }
 .country-hint-actions { display: flex; gap: 8px; }
+/* Phone: 16px in the drawer's fields (no zoom on focus); 44px hit areas for links in the drawer and the Tonight context line. */
+@media (pointer: coarse) { #film-details-modal :is(.favorite-status, .favorite-note, .form-control, .form-select) { font-size: 1rem; } .report-line a, #context-text a { display: inline-flex; align-items: center; min-height: 44px; } }
