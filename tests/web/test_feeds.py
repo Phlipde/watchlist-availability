@@ -118,12 +118,21 @@ def test_sensors_list_films_that_left_and_accept_a_bearer_token(client, store, s
 
     settings.update({"subscriptions": ["Netflix"]})
     film = {"key": "1", "title": "Heat", "providers": {"Netflix": ["flatrate"]}}
-    store.save_scan("DE", "letterboxd", None, [film], [], {}, profile_id=1)
+    gone = {"key": "2", "title": "Alien", "providers": {}}  # left its only service: now unavailable
+    store.save_scan("DE", "letterboxd", None, [film], [gone], {}, profile_id=1)
     store.add_changes(
         "DE",
-        [{"film_key": "1", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "removed"}],
+        [
+            {"film_key": "1", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "removed"},
+            {"film_key": "2", "title": "Alien", "year": 1979, "provider": "Netflix", "change": "removed"},
+        ],
         profile_id=1,
     )
     token = auth.feed_token(store, 1)
     data = client.get("/api/sensors", headers={"Authorization": f"Bearer {token}"}).get_json()
-    assert data["left_recently"] == [{"title": "Heat", "service": "Netflix"}]
+    assert data["left_recently"] == [
+        {"title": "Alien", "service": "Netflix"},
+        {"title": "Heat", "service": "Netflix"},
+    ]
+    # A token with non-ASCII characters is a wrong token, not a 500.
+    assert auth.feed_owner(store, store.list_profiles(), "tök") is None

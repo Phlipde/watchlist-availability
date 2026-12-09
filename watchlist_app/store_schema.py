@@ -340,7 +340,8 @@ FROM flags f
 WHERE f.flag = 'seen' AND f.movie_key NOT GLOB '*[^0-9]*' AND f.movie_key != ''
     AND NOT EXISTS (SELECT 1 FROM seen_films s
         WHERE s.profile_id = f.profile_id AND s.tmdb_id = CAST(f.movie_key AS INTEGER));
-DELETE FROM flags WHERE flag = 'seen' AND movie_key NOT GLOB '*[^0-9]*' AND movie_key != '';
+-- A mark without a TMDB id cannot become a seen film; nothing reads "seen" flags any more.
+DELETE FROM flags WHERE flag = 'seen';
 """
 
 # The database layout is versioned with SQLite's `user_version`. Version 1 is the baseline of 2026-11-22 (the

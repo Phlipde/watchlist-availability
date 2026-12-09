@@ -147,13 +147,15 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   });
   // Films the user skipped ("Pick another") are less likely for 7 days; kept per device and profile.
   const SKIPPED_KEY = 'pickSkipped';
-  const skippedFilms = () => pruneSkipped(JSON.parse(local.getItem(SKIPPED_KEY) || '{}'), Date.now() / 1000);
+  const skippedFilms = () => {
+    try { return pruneSkipped(JSON.parse(local.getItem(SKIPPED_KEY) || '{}'), Date.now() / 1000); } catch { return {}; }  // broken storage: start over
+  };
   let current = null;  // key of the film the open "Picked for you" drawer shows
   function pickForMe(opener, skipCurrent = false) {
     navigator.vibrate?.(10);
     const skipped = skippedFilms();
     if (skipCurrent && current) skipped[current] = Math.floor(Date.now() / 1000);
-    local.setItem(SKIPPED_KEY, JSON.stringify(skipped));
+    try { local.setItem(SKIPPED_KEY, JSON.stringify(skipped)); } catch { /* storage full or blocked */ }
     // Films that left a ticked service lately, with the service names (the same data as "Just left").
     const gone = new Map(recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000).map(entry => [entry.key, entry.providers]));
     const film = pickFilm(tonightAvailable, picked, Math.random, {favorites: state.favorites, gone, skipped});
@@ -175,7 +177,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     if (VIEW !== 'tonight' || event.key !== 'r' || event.ctrlKey || event.metaKey || event.altKey) return;
     // Not while typing or while a menu (country, profile, Together, filters) is open.
     if (event.target.closest('input, select, textarea, [contenteditable], .modal') || document.querySelector('details.filter-pop[open]:not(.is-moved)')) return;
-    pickForMe(document.getElementById('decide-open'), Boolean(document.querySelector('#film-details-content .pick-reason')));
+    // Skip the last pick only while its drawer is still open: closed, its old content stays in the DOM.
+    pickForMe(document.getElementById('decide-open'), Boolean(document.querySelector('#film-details-modal.show .pick-reason')));
   });
   // ---- "Help me decide": three answers, then up to three films with the reason each was picked ----
   const decideDialog = document.getElementById('decide-dialog');

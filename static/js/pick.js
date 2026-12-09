@@ -30,7 +30,7 @@ export function pickWeight(film, {favorites = new Map(), gone = new Map(), skipp
   if (favorites.has(key)) weight *= WEIGHT_FAVORITE;
   if (gone.has(key)) weight *= WEIGHT_GONE;
   if (isHighlyRated(film)) weight *= WEIGHT_RATED;
-  if (key in skipped) weight *= WEIGHT_SKIPPED;
+  if (Object.hasOwn(skipped, key)) weight *= WEIGHT_SKIPPED;
   return weight;
 }
 

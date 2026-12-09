@@ -359,8 +359,14 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   }
   async function markSeen(key, values = {}) {
     const film = filmOf(key);
-    if (!film?.tmdb_id) return;
+    if (!film) return;
+    if (!film.tmdb_id) { showToast(`${film.title}: not found on TMDB, so it cannot be marked as watched.`, true); return; }
     const seenKey = String(film.tmdb_id);  // viewings are kept by TMDB id; listed films have it as their key
+    // A quick mark (the w key) twice on one day is one viewing, not two.
+    if (!values.seen_on && (state.seen.get(seenKey) || []).some(item => item.seen_on === today())) {
+      showToast(`${film.title}: already marked as watched today.`, false);
+      return;
+    }
     try {
       const entry = await addSeen(film, values);
       state.seen.set(seenKey, [entry, ...(state.seen.get(seenKey) || [])]);

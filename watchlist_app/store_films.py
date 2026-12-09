@@ -211,4 +211,5 @@ class FilmStore(StoreBase):
                 "DELETE FROM films WHERE fetched_at IS NOT NULL AND fetched_at < ?", (before,)
             ).rowcount
             self._db.commit()
+            self.offers_version += 1  # the status page's match check shows film data: rebuild it
         return removed
