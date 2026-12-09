@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {abroadFilm, abroadForFilm, abroadHtml, abroadRows, countryScore, groupByRegion, rankCountries} from '../../static/js/abroad.js';
+import {abroadFilm, abroadForFilm, abroadHtml, abroadRows, countryCount, countryScore, freeAbroadRows, groupByRegion, rankCountries} from '../../static/js/abroad.js';
 
 const names = {AT: 'Austria', CH: 'Switzerland', FR: 'France', NL: 'Netherlands', BE: 'Belgium', US: 'United States', GB: 'United Kingdom', AD: 'Andorra', IT: 'Italy', ES: 'Spain', JP: 'Japan', VA: 'Vatican City', SM: 'San Marino'};
 const nameOf = code => names[code] || code;
@@ -66,4 +66,35 @@ test('a film listed because of the abroad switch only has your services abroad a
   assert.deepEqual(film.providers, {Netflix: ['flatrate', 'ads'], MUBI: ['flatrate']});  // the home offers are not mixed in
   assert.equal(film.abroadOnly, true);
   assert.equal(film.title, 'Heat');
+});
+
+test('D2: free offers abroad on services that are not yours, not free at home, marked free', () => {
+  const byCountry = {
+    DE: {Netflix: ['flatrate'], Arte: ['free'], Tubi: ['flatrate']},
+    AT: {'Pluto TV': ['ads'], Arte: ['free'], Netflix: ['flatrate']},
+    US: {Tubi: ['ads'], 'Pluto TV': ['free', 'ads'], Hulu: ['flatrate'], filmfriend: ['free']},
+    GB: {'BBC iPlayer': ['free'], 'Pluto TV': ['ads']},
+    DE_ignored: {},
+  };
+  const rows = freeAbroadRows(byCountry, new Set(['Netflix', 'filmfriend']), 'DE', nameOf);
+  assert.deepEqual(rows.map(row => [row.service, row.countries, row.hint, row.free]), [
+    ['Pluto TV', ['AT', 'GB', 'US'], 'Free or with ads', true],
+    ['BBC iPlayer', ['GB'], 'Free', true],
+    ['Tubi', ['US'], 'With ads', true],
+  ]);  // Arte is free at home already, Hulu costs money, filmfriend is yours
+  assert.equal(rows[0].kinds.US, 'free');  // free beats "with ads" in one country
+  assert.deepEqual(freeAbroadRows({}, new Set(), 'DE'), []);
+  assert.equal(countryCount([{countries: ['AT', 'US']}, {countries: ['US', 'GB']}]), 3);
+});
+
+test('D2: the free rows come below your services under their own heading; the VPN note once', () => {
+  const mine = [{service: 'Netflix', countries: ['AT'], kinds: {AT: 'flatrate'}, hint: ''}];
+  const free = [{service: 'Pluto TV', countries: ['US'], kinds: {US: 'ads'}, hint: 'With ads', free: true}];
+  const both = abroadHtml(mine, {nameOf, logoOf: () => '', free});
+  assert.ok(both.indexOf('Abroad on your services') < both.indexOf('Free abroad on other services'));
+  assert.equal((both.match(/abroad-note/g) || []).length, 1);
+  assert.match(both, /<li class="abroad-row is-free">.*<span class="abroad-hint">With ads<\/span>/);
+  const onlyFree = abroadHtml([], {nameOf, logoOf: () => '', free});
+  assert.doesNotMatch(onlyFree, /Abroad on your services/);
+  assert.match(onlyFree, /Free abroad on other services <span class="abroad-count">· 1 country<\/span><\/h3><p class="abroad-note">/);
 });

@@ -26,16 +26,20 @@ def _open_drawer(app_server, page, key=KEY):
     page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
 
 
-def test_history_shows_from_two_past_events(app_server, page):
+def test_history_shows_from_one_past_event(app_server, page):
     expect = playwright_api.expect
     store, now = app_server["store"], time.time()
+    _open_drawer(app_server, page)
+    expect(page.locator("#film-history")).to_be_hidden()  # no event, no history
+    page.keyboard.press("Escape")
     store.add_changes("DE", [_change("Netflix", "added")], now - 20 * 86400, profile_id=1)
     _open_drawer(app_server, page)
-    expect(page.locator("#film-history")).to_be_hidden()  # one event is not a history
+    expect(page.locator("#film-history summary")).to_have_text("Availability history (1)")
     page.keyboard.press("Escape")
     store.add_changes("DE", [_change("Sky Go", "removed")], now - 2 * 86400, profile_id=1)
     store.add_changes("DE", [_change("MUBI", "added")], now + 5 * 86400, profile_id=1)  # future: never shown
     _open_drawer(app_server, page)
+    page.locator("#film-history summary").click()
     rows = page.locator("#film-history li")
     expect(rows).to_have_count(2)
     expect(rows.first).to_contain_text("Gone from Sky Go")

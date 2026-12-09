@@ -64,8 +64,8 @@ test('more own services come as alternatives; status badges carry the date', () 
   const film = {providers: {Arte: ['free'], filmfriend: ['free'], Netflix: ['flatrate'], Other: ['flatrate']}, provider_changes: {added: ['Netflix'], removed: ['Prime Video'], since: new Date(2026, 10, 12).getTime() / 1000}};
   assert.deepEqual(alternatives(film, own(['Arte', 'filmfriend', 'Netflix']), 'Arte'), [{name: 'filmfriend', kind: 'free'}, {name: 'Netflix', kind: 'flatrate'}]);
   assert.deepEqual(statusBadges(film, own(['Netflix', 'Prime Video'])), [
-    {tone: 'gone', text: 'Gone from Prime Video · since 12 Nov'},
-    {tone: 'new', text: 'New on Netflix · since 12 Nov'},
+    {tone: 'gone', text: 'Gone from Prime Video · noticed 12 Nov'},
+    {tone: 'new', text: 'New on Netflix · noticed 12 Nov'},
   ]);
 });
 
@@ -124,4 +124,46 @@ test('the drawer keeps three actions on the bar, the rest under More; outside li
   assert.match(html, /aria-label="TMDB 8\.0"[^>]*>★ 8\.0 TMDB<\/button>/);
   assert.match(html, /class="link-chip is-external"[^>]*>Letterboxd<i class="ti ti-arrow-up-right"/);
   assert.ok(!html.includes('class="chip-link is-external"'));
+});
+
+test('D3: same director and same cast come from the own watchlist, without the film and the other rows', async () => {
+  const {sameCredits, abroadSummary} = await import('../../static/js/film-meta.js');
+  const keyOf = item => item.key;
+  const film = {key: 'heat', title: 'Heat', director: 'Michael Mann', cast: ['Al Pacino', 'Robert De Niro', 'Val Kilmer']};
+  const films = [
+    film,
+    {key: 'thief', title: 'Thief', year: 1981, director: 'Michael Mann', cast: ['James Caan']},
+    {key: 'collateral', title: 'Collateral', year: 2004, director: 'Michael Mann', cast: ['Tom Cruise']},
+    {key: 'insider', title: 'The Insider', year: 1999, director: 'Michael Mann', cast: ['Al Pacino']},
+    {key: 'irishman', title: 'The Irishman', year: 2019, director: 'Martin Scorsese', cast: ['Robert De Niro', 'Al Pacino']},
+    {key: 'godfather', title: 'The Godfather', year: 1972, director: 'Francis Ford Coppola', cast: ['Al Pacino']},
+    {key: 'top-secret', title: 'Top Secret!', year: 1984, director: 'Jim Abrahams', cast: ['Val Kilmer']},
+    {key: 'other', title: 'Other', year: 2000, director: 'Someone', cast: ['Nobody']},
+  ];
+  const rows = sameCredits(film, films, keyOf, new Set(['collateral']));
+  assert.deepEqual(rows.director.map(keyOf), ['thief', 'insider']);  // oldest first; collateral is in another row
+  assert.deepEqual(rows.cast.map(keyOf), ['irishman', 'godfather', 'top-secret']);  // two shared first; insider is in the director row
+  assert.deepEqual(sameCredits({key: 'x', title: 'X'}, films, keyOf), {director: [], cast: []});
+  assert.equal(sameCredits(film, films, keyOf, new Set(), 1).cast.length, 1);
+  assert.equal(abroadSummary(3), ' · 3 abroad');
+  assert.equal(abroadSummary(0), '');
+});
+
+test('D3: the drawer shows the two rows only when they have films', () => {
+  const film = {key: 'heat', title: 'Heat', year: 1995, director: 'Michael Mann', cast: ['Al Pacino'], providers: {}};
+  const insider = {key: 'insider', title: 'The Insider', year: 1999, director: 'Michael Mann', cast: []};
+  const ctx = {key: 'heat', own: new Set(), country: 'DE', logos: {}, logoBaseUrl: '', imageBaseUrl: '', series: [], similar: [], watched: new Set(), favoriteFields: '', serviceOf: () => '', keyOf: item => item.key, today: '2026-12-09'};
+  const html = drawerHtml(film, {...ctx, watchlist: [film, insider]});
+  assert.match(html, /<div class="film-modal-same" data-row="director"><p>Same director<\/p><ul class="mini-posters">.*data-key="insider"/);
+  assert.doesNotMatch(html, /Same cast/);
+  assert.doesNotMatch(drawerHtml(film, {...ctx, watchlist: [film, insider], similar: [insider]}), /Same director/);  // already under Similar
+  assert.doesNotMatch(drawerHtml(film, ctx), /film-modal-same/);
+});
+
+test('D4: "Other services (n)" counts the services that are not yours; groups without services are left out', () => {
+  const film = {key: '1', title: 'Heat', providers: {Netflix: ['flatrate'], MUBI: ['flatrate'], Arte: ['free']}};
+  const ctx = {key: '1', own: new Set(['Netflix']), country: 'DE', logos: {}, logoBaseUrl: '', imageBaseUrl: '', series: [], similar: [], watched: new Set(), favoriteFields: '', serviceOf: () => '', keyOf: item => item.key};
+  const html = drawerHtml(film, ctx);
+  assert.match(html, /<summary><span>Other services<\/span> <span class="os-count">\(2\)<\/span><span class="os-abroad"><\/span><\/summary>/);
+  assert.deepEqual([...html.matchAll(/data-offer="([a-z]+)"/g)].map(match => match[1]), ['free', 'flatrate']);
 });
