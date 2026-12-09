@@ -11,7 +11,7 @@ from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, json_body
+from web.common import active_profile_id, active_settings, is_admin, json_body, together_partners
 
 
 def revalidated(response: Response, profile_id: int) -> Response:
@@ -56,6 +56,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         except ValueError:
             return jsonify({"error": "Name the other profiles by id, e.g. ?with=2,3."}), 400
         partners = [member for member in dict.fromkeys(asked) if member != pid]
+        # A friend gets the same answer for an unknown profile as for one that did not agree (no probing).
+        allowed = {profile["id"] for profile in together_partners(store)}
+        if not is_admin() and any(member not in allowed for member in partners):
+            return jsonify({"error": "Choose profiles that show their watchlist in Together."}), 403
         if not partners or any(member not in names for member in partners):
             return jsonify({"error": "Choose one or more other profiles."}), 400
         country = s.country

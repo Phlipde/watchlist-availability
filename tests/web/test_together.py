@@ -102,3 +102,15 @@ def test_tonight_offers_together_only_with_other_profiles(client, store):
     assert 'data-name="Me"' not in page
     as_anna = client.get(f"/?profile={anna}").get_data(as_text=True)
     assert 'data-name="Me"' in as_anna and 'data-name="Anna' not in as_anna
+
+
+def test_showing_the_list_in_together_is_off_until_switched_on(client, store, settings):
+    assert client.get("/api/settings").get_json()["together_visible"] is False
+    assert 'id="together-visible"' in client.get("/settings").get_data(as_text=True)
+    assert client.put("/api/settings", json={"together_visible": "yes"}).status_code == 400
+    assert client.put("/api/settings", json={"together_visible": True}).get_json()["together_visible"] is True
+    backup = store.export_backup()
+    settings.update({"together_visible": False})
+    store.import_backup(backup)
+    settings.restore_backup(backup)
+    assert settings.together_visible is True
