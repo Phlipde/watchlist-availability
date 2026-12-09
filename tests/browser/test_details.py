@@ -186,6 +186,10 @@ def test_on_a_phone_the_main_button_stays_in_the_sheet_while_it_scrolls(app_serv
     page.goto(app_server["url"] + "/watchlist?film=949")
     button = page.locator("#film-details-content .film-modal-primary")
     expect(button).to_be_visible(timeout=15000)
+    # The sheet slides up when it opens; wait until it has settled before measuring.
+    page.wait_for_function(
+        "() => document.getElementById('film-details-modal').getAnimations({subtree: true}).length === 0"
+    )
     page.locator("#film-details-content").evaluate("el => { el.scrollTop = el.scrollHeight; }")
     box = button.bounding_box()
     assert box and 0 < box["y"] < 800 * 0.8  # inside the visible 80 % of the sheet
