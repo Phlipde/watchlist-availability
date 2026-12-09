@@ -36,6 +36,7 @@ PROFILE_SETTING_KEYS = frozenset(
         "notify_token",
         "notify_events",
         "notify_state",
+        "together_visible",  # "1": friends may merge this profile's list in Together (plan F5)
     }
 )
 PROFILE_SETTING_PREFIXES = ("subscriptions:", "subscription_costs:")

@@ -101,6 +101,11 @@ class AppSettings:
         return self._get("notify_token") or ""
 
     @property
+    def together_visible(self) -> bool:
+        """The person agreed that friends may merge their list with their own in Together (off by default)."""
+        return self._get("together_visible") == "1"
+
+    @property
     def notify_events(self) -> dict[str, bool]:
         try:
             stored = json.loads(self._get("notify_events") or "{}")
@@ -175,6 +180,7 @@ class AppSettings:
             "notify_url": self.notify_url,
             "notify_token_set": bool(self.notify_token),
             "notify_events": self.notify_events,
+            "together_visible": self.together_visible,
             "subscriptions": self.subscriptions(),
             "tmdb_api_key_set": bool(self.tmdb_api_key),
         }
@@ -201,6 +207,8 @@ class AppSettings:
                     "notify_events",
                 }:
                     self.update({key: value})
+                elif key == "together_visible":  # stored as "1" or ""; anything else means no consent
+                    self._set(key, "1" if value == "1" else "")
                 elif isinstance(key, str) and key.startswith("subscriptions:"):
                     country = key.split(":", 1)[1]
                     names = json.loads(value) if isinstance(value, str) else value
@@ -290,6 +298,10 @@ class AppSettings:
             validated["notify_events"] = json.dumps(
                 {name: bool(events.get(name, False)) for name in DEFAULT_NOTIFY_EVENTS}
             )
+        if "together_visible" in changes:
+            if not isinstance(changes["together_visible"], bool):
+                raise ValueError("Showing your watchlist in Together must be true or false.")
+            validated["together_visible"] = "1" if changes["together_visible"] else ""
         if "weekly_hours" in changes:
             try:
                 hours = float(changes["weekly_hours"])

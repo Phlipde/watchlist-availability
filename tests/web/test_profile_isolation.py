@@ -75,6 +75,7 @@ CLASSES = {
         "calendar_feed",
         "rss_feed",
         "tile",
+        "together_result",
     },  # fmt: skip
     "admin": {
         "add_profile",
@@ -90,7 +91,6 @@ CLASSES = {
         "matches_page",
         "tmdb_test",
         "dev_ui",
-        "together_result",
     },  # fmt: skip
     "shared": {"film_countries"},
     "public": {"static", "service_worker", "manifest", "health"},
@@ -118,6 +118,7 @@ OWN_TESTS = {
     "add_seen", "remove_seen", "import_seen", "add_to_watchlist", "remove_from_watchlist",
     "import_watchlist", "preview_watchlist_import", "preview_seen_import", "put_settings", "start_scan",
     "scan_status", "cancel_scan", "notify_test", "other_film", "search_other_films",
+    "together_result",
 }  # fmt: skip
 
 
@@ -414,3 +415,24 @@ class TestFriendInLoginMode:
             assert answer.status_code == 200 and MARK not in answer.get_data(as_text=True).lower(), name
             assert client.get(f"{url}?token={auth.feed_token(store, 1)}x").status_code == 401, name
         assert client.get(f"/api/favorites?token={secret}").status_code == 401
+
+    def test_together_shows_a_friend_only_profiles_that_agreed(self, client, store, settings, mine, anna):
+        headers = signed()
+        ben = store.add_profile("Ben")
+        settings.for_profile(ben).update({"together_visible": True})
+        store.save_scan("DE", "letterboxd", None, [], [], {}, profile_id=anna)
+        # Profile 1 has not agreed: 403, like an unknown profile, and nothing of A in the answer.
+        for asked in ("1", f"1,{ben}", "424242"):
+            answer = client.get(f"/api/together?with={asked}", headers=headers)
+            assert answer.status_code == 403, asked
+            assert MARK not in answer.get_data(as_text=True).lower()
+        tonight = _body(client, "/", headers=headers)
+        assert 'data-name="ben"' in tonight and 'data-name="me"' not in tonight
+        assert client.get(f"/api/together?with={ben}", headers=headers).status_code == 200
+        # Once A agrees, the friend may pick A too (the gate is the consent, not a broken route).
+        settings.update({"together_visible": True})
+        assert 'data-name="me"' in _body(client, "/", headers=headers)
+        assert '"name":"me"' in _body(client, "/api/together?with=1", headers=headers)  # A's film: seen
+        # Switched off again: closed at once.
+        settings.update({"together_visible": False})
+        assert client.get("/api/together?with=1", headers=headers).status_code == 403

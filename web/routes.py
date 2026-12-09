@@ -15,7 +15,15 @@ from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
 from watchlist_app.store_schema import LAST_SEEN_SETTING
 from web import api_data, api_scan, api_search, auth, feeds, pages
-from web.common import PROFILE_COOKIE, SORTS, active_settings, ago_text, page, status_overview  # noqa: F401
+from web.common import (  # noqa: F401
+    PROFILE_COOKIE,
+    SORTS,
+    active_settings,
+    ago_text,
+    page,
+    status_overview,
+    together_partners,
+)
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
@@ -248,6 +256,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
             "login_mode": auth.enabled(),  # the profile menu then offers Sign out
             "feed_token": lambda: auth.feed_token(store, g.profile_id),  # only made when a page shows it
+            "together_partners": lambda: together_partners(store),  # the Together picker on Tonight
             "active_profile": next(p for p in g.profiles if p["id"] == g.profile_id),
         }
 
