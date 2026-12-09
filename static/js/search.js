@@ -62,7 +62,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
   function close() { if (dialog.open) dialog.close(); }
   dialog.addEventListener('close', () => { clearTimeout(timer); opener?.focus?.(); });
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });  // the backdrop
-  document.getElementById('search-open')?.addEventListener('click', open);
+  document.querySelectorAll('#search-open, .nav-search').forEach(button => button.addEventListener('click', open));
   document.addEventListener('keydown', event => {
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target.closest?.('input, select, textarea, [contenteditable], dialog') || document.querySelector('dialog[open], .modal.show')) return;
