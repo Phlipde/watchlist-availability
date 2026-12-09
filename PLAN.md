@@ -764,6 +764,74 @@ Der Rest von Etappe 17; die Grundlage steht in 17a (vor K3c).
 
 Plan, Entscheidungen und offene Punkte stehen in `docs/PLAN-multi-user.md` (M1 bis M5). Gebaut: Profile ohne Anmeldung (Kopfzeile, Settings → Profiles), Daten und Scans je Profil, Backup v2, „Together“ auf Tonight (gemeinsame Liste, gesehene Filme von Letterboxd), Benachrichtigungen und Gerätewerte je Profil, gespeicherte Ansichten teilen und in ein anderes Profil kopieren. Raster in Together: `/watchlist?together=2`.
 
+## Teil F: Handy-Kritik (Impeccable, 2026-12-09, 25/40)
+
+Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccable/critique/2026-12-09T14-34-55Z__localhost.md` (nicht im Repo). Vorher am selben Tag gebaut: kein Zoom mehr, Seite nie breiter als der Bildschirm, eine Kopfzeile auf allen Seiten, Länder-Hinweis statt Länderwahl im Kopf, Compare im Auswahlmodus, Poster in „Help me decide“, Sign out auch ohne Login-Variablen. Entschieden: erst alle P1, Reihenfolge Tonight und Scan-Fehler zuerst; die Schnellfilter wandern in „Help me decide“.
+
+**Überall**
+- [ ] (in Arbeit) F1 (P1) Watchlist-Summe je Seite anders (432/455/459): eine Basiszahl aus `base.py`/`baseCounts`, gleiche Worte für „to check“ und „coming soon“.
+- [ ] (in Arbeit) F2 (P1) Sync-Pille sagt „Scan failed“ (Tonight/Watchlist) und „Out of date“ (andere Seiten) für denselben Zustand: ein Wortlaut, ein Ton.
+- [ ] (in Arbeit) F3 (P1) Ein Scan-Fehler dreimal gemeldet (Pille, rote Box, Toast): eine Zeile, für die Sitzung wegklickbar.
+- [ ] (in Arbeit) F4 (P2) „Retry scan“ und „Try again“ tun dasselbe: ein Name.
+- [ ] F5 (P2) Zeiten und Laufzeiten in vier Formaten: je ein Formatierer.
+- [ ] F6 (P2) Bewertungen in drei Schreibweisen (Karte, Drawer, Decide): ein Baustein.
+- [ ] F7 (P2) Tonight/Watchlist: h1 versteckt, Tab-Titel nur der App-Name: Seitenname in den Titel.
+- [ ] F8 (P3) Tab-Titel bleibt nach dem Schließen des Drawers auf dem Film.
+- [ ] F9 (P3) Kein Produktname auf dem Handy (links ist jetzt Platz).
+
+**Tonight**
+- [ ] (in Arbeit) F10 (P1) Zu voll: Top picks plus höchstens zwei Reihen, Rest hinter „More rows“.
+- [ ] (in Arbeit) F11 (P2) Schnellfilter doppeln die Fragen von „Help me decide“: in den Dialog, nur „Fits tonight“ bleibt.
+- [ ] (in Arbeit) F12 (P2) Schwebender „Help me decide“-Knopf verdeckt Inhalt: in den Seitenfluss.
+- [ ] F13 (P2) Dienst-Reihen zeigen fremde Badges („Gone from Sky Go“ in „On Netflix“); Favoriten zuerst ohne Hinweis.
+- [x] F14 (P2) „11 services“-Link 16 px hoch: 44 px Trefferfläche unter `pointer: coarse` (Herz 36 px noch offen).
+
+**Drawer**
+- [x] F15 (P1) Plan- und Notizfeld 12 px (iOS-Zoom): 16 px unter `pointer: coarse`.
+- [ ] F16 (P2) Sechs gleich starke Icon-Knöpfe: drei sichtbar, Rest unter „⋯“.
+- [ ] F17 (P2) Hauptknopf „Watch on …“ scrollt weg: fester Knopf unten im Sheet.
+- [x] F18 (P2) Kleine Ziele: „All offers“ 44 px Trefferfläche; Chips hatten schon 44 px (Cast-Links noch offen).
+- [ ] F19 (P3) Keywords und externe Links sehen gleich aus: ↗ und eigener Stil.
+- [ ] F20 (P3) „FSK 0“ in englischer Oberfläche: „Age 0+ (FSK)“.
+
+**Help me decide**
+- [ ] F21 (P2) Ergebniszeilen ungleich (Bewertung nur bei einem, Dienst als Text): gleiche Angaben, Logos.
+- [ ] F22 (P3) Stimmung hat fünf Chips und bricht um.
+- [ ] F23 (P3) Zierlinie unter dem Titel entfernen.
+
+**Watchlist**
+- [ ] (in Arbeit) F24 (P1) Zähler im Tab-Kopf auf „177 of …“ gekürzt: kurze Zahl, Rest im Tipp.
+- [ ] F25 (P2) Acht Bedienelemente; Tabellenansicht am Handy unbrauchbar.
+- [ ] (in Arbeit) F26 (P2) Auswahl-Haken sieht aus wie eine Ansicht: Text „Select“.
+- [ ] (in Arbeit) F27 (P1) Auswahlmodus: „Cancel“ aus dem Bild, kein „Alle auswählen“.
+- [ ] F28 (P3) Auswahlkreis kollidiert mit dem Herz und ist auf hellen Postern schwer zu sehen.
+- [ ] F29 (P2) Filters-Sheet: ~12 Abschnitte, Icon-Knöpfe ohne Text, Suche doppelt, Sortierung zuletzt.
+- [ ] F30 (P2) Dienst-Zeilen im Filter 32 px, „All“-Knöpfe 16 px breit.
+- [ ] F31 (P3) Tipp-Blase am Kosten-Schalter bleibt stehen.
+- [ ] F32 (P3) Standard-Dienste stehen in der Adresse (lange Links).
+
+**Subscriptions**
+- [x] F33 (P1) Kalender-Link mit Token im Klartext: maskiert mit „Copy calendar link“; die Feeds unter Settings → Data genauso.
+- [x] F34 (P1) × an Gratis-Diensten 18 px: 44 px Trefferfläche (Undo gab es schon).
+- [ ] F35 (P2) „What if“: 16 Zeilen à 17 px: 44 px, Top 5 plus „Show all“.
+- [ ] F36 (P2) Acht Label/Wert-Zeilen je Dienst, Seite 5,5 Bildschirme lang: kompakte Karte.
+- [ ] F37 (P2) „Value“, „Your pace“, „€ / film“ unerklärt; leere Summe.
+- [ ] F38 (P3) Einrückung und Linkstile im Kopf ungleich.
+- [ ] F39 (P3) „Only to rent“ nutzt einen anderen Kachelstil.
+
+**Seen, Stats, Settings, Navigation**
+- [ ] F40 (P2) Leere Seen-Seite nennt eine Taste statt eines Knopfs.
+- [ ] F41 (P2) Seen als Haupt-Tab, Settings nur über „Me“ (Frage: Tonight · Watchlist · Subscriptions · Stats · Me?).
+- [ ] F42 (P2) Stats nutzt Gold für Daten statt nur für Bedienelemente.
+- [ ] F43 (P2) Zweite Liste unter „What is worth watching next?“ rechts abgeschnitten: stapeln.
+- [ ] F44 (P3) „Click a bar“ statt „Tap“.
+- [ ] F45 (P3) Stats-Kacheln erst als Skelett, dann springt das Layout.
+- [ ] F46 (P2) Sechs Settings-Tabs brechen in zwei Reihen.
+- [ ] F47 (P2) Entwicklerwörter (`TMDB_API_KEY`, Kommandozeile) in General: unter „Advanced“.
+- [ ] F48 (P3) Leerer Letterboxd-Name in Settings, aber ein Name im Watchlist-Kopf: Herkunft zeigen.
+- [ ] F49 (P3) Kopfzeile scrollt am Handy weg (`position: static`): Absicht klären.
+- [ ] F50 (P3) Unsichtbare Karten-Knöpfe bleiben im Accessibility-Baum (~450 auf Tonight).
+
 ## Nicht im Plan (frühere Ideen)
 
 Direkt-Link in die App des Anbieters (TMDB liefert nur den Link zur JustWatch-Seite, siehe Etappe 9i), weitere Letterboxd-Listen, Serien, Abgleich mit Plex/Jellyfin, deutsche Oberfläche (offene Frage aus der Design-Kritik: die Oberfläche ist englisch), Push-Nachrichten über Discord/Telegram (ntfy/Gotify/Webhook stehen in K5; installierbare App jetzt in K6), Zugriffsschutz, umgekehrte Suche (Vorschläge außerhalb der Watchlist), Filmsuche ohne Watchlist (auch die TMDB-Gesamtsuche aus dem Gesamtkonzept), IMDb-Bewertung über OMDb, Leihpreise und Qualität (HD/4K, Ton, Untertitel; TMDB liefert sie nicht), Kalender-Zeitfenster, „Auf Fernseher öffnen“, Wischgesten auf Karten.
