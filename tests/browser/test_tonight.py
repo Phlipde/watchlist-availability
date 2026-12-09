@@ -17,16 +17,11 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
     expect(page.locator("#context-text")).to_contain_text("1 films available on 1 services")
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
-    # Quick chips narrow every row: Heat runs 120 minutes and is not new this week.
-    page.locator('.quick-chip[data-chip="tonight"]').click()
-    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
-    page.locator("#more-chips > summary").click()
-    page.locator('.quick-chip[data-chip="week"]').click()
-    expect(page.locator("#more-chips-count")).to_have_text("· 1")  # a chip hidden in the menu still shows
+    # The one quick chip narrows every row: Heat would end after the 23:30 cutoff.
+    page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
-    page.locator('.quick-chip[data-chip="week"]').click()
-    page.locator("#more-chips > summary").click()
-    page.locator('.quick-chip[data-chip="tonight"]').click()
+    page.locator('.quick-chip[data-chip="fits"]').click()
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
     # "Just pick one" in the decide dialog opens the details of a film from the rows.
     page.locator("#decide-open").click()
     page.get_by_role("button", name="Just pick one").click()
@@ -94,23 +89,20 @@ def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_s
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
     page.clock.set_fixed_time("2026-11-29T22:00:00")  # would end at midnight, after the 23:30 cutoff
-    page.locator("#more-chips > summary").click()
-    page.locator('.quick-chip[data-chip="week"]').click()
-    page.locator('.quick-chip[data-chip="week"]').click()
-    page.locator("#more-chips > summary").click()
+    page.locator('.quick-chip[data-chip="fits"]').click()  # off and on again: the rows are drawn anew
+    page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
     page.clock.set_fixed_time("2026-11-29T10:00:00")  # before 17:00 the cards keep their line
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .year")).not_to_contain_text("ends")
 
 
-def test_mood_chip_narrows_the_rows(app_server, page):
+def test_chips_saved_before_they_moved_into_the_dialog_filter_nothing(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"])
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
-    # Heat has no light genre or keyword, so "Light" leaves nothing; ticking it off brings Heat back.
-    page.locator("#more-chips > summary").click()
-    page.locator('.quick-chip[data-chip="mood-light"]').click()
-    expect(page.locator("#tonight-rows")).to_contain_text("No film fits")
-    page.locator('.quick-chip[data-chip="mood-light"]').click()
-    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
+    # "Light" was a chip on the page once; with no chip left to turn it off it must not hide Heat.
+    page.evaluate("localStorage.setItem('p1:tonightChips', JSON.stringify(['mood-light', 'week']))")
+    page.reload()
+    expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
+    expect(page.locator("#more-rows")).to_have_count(0)  # one row: no "More rows" button

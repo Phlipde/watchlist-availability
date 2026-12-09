@@ -130,6 +130,25 @@ class TestHeader:
             headers.add(head.count("<a ") >= 5)
         assert headers == {True}
 
+    def test_a_failed_last_scan_reads_the_same_on_every_page(self, client, store):
+        created = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
+        store.save_scan(
+            "DE", "src", "k", [{"key": "1", "title": "Heat"}], [], {}, created=created, profile_id=1
+        )
+        store.create_job("ok", "DE", "manual", created, profile_id=1)
+        store.update_job("ok", status="complete")
+        assert ">Out of date · " in client.get("/settings").get_data(as_text=True)
+        store.create_job("bad", "DE", "manual", created + 60, profile_id=1)
+        store.update_job("bad", status="error", message="Could not load the Letterboxd watchlist.")
+        store.create_job("other", "FR", "manual", created + 120, profile_id=1)  # another country's run
+        store.update_job("other", status="complete")
+        for path in ("/subscriptions", "/stats", "/settings"):
+            html = client.get(path).get_data(as_text=True)
+            assert 'data-state="error"' in html and ">Last scan failed · data from 29 Nov<" in html, path
+        # Tonight and the watchlist write the words in the browser; the server only says the last run failed.
+        for path in ("/", "/watchlist"):
+            assert 'data-state="running" data-failed>' in client.get(path).get_data(as_text=True), path
+
     def test_settings_live_in_the_profile_menu_not_the_page_tabs(self, client):
         html = client.get("/settings/data").get_data(as_text=True)
         start = html.index('<nav class="page-nav"')
