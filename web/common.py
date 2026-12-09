@@ -160,6 +160,15 @@ def is_admin() -> bool:
     return g.get("admin", True)
 
 
+def together_partners(store: Store) -> list[dict]:
+    """The profiles the request's person may merge with in Together: for the admin (and without login)
+    every other profile; for a friend only those that switched on "Show my watchlist in Together"."""
+    others = [p for p in store.list_profiles() if p["id"] != active_profile_id()]
+    if is_admin():
+        return others
+    return [p for p in others if store.get_profile_setting("together_visible", profile_id=p["id"]) == "1"]
+
+
 def active_settings(settings: AppSettings) -> AppSettings:
     """The settings of this request's profile."""
     return settings.for_profile(active_profile_id())

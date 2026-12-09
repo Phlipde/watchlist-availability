@@ -156,7 +156,7 @@ Sollte behoben werden:
 Optional:
 - [x] Doppelte Prüfung `and _watchable(film, name)` in `costs.overview` löschen.
 - [ ] Einmal-Umstellungen entfernen, wenn keine ältere Installation mehr existiert: `legacy_import.py` mit `config.legacy_paths` und Tests (`MATCHING_CHANGED`/`compare_only` sind mit Plan B4 vom 25.11. schon entfernt).
-- [ ] Nebenbei gefunden: Der Stichwort-Filter hat mit echten Daten 3676 Einträge und ist so kaum bedienbar. Besser nur Stichworte mit mindestens zwei oder drei Filmen anbieten oder ein Suchfeld mit Vorschlagsliste (`datalist`) nehmen.
+- [x] (erledigt 2026-12-09: Stichwort-Suche über Stichwörter mit mindestens 3 Filmen (filterbar.js)) Nebenbei gefunden: Der Stichwort-Filter hat mit echten Daten 3676 Einträge und ist so kaum bedienbar. Besser nur Stichworte mit mindestens zwei oder drei Filmen anbieten oder ein Suchfeld mit Vorschlagsliste (`datalist`) nehmen.
 - Abweichungen bei der Umsetzung (2026-11-15): Die Fortschritts-Abfrage kürzt nur `results`; die Liste der nicht verfügbaren Filme ist klein (rund 15 KB) und kommt weiter ganz. Ihr Test steht in `tests/test_scan_service.py`. „Only on one of my services“ setzt der Server nicht in `with_changes` (die kennt die Abos nicht), sondern in `/api/latest` und in der Scan-Abfrage (`costs.mark_only_on_my_services`). Die Auswahl im Abend-Modus ist jetzt `eveningSuggestions` in `static/js/filtering.js`. Die Einmal-Umstellungen bleiben vorerst, weil nicht feststeht, dass es keine ältere Installation mehr gibt.
 - Bewusst gelassen: `index()` berechnet die „Free“-Liste selbst, obwohl `/api/latest` sie kurz danach liefert; so springen die Labels beim Laden nicht.
 - Prüfung: `ruff check`, `ruff format --check`, `mypy`, alle Python-, JS- und Browser-Tests. Mit der Kopie der echten Daten: ein Scan nach Ablauf der Film-Details zeigt Stimmen, Stichworte und Regie; Sortierung „most votes“ und Stichwort-Filter liefern Treffer; Trailer aus dem Detailfenster ist sichtbar; Seite startet bei einem Stand älter als 24 Stunden selbst einen Scan.
@@ -326,8 +326,8 @@ Kritik der Hauptseite mit `/impeccable critique` (2026-11-16): 24 von 40 Punkten
 - [x] „Paid“ heißt jetzt „Subscription & rent“ (Abo und Leihe, wie der Bereich rechnet); dazu weitere Texte geklärt (`/impeccable clarify`, 2026-11-17).
 - [x] „Shuffle“ für „Tonight“. Nach `/impeccable critique` (25/40, 2026-11-17) umgesetzt: Laufzeit, Genre und „Shuffle“ direkt in „Tonight“; „Pick for tonight“ (Abend-Fenster mit Textliste) und „Random film“ entfallen; „Tonight“ nimmt die angehakten Dienste statt der gespeicherten Abos und bleibt sichtbar, wenn nichts passt; „Scan now“ ist nur nach einem Fehler hervorgehoben; Statistik und „Scan changes“ stehen unter den Filmen, „Last updated“ doppelt sich nicht mehr; im Detailfenster stehen Dienste und Aktionen direkt unter dem Titel, Inhalt und Links darunter; „New on …“ mit genug Kontrast; Kartentitel ausgeglichen umbrochen.
 Offen aus der Kritik vom 2026-11-17 (25/40, Bericht in `.impeccable/critique/`):
-- [ ] Detailfenster: „Your service“ und „Similar on your services“ nehmen noch die gespeicherten Abos, „Tonight“ und das Raster die angehakten Dienste. Eine Quelle wählen. → K2
-- [ ] Eine Leiste statt Werkzeugleiste plus Filterreihe: Suche, „Filters (n)“ und Sortierung; der Rest dahinter (`/impeccable distill`). → K2
+- [x] (erledigt 2026-12-09: eine Quelle: die angehakten Dienste (`state.selected`)) Detailfenster: „Your service“ und „Similar on your services“ nehmen noch die gespeicherten Abos, „Tonight“ und das Raster die angehakten Dienste. Eine Quelle wählen. → K2
+- [x] (erledigt 2026-12-09: eine Leiste: Suche, Dienste, Kosten, Genre, Laufzeit, Bewertung, Filters, Sortierung) Eine Leiste statt Werkzeugleiste plus Filterreihe: Suche, „Filters (n)“ und Sortierung; der Rest dahinter (`/impeccable distill`). → K2
 - [ ] Sortierung: 11 Einträge, die gewichteten („rating per hour“, „on most of my services“) sind ohne Erklärung kaum zu verstehen. → K2
 - [ ] Letzter Klick „Watch on Netflix“ statt TMDB: direkter Link zum Dienst, wo TMDB/JustWatch ihn liefert (heute vier Schritte vom Vorschlag bis zum Abspielen). → K4 (Hauptknopf; echte Direkt-Links nicht möglich)
 - [x] Barrierefreiheit (`/ui-ux-pro-max`, 2026-11-17): Link „Skip to films“ als erster Tab-Stopp; Dienste-Leiste am Handy ist geöffnet ein Dialog (`role="dialog"`, `aria-modal`, Seite dahinter `inert`); je Karte zwei Tab-Stopps („Details“ und Stern), TMDB und Trailer nur per Maus (beide im Detailfenster).
@@ -336,8 +336,8 @@ Offen aus der Kritik vom 2026-11-17 (25/40, Bericht in `.impeccable/critique/`):
 - [ ] Eigenes Gesicht: Schrift für Überschriften und Filmtitel, Poster als Fläche (z. B. unscharfer Hintergrund vom ersten Vorschlag), weniger umrandete Knöpfe (`/impeccable bolder` oder `/impeccable typeset`).
 - [ ] `graphify update .` lief in Git Bash nicht (`graphify` nicht im PATH); mit dem absoluten Pfad wie in den Hooks aufrufen.
 - [ ] Filmkarten sind hoch (Desktop rund 570 px, Handy rund 480 px). → Etappe 9l (der Titel übernimmt die Rolle von „Details“).
-- [ ] Notiz geht verloren, wenn ein Scan fertig wird, während man tippt (die Karten werden neu gezeichnet). → K1
-- [ ] Ein Film aus „Tonight“ steht im Raster noch einmal; vermutlich in Ordnung, nach einer Woche Nutzung entscheiden. → erledigt sich mit K3 (eigene Startseite)
+- [x] (erledigt 2026-12-09: siehe Etappe K1) Notiz geht verloren, wenn ein Scan fertig wird, während man tippt (die Karten werden neu gezeichnet). → K1
+- [x] (erledigt 2026-12-09: Tonight ist seit K3 eine eigene Seite) Ein Film aus „Tonight“ steht im Raster noch einmal; vermutlich in Ordnung, nach einer Woche Nutzung entscheiden. → erledigt sich mit K3 (eigene Startseite)
 - [ ] Danach `/impeccable critique` erneut und mit 25/40 vergleichen (Verlauf: 24 → 25).
 
 ### Etappe 9l: Filmkarte neu (nächste Etappe, Phase 1 des Gesamtkonzepts)
@@ -459,9 +459,9 @@ Abnahme am Ende jeder Etappe:
 - [x] Leerer Zustand: „No film fits. Without the runtime filter there would be 12.“ mit Knopf, der genau diesen Filter entfernt.
 - [x] Sortierung auf acht: Priority · Letterboxd · TMDB · Runtime · Year · Recently added · Newly available · Random. „Priority“ = Favoriten zuerst, dann Letterboxd. Ersetzt den 9k-Punkt (11 Einträge ohne Erklärung).
 - [x] Ganzer Zustand in der Adresse (Filter und `film=` aus 9l); Vor und Zurück funktionieren.
-- [ ] Die Liste aller Dienste nur noch in Settings → My services (Gruppen My subscriptions · Free · Rental shops · Others; Voreinstellungen „Free only“ und „All rental shops“ nur dort).
+- [x] (erledigt 2026-12-09: `/settings/services`) Die Liste aller Dienste nur noch in Settings → My services (Gruppen My subscriptions · Free · Rental shops · Others; Voreinstellungen „Free only“ und „All rental shops“ nur dort).
 - [x] Handy: ein Knopf „Filters“ öffnet ein Blatt von unten mit aufklappbaren Abschnitten und festem Knopf „Show 47 films“.
-- [ ] Aus dem zweiten Auftrag: Watchlist zieht nach `/watchlist` um (`/` wird in K3 „Tonight“; alte Links mit Filtern leiten weiter). „Filters (n)“ enthält Jahrzehnt, Sprache, Land, Altersfreigabe, nur Favoriten und „auch nicht verfügbare zeigen“ (deutsche Untertitel nicht: keine Daten). Laufzeit mit festen Stufen plus Schieberegler. Popover: Escape schließt, Pfeiltasten wandern, Leertaste hakt an. Eine Live-Region sagt die Trefferzahl. Messen: Filter auf 456 Filme unter 100 ms.
+- [x] (erledigt 2026-12-09: `/watchlist`, alte Links leiten mit 301 weiter) Aus dem zweiten Auftrag: Watchlist zieht nach `/watchlist` um (`/` wird in K3 „Tonight“; alte Links mit Filtern leiten weiter). „Filters (n)“ enthält Jahrzehnt, Sprache, Land, Altersfreigabe, nur Favoriten und „auch nicht verfügbare zeigen“ (deutsche Untertitel nicht: keine Daten). Laufzeit mit festen Stufen plus Schieberegler. Popover: Escape schließt, Pfeiltasten wandern, Leertaste hakt an. Eine Live-Region sagt die Trefferzahl. Messen: Filter auf 456 Filme unter 100 ms.
 - Beim Bauen messen: Trefferzahlen je Option bei 456 Filmen unter 100 ms.
 - Ergebnis (2026-11-17):
   - Eine Leiste unter der Kopfzeile, klebend: Suche · Dienste (Logo-Stapel + „+n“, Menü mit Gruppen My subscriptions · Free · Rental shops, je Gruppe „All“, Filmzahl je Dienst, „any/all“, Clear, Link zu den Abos) · Kosten als Umschalter All · Free · Subscription · Rent mit Zahl · Genre (Mehrfachauswahl, „No“ oder Alt-Klick schließt aus, Zahl je Genre) · Runtime (Stufen und Schieberegler) · Rating (Letterboxd oder TMDB in einer Auswahl) · Filters (n) · Sortierung. Neu: `filterbar.js`; Popovers als `<details>` mit Escape, Klick daneben und Pfeiltasten.
@@ -695,7 +695,7 @@ Abnahme: Die Kündigungsfrage ist ohne Scrollen und ohne Rechnen beantwortet; je
 ### Etappe 11: Startdatum (eigene Etappe)
 - [x] Für noch nicht erschienene Watchlist-Filme Kino- und Heimkino-Start anzeigen (TMDB „release_dates“ je Land).
 - [x] Eigene Ansicht „Demnächst“ mit Sortierung nach Datum.
-- [ ] Meldung, sobald ein solcher Film streambar wird (nutzt die Historie; Zustellung kommt mit Etappe K5).
+- [x] (erledigt 2026-12-09: Push „… is new on <Dienst>“ für die eigenen Dienste) Meldung, sobald ein solcher Film streambar wird (nutzt die Historie; Zustellung kommt mit Etappe K5).
 - [x] Altersfreigabe (FSK je Land) anzeigen und als Filter unter „More filters“, etwa für Filmabende mit Kindern. Kommt aus derselben Abfrage „release_dates“.
 - Baut auf Zeitplan (Etappe 7) und Historie (Etappe 6) auf.
 - Ergebnis (2026-11-16): Keine zusätzliche TMDB-Abfrage; „release_dates“ kommt mit der Abfrage des Scans (`append_to_response`). Gespeichert wird je Land die Freigabe (die des breiten Kinostarts zuerst) und der jeweils erste Kino- (Typ 2/3) und Heimkino-Start (digital/physisch, Typ 4/5); der Film bekommt die Werte des gescannten Landes (`certification`, `cinema_date`, `home_date`, geprüft beim Import).
@@ -722,7 +722,7 @@ Abnahme: Die Kündigungsfrage ist ohne Scrollen und ohne Rechnen beantwortet; je
   - Offen: Datum der Aufnahme und eigene Bewertung (nächster Punkt), Qualität und Sprache (optional).
 
 ### Etappe 13: Übersicht und Auswertung
-- [ ] Watchlist-Statistik über Zeit: Zugänge, weggeschaute Filme, Abdeckung je Dienst (braucht gespeicherte Scan-Stände aus Etappe 6).
+- [x] (erledigt 2026-12-09: `watchlist_app/trends.py` auf /stats) Watchlist-Statistik über Zeit: Zugänge, weggeschaute Filme, Abdeckung je Dienst (braucht gespeicherte Scan-Stände aus Etappe 6).
 - [x] „Staubfänger“: Filme, die lange auf der Liste stehen und seit Monaten verfügbar sind. (erledigt mit der Statistik-Seite: „Waiting longest“, Abgleich 2026-11-18)
 - [x] Laufzeit-Summe der verfügbaren Filme je Dienst. (erledigt mit A1 und Stats-Seite: Spalte „Hours“, Abgleich 2026-11-18)
 - [-] Eigene Schlagworte pro Film und Filter danach. (entschieden: nicht bauen, siehe ENTSCHEIDUNGEN.md)
@@ -731,7 +731,7 @@ Abnahme: Die Kündigungsfrage ist ohne Scrollen und ohne Rechnen beantwortet; je
 - [x] Listenansicht (kompakte, sortierbare Tabelle) neben der Kartenansicht. → K6 (erledigt mit K6: Ansicht „Table“; Spalten nicht sortierbar, die Sortierung bleibt in der Leiste, Abgleich 2026-11-18)
 - [x] Gespeicherte Filter als Knöpfe. → K6 (erledigt mit K6: gespeicherte Ansichten als Chips, Abgleich 2026-11-18)
 - [x] (In Etappe 9k erledigt: „Sort & filter“.) Filter auf dem Handy einklappbar: mit „More filters“ (Etappe 9h) ist der Bereich nur noch 243 px hoch; erst nach einer Woche Nutzung entscheiden, ob noch nötig.
-- [ ] Favoriten-Status mit dem Letterboxd-Tagebuch abgleichen; gesehene Filme ausblenden. → K4
+- [x] (erledigt 2026-12-09: Gesehen-Filme pro Profil (G1–G5), Letterboxd `/films/` täglich) Favoriten-Status mit dem Letterboxd-Tagebuch abgleichen; gesehene Filme ausblenden. → K4
 - Helles Design und Farbwahl: entfällt (2026-11-17 entschieden: die App bleibt nur dunkel).
 - [x] Tastatur-Bedienung: `/` Suche, `s` Shuffle, Pfeiltasten durch die Karten, `f` Favorit; nur wenn der Fokus nicht in einem Eingabefeld ist, Kürzel im `title` des Knopfs (ID #17). → K4 (mit den Kürzeln aus dem Gesamtkonzept) (erledigt mit K4: Kürzel nach dem Gesamtkonzept, `?` zeigt sie, Abgleich 2026-11-18)
 - [x] „Nicht interessiert“: Film in der App ausblenden, ohne die Letterboxd-Watchlist zu ändern; eigener Filter unter „More filters“, um ihn wieder zu zeigen. → K4 („Not now“) (erledigt mit K4: „Not now“ mit Filter „Also show films I set aside“, Abgleich 2026-11-18)
@@ -758,7 +758,7 @@ Der Rest von Etappe 17; die Grundlage steht in 17a (vor K3c).
 - [-] Datenbank aufräumen (entschieden: später, erst nach Monaten Betrieb; Löschen nur nach Rückfrage mit Liste): Filmdaten von Filmen, die seit Monaten nicht mehr auf der Watchlist stehen, löschen und die Datei verkleinern (`VACUUM`); erst sinnvoll, wenn der Server Monate gelaufen ist.
 - [x] Letzte Fehlermeldungen auf der Status-Seite (K1, Settings → Data & status).
 - [x] `.env` in `.dockerignore` (mit Etappe 9c), `pytest` in `requirements-dev.txt` (mit Etappe 8).
-- [ ] `platforms.toml` aus `/data` lesen: entfällt, die Einstellungen liegen seit Etappe 7 in der Datenbank.
+- [x] (erledigt 2026-12-09: entfällt) `platforms.toml` aus `/data` lesen: entfällt, die Einstellungen liegen seit Etappe 7 in der Datenbank.
 
 ## Teil E: Mehrere Profile und „Together“ (2026-11-26/27)
 

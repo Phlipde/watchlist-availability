@@ -29,7 +29,7 @@
       </div>
       <h3 class="h4 mt-3">The last twelve months</h3>
       <ol class="bars">
-        {% for label, count in seen.months %}<li title="{{ label }}: {{ count }} viewing{{ '' if count == 1 else 's' }}"><span class="bar-label">{{ label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ (count / seen.busiest * 100) if seen.busiest else 0 }}%"></span></span><span class="bar-value">{{ count }}</span></li>
+        {% for label, count, key in seen.months %}{% set inner %}<span class="bar-label">{{ label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ (count / seen.busiest * 100) if seen.busiest else 0 }}%"></span></span><span class="bar-value">{{ count }}</span>{% endset %}<li title="{{ label }}: {{ count }} viewing{{ '' if count == 1 else 's' }}">{% if count %}<a href="/seen#seen-{{ key }}">{{ inner }}</a>{% else %}{{ inner }}{% endif %}</li>
         {% endfor %}
       </ol>
       {% if seen.directors %}

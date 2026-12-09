@@ -67,7 +67,7 @@ Reihenfolge nach Nutzen. Jede Stufe ist ein eigener Branch und PR. Das Modell st
 - [–] Helles Design: nicht gebaut (Standard: nein).
 - [x] **Impeccable-Kritik** gespeichert (`docs/CRITIQUE-2026-12-02.md`, 24/36).
 - [x] **harden:** Abdeckungszahlen auf /subscriptions und /stats aus einer Basis (Kopf, Balken, What-if, Planer); Undo beim Entfernen eines Gratis-Dienstes; „Plan to cancel…“; Kontrast, h2, Textbreite, Markenname.
-- [ ] Rest: „Rent only“ führt zu `/watchlist?cost=rent` und zeigt 0 Filme, solange kein Leih-Shop angehakt ist; die Zähler auf /subscriptions veralten nach dem Entfernen eines Gratis-Dienstes ohne Neuladen. Beides in `docs/PLAN-entscheidungshilfe.md` (W3).
+- [x] (erledigt mit W3 in `PLAN-entscheidungshilfe.md`) Rest: „Rent only“ führt zu `/watchlist?cost=rent` und zeigt 0 Filme, solange kein Leih-Shop angehakt ist; die Zähler auf /subscriptions veralten nach dem Entfernen eines Gratis-Dienstes ohne Neuladen. Beides in `docs/PLAN-entscheidungshilfe.md` (W3).
 
 ### Schon in anderen Plänen (nicht doppelt planen)
 

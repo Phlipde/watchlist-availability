@@ -22,7 +22,7 @@
     <input class="form-control seen-search" id="seen-search" type="search" placeholder="Search by title" autocomplete="off">
     <p class="hint" id="seen-none" role="status" hidden>No film you have seen matches.</p>
     {% for month, entries in months.items() %}
-    <section class="seen-month" aria-labelledby="seen-month-{{ loop.index }}">
+    <section class="seen-month"{% if entries[0].seen_on %} id="seen-{{ entries[0].seen_on[:7] }}"{% endif %} aria-labelledby="seen-month-{{ loop.index }}">
       <h2 class="h4" id="seen-month-{{ loop.index }}">{{ month }}</h2>
       <ul class="seen-grid">
         {% for entry in entries %}

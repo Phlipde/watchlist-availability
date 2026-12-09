@@ -209,7 +209,7 @@ Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht
 1. ~~Server: zu Hause bleiben (A) oder umziehen (B oder C)?~~ Entschieden: C, ein günstiger VPS.
 2. ~~Login: Cloudflare Access oder ein eigener Login in der App?~~ Für F1 so gebaut: Cloudflare Access.
 3. ~~Neue Freunde: Einladungsliste oder automatisch ein Profil?~~ Für F1 so gebaut: Einladungsliste. Eine E-Mail ohne Profil bekommt „Ask the admin to add you“.
-4. Together: sollen Freunde einander sehen können? Wenn ja, nur mit Zustimmung (empfohlen).
+4. ~~Together: sollen Freunde einander sehen können?~~ Für F5 so gebaut: ja, aber nur mit Zustimmung.
 5. Etwa wie viele Personen? Bei mehr als 50 kostet Cloudflare Access Geld.
 
 ## 9. Reihenfolge der Umsetzung (später)
@@ -218,7 +218,7 @@ Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht
    - Code: `web/auth.py`. Der Login-Modus ist an, wenn `WATCHLIST_CF_TEAM_DOMAIN` und `WATCHLIST_CF_AUD` gesetzt sind; ohne sie verhält sich die App wie bisher.
    - Abweichung: Admin ist, wer in `WATCHLIST_ADMIN_EMAILS` steht, statt eines Felds `is_admin` in der Datenbank. So braucht es keine Migration der Daten.
    - Jeder Endpunkt steht in genau einer Liste in `web/auth.py` (öffentlich, eigenes Profil, nur Admin). Ein neuer Endpunkt ohne Eintrag lässt einen Test scheitern.
-   - Nur Admin: Profile verwalten und wechseln, Backup einspielen, Titel-Korrekturen, TMDB-Test, `/dev/ui`, Together (bis F5 die Zustimmung bringt), das Scan-Intervall.
+   - Nur Admin: Profile verwalten und wechseln, Backup einspielen, Titel-Korrekturen, TMDB-Test, `/dev/ui`, das Scan-Intervall. Together geht seit F5 auch für Freunde, nur mit Zustimmung.
    - Benachrichtigungen eines Freundes gehen nicht an private, Loopback- oder Link-Local-Adressen und folgen keinen Weiterleitungen (`notifications.check_public`). Rest-Risiko: DNS-Rebinding zwischen Prüfung und Senden.
    - Freunde sehen die Admin-Links nicht („Manage profiles“, „Unmatched films“, „Restore from file“); das Scan-Intervall ist für sie ausgegraut.
    - Bekannte Lücke bis F2: Kalender (ICS), RSS, `/tile` und `/api/sensors` brauchen im Login-Modus ein Token, das Kalender-Apps nicht schicken. Für Freunde gehen sie erst mit den Tokens aus F2.
@@ -236,6 +236,13 @@ Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht
    - Einspielen getestet auf einer Kopie der echten Daten: alles kam gleich zurück. Dabei gefunden und behoben: Favoriten verloren ihr Hinzufüge-Datum.
    - Offen (braucht den Admin): B2-Konto und `rclone config` anlegen, den ersten Upload und ein Einspielen aus der Kopie einmal echt prüfen. Der Ping sieht den Upload nicht; ein abgelaufener Schlüssel zeigt sich nur im Log von `offsite-backup`.
 5. **F5 Freunde:** Onboarding für neue Profile, Datenschutz- und TMDB-Text auf der About-Seite, Together mit Zustimmung.
+   - Together mit Zustimmung erledigt (2026-12-09):
+     - Neue Einstellung pro Profil „Show my watchlist in Together“ auf `/settings` (Abschnitt „Together“), Standard aus. Gespeichert in `profile_settings` als `together_visible`, Teil des Backups.
+     - Im Login-Modus darf ein Freund Together nutzen, aber nur mit Profilen, die zugestimmt haben. Die Auswahl auf Tonight zeigt nur diese Profile.
+     - Fragt ein Freund nach einem Profil ohne Zustimmung, antwortet `/api/together` mit 403. Ein unbekanntes Profil bekommt dieselbe Antwort, so lässt sich nicht ausprobieren, welche Profile es gibt.
+     - Der Admin und die App ohne Login (lokales Netz) verhalten sich wie bisher: alle Profile sind wählbar. Der Admin kann ohnehin jedes Profil öffnen.
+     - `together_result` steht jetzt in der Liste „eigenes Profil“ in `web/auth.py`. Test: `tests/web/test_profile_isolation.py` (ein Freund liest ein Profil ohne Zustimmung nicht über Together).
+     - Offen: Die Zustimmung gilt nur in eine Richtung. Wer selbst nicht zugestimmt hat, kann trotzdem Profile mit Zustimmung wählen.
 6. **Test mit 1 bis 2 Freunden**, eine Woche lang Anfragen und Fehler beobachten, dann die übrigen einladen.
 
 ## Quellen

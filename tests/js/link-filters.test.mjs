@@ -47,3 +47,8 @@ test('filterFilms applies the link filter and the "oldest" sort', () => {
   assert.deepEqual(filterFilms(films, [], filters, context).films.map(film => film.key), ['2']);
   assert.deepEqual(sortFilms(films, 'oldest').map(film => film.key), ['2', '1']);
 });
+
+test('a link that allows every best way gets one short chip', () => {
+  const link = parseLink(new URLSearchParams('availability=own_subscription,free,ads,other_subscription,rent_buy,coming_soon,unavailable'));
+  assert.deepEqual(linkChips(link).map(chip => chip.text), ['Best way: any']);
+});

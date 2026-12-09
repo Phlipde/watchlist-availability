@@ -1,11 +1,14 @@
 // The sections of the stats page, one function each. They only draw what computeStats returned; nothing is calculated here.
 import {escapeHtml as esc} from './ui.js';
-import {AVAILABILITY_LABEL} from './statistics.js';
+import {AVAILABILITY, AVAILABILITY_LABEL} from './statistics.js';
 
 const number = value => Number(value).toLocaleString('en');
 const percent = (part, whole) => (whole ? Math.round(part / whole * 100) : 0);
+const CHANGE_WORDS = {added: 'new on', removed: 'gone from', now_free: 'now free on', now_paid: 'no longer free on'};
 const plural = (count, word) => `${number(count)} ${word}${count === 1 ? '' : 's'}`;
 export const watchlistHref = params => `/watchlist?${new URLSearchParams(params)}`;
+// A link without a best way shows only the films on your own services; these links count every film, so they allow every best way.
+const anyService = params => watchlistHref({...params, availability: AVAILABILITY.join(',')});
 const posterOf = (base, path) => (path ? `<img src="${esc(base.replace('/w500', '/w92'))}${esc(path)}" alt="" width="40" height="60" loading="lazy">` : '<span class="film-row-poster" aria-hidden="true"></span>');
 const section = (title, hint, body, id = '') => `<section class="stats-section"${id ? ` id="${id}"` : ''}><h2>${esc(title)}</h2>${hint ? `<p class="hint">${hint}</p>` : ''}${body}</section>`;
 
@@ -54,7 +57,7 @@ function filmRows(films, noteOf, base) {
 const ratingNote = film => [film.letterboxd_rating ? `★ ${Number(film.letterboxd_rating).toFixed(1)}` : '', film.runtime ? `${Math.floor(film.runtime / 60)} h ${String(film.runtime % 60).padStart(2, '0')}` : ''].filter(Boolean).join(' · ');
 
 export function nextUp(stats, {imageBaseUrl}) {
-  const series = stats.collectionsPlanner.slice(0, 8).map(item => `<li><a href="${esc(watchlistHref({collection: item.name}))}"><span class="film-row-text"><span class="film-row-title">${esc(item.name)}</span><span class="muted">${item.films} films · ~${number(item.hours)} h · ${item.inOwn === item.films ? 'all' : `${item.inOwn} of ${item.films}`} on your subscriptions</span></span></a></li>`).join('');
+  const series = stats.collectionsPlanner.slice(0, 8).map(item => `<li><a href="${esc(anyService({collection: item.name}))}"><span class="film-row-text"><span class="film-row-title">${esc(item.name)}</span><span class="muted">${item.films} films · ~${number(item.hours)} h · ${item.inOwn === item.films ? 'all' : `${item.inOwn} of ${item.films}`} on your subscriptions</span></span></a></li>`).join('');
   // Rent offers show in the grid only with the shop ticked: the link ticks the shops that rent these films.
   const shops = [...new Set(stats.worthRenting.flatMap(film => Object.entries(film.providers || {}).filter(([, kinds]) => kinds.includes('rent')).map(([name]) => name)))];
   const list = (title, body, href) => `<div class="stats-list"><h3 class="stats-sub">${esc(title)}</h3>${body}${href ? `<a class="stats-all" href="${esc(href)}">Show all</a>` : ''}</div>`;
@@ -89,12 +92,13 @@ function histogram({bins, average}, {unit, hrefOf}) {
   return `<p class="hint">${average === null ? 'No data.' : `Average ${unit(average)}`}</p><ol class="histo${bins.length > 8 ? ' is-dense' : ''}">${columns}</ol>`;
 }
 
-const sentence = (rows, total, nameOf) => {
+const sentence = (rows, total, nameOf, hrefOf) => {
+  const link = name => `<a href="${esc(hrefOf(name))}">${esc(nameOf(name))}</a>`;
   if (!rows.length) return '<p class="empty">No data yet.</p>';
   const [[first, count], ...rest] = rows;
-  const named = rest.slice(0, 4).map(([name, n]) => `${esc(nameOf(name))} (${n})`).join(', ');
-  const all = rest.length > 4 ? `<details class="bars-more"><summary>All ${rows.length}</summary><p>${rows.map(([name, n]) => `${esc(nameOf(name))} (${n})`).join(', ')}</p></details>` : '';
-  return `<p class="stats-sentence"><strong>${percent(count, total)}%</strong> ${esc(nameOf(first))}${named ? `, also ${named}` : ''}.</p>${all}`;
+  const named = rest.slice(0, 4).map(([name, n]) => `${link(name)} (${n})`).join(', ');
+  const all = rest.length > 4 ? `<details class="bars-more"><summary>All ${rows.length}</summary><p>${rows.map(([name, n]) => `${link(name)} (${n})`).join(', ')}</p></details>` : '';
+  return `<p class="stats-sentence"><strong>${percent(count, total)}%</strong> ${link(first)}${named ? `, also ${named}` : ''}.</p>${all}`;
 };
 
 export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
@@ -107,15 +111,15 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
   const base = `All ${number(o.total)} films on the list${o.comingSoon ? `, the ${number(o.comingSoon)} coming soon included` : ''}. Click a bar to open those films.`;
   return section('What does my list look like?', base,
     `<div class="stats-grid">
-      ${card('Genres', bars(stats.genres.map(genre => [genre.name, genre.total]), o.total, {hrefOf: name => watchlistHref({genre: name})}), 'A film can have several genres.')}
-      ${card('Decades', bars(stats.decades, o.total, {limit: 20, hrefOf: name => watchlistHref({from: String(name).slice(0, 4), to: Number(String(name).slice(0, 4)) + 9})}), decadeNote)}
-      ${card('Runtime', histogram(stats.runtimeHistogram, {unit: value => `${Math.round(value)} min`, hrefOf: bin => watchlistHref({...(bin.from ? {runtimeMin: bin.from} : {}), ...(Number.isFinite(bin.to) ? {max: bin.to - 1} : {})})}))}
-      ${card('Letterboxd rating', histogram(stats.ratingHistogram, {unit: value => value.toFixed(2), hrefOf: bin => watchlistHref({rating: `lb:${bin.from}`})}), stats.withoutRating ? `${plural(stats.withoutRating, 'film')} without a rating are not counted.` : '')}
-      ${card('Age rating', bars(stats.ageRatings, o.total, {hrefOf: name => watchlistHref({ages: name})}), ageNote)}
-      ${card('Language and country', `${sentence(stats.languages, o.total, nameOfLanguage)}${sentence(stats.countries, o.total, nameOfCountry)}`)}
+      ${card('Genres', bars(stats.genres.map(genre => [genre.name, genre.total]), o.total, {hrefOf: name => anyService({genre: name})}), 'A film can have several genres.')}
+      ${card('Decades', bars(stats.decades, o.total, {limit: 20, hrefOf: name => anyService({from: String(name).slice(0, 4), to: Number(String(name).slice(0, 4)) + 9})}), decadeNote)}
+      ${card('Runtime', histogram(stats.runtimeHistogram, {unit: value => `${Math.round(value)} min`, hrefOf: bin => anyService({...(bin.from ? {runtimeMin: bin.from} : {}), ...(Number.isFinite(bin.to) ? {max: bin.to - 1} : {})})}))}
+      ${card('Letterboxd rating', histogram(stats.ratingHistogram, {unit: value => value.toFixed(2), hrefOf: bin => anyService({rating: `lb:${bin.from}`})}), stats.withoutRating ? `${plural(stats.withoutRating, 'film')} without a rating are not counted.` : '')}
+      ${card('Age rating', bars(stats.ageRatings, o.total, {hrefOf: name => anyService({ages: name})}), ageNote)}
+      ${card('Language and country', `${sentence(stats.languages, o.total, nameOfLanguage, code => anyService({lang: code}))}${sentence(stats.countries, o.total, nameOfCountry, code => anyService({origin: code}))}`)}
       ${card('Critics against crowd', `<p class="hint">Letterboxd compared with TMDB, both out of 10.</p><h4 class="stats-sub">Letterboxd likes more</h4><ul class="plain-list">${gaps(stats.ratingGap.positive)}</ul><h4 class="stats-sub">TMDB likes more</h4><ul class="plain-list">${gaps(stats.ratingGap.negative)}</ul>`)}
     </div>
-    ${keywords.length ? `<details class="bars-more"><summary>Keywords</summary><ul class="tag-cloud">${keywords.map(([word, count]) => `<li><a href="${esc(watchlistHref({keyword: word}))}">${esc(word)} <span class="muted">${count}</span></a></li>`).join('')}</ul></details>` : ''}`);
+    ${keywords.length ? `<details class="bars-more"><summary>Keywords</summary><ul class="tag-cloud">${keywords.map(([word, count]) => `<li><a href="${esc(anyService({keyword: word}))}">${esc(word)} <span class="muted">${count}</span></a></li>`).join('')}</ul></details>` : ''}`);
 }
 
 // ---- 3.5 who and what ---------------------------------------------------------------------------------------
@@ -137,7 +141,7 @@ export function wirePeople(stats, root) {
     const needle = state.q.trim().toLowerCase();
     const found = stats[state.key].filter(([name]) => !needle || String(name).toLowerCase().includes(needle));
     root.querySelector('#people-list').innerHTML = found.length
-      ? `<ol class="bars">${found.slice(0, state.shown).map(([name, count]) => `<li><a href="${esc(watchlistHref({[param]: name}))}"><span class="bar-label">${esc(name)}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:${count / found[0][1] * 100}%"></span></span><span class="bar-value">${count}</span></a></li>`).join('')}</ol>`
+      ? `<ol class="bars">${found.slice(0, state.shown).map(([name, count]) => `<li><a href="${esc(anyService({[param]: name}))}"><span class="bar-label">${esc(name)}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:${count / found[0][1] * 100}%"></span></span><span class="bar-value">${count}</span></a></li>`).join('')}</ol>`
       : '<p class="empty">No name matches.</p>';
     root.querySelector('#people-more').hidden = found.length <= state.shown;
     root.querySelectorAll('[data-people]').forEach(tab => {
@@ -176,7 +180,7 @@ export function changes(stats, now) {
   }
   const peak = Math.max(...c.weeks.flatMap(week => [week.added, week.removed]), 1);
   const weeks = [...c.weeks].reverse().map(week => `<li title="Week from ${day(week.start)}: ${week.added} new, ${week.removed} gone"><span class="wk-up" style="height:${week.added / peak * 100}%"></span><span class="wk-down" style="height:${week.removed / peak * 100}%"></span><span class="visually-hidden">Week from ${day(week.start)}: ${week.added} new, ${week.removed} gone</span></li>`).join('');
-  const events = stats.recentChanges.map(change => `<li><a href="/watchlist?film=${encodeURIComponent(change.film_key)}">${esc(change.title || change.film_key)}</a> <span class="muted">${change.change === 'added' ? 'new on' : 'gone from'} ${esc(change.provider)} · ${day(change.created)}</span></li>`).join('');
+  const events = stats.recentChanges.map(change => `<li><a href="/watchlist?film=${encodeURIComponent(change.film_key)}">${esc(change.title || change.film_key)}</a> <span class="muted">${CHANGE_WORDS[change.change] || 'changed on'} ${esc(change.provider)} · ${day(change.created)}</span></li>`).join('');
   return section('What has changed?', 'The last 30 days.',
     `<div class="stat-tiles stat-tiles-two">${tile(number(c.added30), 'new on a service', {href: watchlistHref({changes: 'added'})})}${tile(number(c.removed30), 'gone from a service', {href: watchlistHref({changes: 'removed'})})}</div>
     <ol class="weeks" aria-label="New above, gone below, per week">${weeks}</ol>

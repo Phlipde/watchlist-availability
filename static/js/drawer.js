@@ -163,12 +163,14 @@ export function drawerHtml(film, ctx) {
   return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? '<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">more</button>' : ''}</div>${release}${credits}${collection}${similar}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
 
+const HISTORY_WORDS = {added: 'New on', removed: 'Gone from', now_free: 'Now free on', now_paid: 'No longer free on'};
+
 // "Availability history": past events of one film, newest first; nothing until there are two of them.
 export function historyHtml(events, nowSeconds) {
   const past = (events || []).filter(item => item.created <= nowSeconds);
   if (past.length < 2) return '';
   const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
-  const rows = past.map(item => `<li><time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time> · ${item.change === 'added' ? 'New on' : 'Gone from'} ${escapeHtml(item.provider)}</li>`).join('');
+  const rows = past.map(item => `<li><time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time> · ${HISTORY_WORDS[item.change] || 'Changed on'} ${escapeHtml(item.provider)}</li>`).join('');
   return `<h3 class="film-history-title">Availability history</h3><ul class="film-history-list">${rows}</ul>`;
 }
 

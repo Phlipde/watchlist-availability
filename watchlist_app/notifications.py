@@ -1,4 +1,5 @@
-"""Messages about changes: a favorite left a service, a film is new, a renewal date is near, a weekly summary.
+"""Messages about changes: a favorite left a service, a film is new or no longer free,
+a renewal date is near, a weekly summary.
 
 The target (ntfy, Gotify or a webhook) is chosen on the settings page. At most one message goes out per
 day, nothing between 22:00 and 08:00 (events wait), and the secret token never leaves the database
@@ -18,12 +19,12 @@ from urllib.parse import urlsplit
 import requests
 
 from . import config, costs
-from .settings import AppSettings
+from .settings import DEFAULT_NOTIFY_EVENTS, AppSettings
 from .store import Store
 
 KINDS = ("ntfy", "gotify", "webhook")
-EVENTS = ("favorite_gone", "deadline", "weekly", "new_available")
-DEFAULT_EVENTS = {"favorite_gone": True, "deadline": True, "weekly": True, "new_available": False}
+EVENTS = ("favorite_gone", "deadline", "weekly", "new_available", "now_paid")
+DEFAULT_EVENTS = DEFAULT_NOTIFY_EVENTS
 QUIET_FROM, QUIET_TO = 22, 8
 DAY = 24 * 3600
 STATE_KEY = "notify_state"
@@ -128,11 +129,23 @@ def build_message(
         lines += [f"{title} left {provider}" for title, provider in gone]
         if gone:
             click = f"{base_url}/watchlist?changes=removed" if base_url else None
-    if events["new_available"]:
-        new = sorted(
-            {(change["title"], change["provider"]) for change in changes if change["change"] == "added"}
+    if events["now_paid"]:
+        paid = sorted(
+            {(change["title"], change["provider"]) for change in changes if change["change"] == "now_paid"}
         )
-        lines += [f"{title} is new on {provider}" for title, provider in new[:10]]
+        lines += [f"{title} is no longer free on {provider}" for title, provider in paid[:10]]
+        if len(paid) > 10:
+            lines.append(f"… and {len(paid) - 10} more")
+    if events["new_available"]:
+        wording = {"added": "is new on", "now_free": "is now free on"}
+        new = sorted(
+            {
+                (change["title"], wording[change["change"]], change["provider"])
+                for change in changes
+                if change["change"] in wording
+            }
+        )
+        lines += [f"{title} {verb} {provider}" for title, verb, provider in new[:10]]
         if len(new) > 10:
             lines.append(f"… and {len(new) - 10} more")
     if events["deadline"]:

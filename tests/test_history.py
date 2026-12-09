@@ -90,3 +90,54 @@ class TestApplyChanges:
         assert history.apply_changes([film("2", "Alien", ["Arte"])], [change("1", "Arte", "added", 5)]) == [
             film("2", "Alien", ["Arte"])
         ]
+
+
+def typed(kinds_by_provider, key="1"):
+    return {"key": key, "title": "Heat", "year": 1995, "providers": kinds_by_provider}
+
+
+def kinds_of(changes):
+    return [(change["provider"], change["change"]) for change in changes]
+
+
+class TestOfferTypeChanges:
+    def test_free_to_paid_needs_two_scans(self):
+        free, paid = typed({"Prime Video": ["ads", "rent"]}), typed({"Prime Video": ["rent", "buy"]})
+        assert history.diff_scans(previous([free]), [paid], []) == []  # one scan without free: wait
+        assert history.diff_scans(previous([free]), [paid], [], older=previous([free])) == []
+        changes = history.diff_scans(previous([paid]), [paid], [], older=previous([free]))
+        assert kinds_of(changes) == [("Prime Video", "now_paid")]
+        assert changes[0]["title"] == "Heat"
+
+    def test_one_scan_without_free_is_a_hiccup(self):
+        free, paid = typed({"Arte": ["free"]}), typed({"Arte": ["flatrate"]})
+        assert history.diff_scans(previous([paid]), [free], [], older=previous([free])) == []
+
+    def test_paid_to_free(self):
+        paid, free = typed({"Prime Video": ["flatrate"]}), typed({"Prime Video": ["flatrate", "ads"]})
+        changes = history.diff_scans(previous([paid]), [free], [], older=previous([paid]))
+        assert kinds_of(changes) == [("Prime Video", "now_free")]
+
+    def test_service_gone_is_only_removed(self):
+        free = typed({"Arte": ["free"], "Netflix": ["flatrate"]})
+        gone = typed({"Netflix": ["flatrate"]})
+        assert kinds_of(history.diff_scans(previous([gone]), [gone], [], older=previous([free]))) == [
+            ("Arte", "removed")
+        ]
+
+    def test_scans_without_offer_types_give_nothing(self):
+        untyped = {"key": "1", "title": "Heat", "year": 1995, "providers": ["Arte"]}
+        paid = typed({"Arte": ["flatrate"]})
+        assert history.diff_scans(previous([untyped]), [paid], [], older=previous([untyped])) == []
+        empty = typed({"Arte": []})
+        assert (
+            history.diff_scans(previous([empty]), [paid], [], older=previous([typed({"Arte": ["free"]})]))
+            == []
+        )
+
+    def test_offer_type_changes_are_no_badge(self):
+        annotated = history.apply_changes(
+            [film("1", "Heat", ["Arte"])],
+            [change("1", "Arte", "now_paid", 20), change("1", "Arte", "added", 10)],
+        )
+        assert annotated[0]["provider_changes"]["added"] == ["Arte"]

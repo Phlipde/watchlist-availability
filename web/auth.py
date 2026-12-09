@@ -24,8 +24,9 @@ PUBLIC = frozenset({"health"})
 # profile's feed token> opens them (also in login mode; Cloudflare Access needs a Bypass rule for them).
 FEEDS = frozenset({"calendar_feed", "rss_feed", "tile", "sensors"})
 # Only an admin may call these: other people's profiles, data shared by everyone, developer tools.
-# Together waits for consent (F5). Every endpoint not listed here or in PUBLIC works on the caller's
-# own profile; tests/web/test_auth.py fails when a new endpoint is in neither set and not in OWN.
+# Every endpoint not listed here or in PUBLIC works on the caller's own profile (Together: also on
+# profiles that agreed, see common.together_partners);
+# tests/web/test_auth.py fails when a new endpoint is in neither set and not in OWN.
 ADMIN = frozenset(
     {
         "add_profile",
@@ -41,7 +42,6 @@ ADMIN = frozenset(
         "matches_page",
         "tmdb_test",
         "dev_ui",
-        "together_result",
     }
 )
 OWN = frozenset(
@@ -96,6 +96,7 @@ OWN = frozenset(
         "calendar_feed",
         "rss_feed",
         "tile",
+        "together_result",  # a friend only with profiles that agreed (common.together_partners)
     }
 )
 
