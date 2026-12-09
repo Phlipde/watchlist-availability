@@ -9,8 +9,9 @@ export function createCompare({state, results, imageBaseUrl, showToast, openModa
   function setCompareMode(on) {
     document.body.classList.toggle('compare-mode', on);
   }
-  function compareFilms() {
-    const films = state.films.filter(film => state.compareKeys.has(filmKey(film)));
+  // keys: the films to compare; the poster boxes by default, select mode passes its ticked films.
+  function compareFilms(keys = state.compareKeys) {
+    const films = state.films.filter(film => keys.has(filmKey(film)));
     if (films.length < 2 || films.length > 4) return showToast('Choose 2 to 4 films to compare.');
     const providers = [...new Set(films.flatMap(film => Object.keys(film.providers || {})))].sort();
     const offerCell = film => Object.entries(film.providers || {}).map(([provider, kinds]) => `${escapeHtml(provider)}: ${escapeHtml(kinds.join(', '))}`).join('<br>') || '-';
@@ -50,8 +51,8 @@ export function createCompare({state, results, imageBaseUrl, showToast, openModa
     const check = event.target.closest('.comparison-check');
     if (check) setCompared(check.closest('.film').dataset.key, check.checked);
   });
-  document.getElementById('compare-go').addEventListener('click', compareFilms);
+  document.getElementById('compare-go').addEventListener('click', () => compareFilms());
   document.getElementById('compare-bar-clear').addEventListener('click', () => { [...state.compareKeys].forEach(key => setCompared(key, false)); renderFilms(); });
   updateCompareButton();
-  return {setCompared};
+  return {setCompared, compareFilms};
 }

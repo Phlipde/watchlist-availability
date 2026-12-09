@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101412">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon-192.png">
@@ -130,7 +130,7 @@
         <tfoot><tr><th scope="row" colspan="2">Total <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{% if currency %}{{ currency }} {% endif %}<span data-money id="total-month">{{ '%.2f'|format(costs.monthly_total) }}</span> / month · {% if currency %}{{ currency }} {% endif %}<span data-money id="total-year">{{ '%.2f'|format(costs.yearly_total) }}</span> / year</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ costs.unpriced }} without price)</span></th><td colspan="7"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
       </table>
     </div>
-    <p class="hint">Put the dates in your calendar: subscribe to <a href="/calendar.ics?token={{ feed_token() }}">/calendar.ics?token={{ feed_token() }}</a> in your calendar app.</p>
+    <p class="hint">Put the dates in your calendar: subscribe to <code>{{ request.url_root }}calendar.ics?token=••••••</code> in your calendar app. <button class="btn btn-sm btn-outline-secondary copy-link" type="button" data-copy-url="{{ request.url_root }}calendar.ics?token={{ feed_token() }}">Copy calendar link</button> <span class="feedback copy-state" role="status"></span></p>
     <p class="hint" id="price-hint" hidden>Add the prices to see what the services cost and what a lost film costs you. <button class="film-link add-price" type="button">Add a price</button></p>
     {% endif %}
 
@@ -202,5 +202,6 @@
   <script>window.IMAGE_BASE_URL = {{ image_base_url|tojson }}; window.WEEKLY_HOURS = {{ weekly_hours|tojson }};</script>
   <script src="{{ url_for('static', filename='js/plan-page.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/subscriptions.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/copy-link.js') }}" type="module"></script>
 </body>
 </html>

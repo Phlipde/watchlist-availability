@@ -1,6 +1,6 @@
 // Select mode in the watchlist grid: a click, tap, Space or Enter ticks a card instead of opening it,
 // and the bar below hides, sets aside or favorites all ticked films at once (one Undo).
-export function createBulkSelect({results, setMany}) {
+export function createBulkSelect({results, setMany, compare}) {
   const toggle = document.getElementById('select-toggle');
   const bar = document.getElementById('select-bar');
   if (!toggle || !bar) return {mark() {}};
@@ -29,6 +29,8 @@ export function createBulkSelect({results, setMany}) {
     toggle.hidden = !on && !cards().length;  // cards only, not the table
     document.getElementById('select-count').textContent = `${picked.size} selected`;
     bar.querySelectorAll('[data-bulk]').forEach(button => { button.disabled = picked.size === 0; });
+    const compareButton = bar.querySelector('[data-bulk="compare"]');
+    if (compareButton) compareButton.disabled = picked.size < 2 || picked.size > 4;  // the table fits 2 to 4 films
   }
   function setMode(value) {
     on = value;
@@ -72,7 +74,8 @@ export function createBulkSelect({results, setMany}) {
     const keys = [...picked];
     toggle.focus();  // the bar goes away with the mode
     setMode(false);
-    setMany(keys, action);
+    if (action === 'compare') compare(keys);
+    else setMany(keys, action);
   });
   return {mark};
 }

@@ -1,6 +1,7 @@
 """Login mode behind Cloudflare Access (web/auth.py): only a signed token picks the profile."""
 
 import json
+import re
 import time
 
 import flask
@@ -190,5 +191,7 @@ def test_the_feed_token_is_not_part_of_a_backup(client, store, anna):
 
 def test_the_data_page_shows_the_token_links_and_the_menu_offers_sign_out(client, store, anna):
     html = client.get("/settings/data", headers=signed()).get_data(as_text=True)
-    assert f"calendar.ics?token={auth.feed_token(store, anna)}" in html
+    token = auth.feed_token(store, anna)
+    assert f'data-copy-url="http://localhost/calendar.ics?token={token}"' in html
+    assert token not in re.sub(r"<[^>]*>", "", html)  # the secret is not visible text
     assert "/cdn-cgi/access/logout" in html

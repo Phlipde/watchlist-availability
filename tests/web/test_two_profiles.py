@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 
 import pytest
 
@@ -207,11 +208,12 @@ class TestStatsAndDataPerProfile:
         html = client.get(f"/settings/data?profile={anna}").get_data(as_text=True)
         token = auth.feed_token(store, anna)
         for path in ("calendar.ics", "feed.xml", "tile", "api/sensors"):
-            assert f"http://localhost/{path}?token={token}</code>" in html, path
+            assert f'data-copy-url="http://localhost/{path}?token={token}"' in html, path
         mine = auth.feed_token(store, 1)
-        assert f"/feed.xml?token={mine}</code>" in client.get("/settings/data").get_data(as_text=True)
+        assert f'/feed.xml?token={mine}"' in client.get("/settings/data").get_data(as_text=True)
         subscriptions = client.get(f"/subscriptions?profile={anna}").get_data(as_text=True)
-        assert f'href="/calendar.ics?token={token}"' in subscriptions
+        assert f'data-copy-url="http://localhost/calendar.ics?token={token}"' in subscriptions
+        assert token not in re.sub(r"<[^>]*>", "", subscriptions)
 
     def test_notifications_are_labelled_and_tested_per_profile(self, client, settings, anna, monkeypatch):
         settings.update({"notify_kind": "ntfy", "notify_url": "https://ntfy.example/me"})

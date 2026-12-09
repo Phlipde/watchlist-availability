@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101412">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon-192.png">
@@ -16,7 +16,6 @@
   {% include "partials/header.html" %}
   <main class="page">
     <h1 class="page-title">Settings</h1>
-    <p class="meta phone-status"><a class="sync-toggle" href="/settings/data" data-state="{{ sync_state }}"><span class="sync-dot" aria-hidden="true"></span>{{ header_country }} · {{ sync_text }}</a></p>
     {% include "partials/settings-nav.html" %}
     {% if not settings.tmdb_api_key_set %}<p class="error">The TMDB API key is missing. Set <code>TMDB_API_KEY</code> in the environment (or <code>.env</code>) and restart the app.</p>{% endif %}
 

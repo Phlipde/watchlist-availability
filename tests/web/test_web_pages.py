@@ -265,7 +265,8 @@ def test_a_new_country_without_data_renders_every_page(client):
         assert 'id="country-select" value="PL"' in page.get_data(as_text=True), path
     services = client.get("/settings/services").get_data(as_text=True)
     assert "No services are known for PL yet" in services
-    assert 'data-code="FR"' in services  # the picker lists every country with a flag
+    # The picker on Settings lists every country with a flag.
+    assert 'data-code="FR"' in client.get("/settings").get_data(as_text=True)
 
 
 def test_scripts_and_styles_are_packed_and_versioned_by_content(client):
@@ -289,3 +290,23 @@ def test_own_modules_keep_their_bare_address(client):
     page = client.get("/watchlist").get_data(as_text=True)
     assert 'src="/static/js/app.js"' in page and 'href="/static/js/ui.js"' in page  # same as their imports
     assert "/static/js/tabler.min.js?v=" in page
+
+
+def test_location_hint_only_for_another_country(client, settings, monkeypatch):
+    for name in ("WATCHLIST_CF_TEAM_DOMAIN", "WATCHLIST_CF_AUD"):
+        monkeypatch.delenv(name, raising=False)
+    settings.update({"country": "DE"})
+    hint = 'id="country-hint"'
+    assert hint not in client.get("/stats").get_data(as_text=True)  # no Cloudflare header
+    assert hint not in client.get("/stats", headers={"Cf-Ipcountry": "DE"}).get_data(as_text=True)
+    assert hint not in client.get("/stats", headers={"Cf-Ipcountry": "XX"}).get_data(as_text=True)  # unknown
+    page = client.get("/stats", headers={"Cf-Ipcountry": "pl"}).get_data(as_text=True)
+    assert hint in page and 'data-code="PL"' in page and "Keep DE" in page
+
+
+def test_sign_out_shows_when_cloudflare_signed_the_visitor_in(client, monkeypatch):
+    for name in ("WATCHLIST_CF_TEAM_DOMAIN", "WATCHLIST_CF_AUD"):
+        monkeypatch.delenv(name, raising=False)
+    assert "Sign out" not in client.get("/stats").get_data(as_text=True)
+    page = client.get("/stats", headers={"Cf-Access-Authenticated-User-Email": "a@example.com"})
+    assert "Sign out" in page.get_data(as_text=True)

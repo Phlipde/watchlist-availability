@@ -67,3 +67,25 @@ def test_plan_to_cancel_from_the_answer_card_sets_the_end_date(app_server, page)
     playwright_api.expect(card).to_contain_text("Cancellation planned")
     playwright_api.expect(page.locator("#save-state")).to_have_text("Saved")
     assert settings.costs("DE")["MUBI"]["ends_on"] == day
+
+
+def test_the_calendar_link_is_masked_and_copied_on_click(app_server, page):
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    page.evaluate(
+        "window.copied = null; navigator.clipboard.writeText = async text => { window.copied = text; }"
+    )
+    assert "token=••••••" in page.locator("#subscriptions-page").inner_text()
+    page.get_by_role("button", name="Copy calendar link").click()
+    playwright_api.expect(page.locator(".copy-state").first).to_have_text("Copied")
+    assert page.evaluate("window.copied").startswith(f"{app_server['url']}/calendar.ics?token=")
+
+
+def test_a_blocked_clipboard_shows_the_link_in_a_field(app_server, page):
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    page.evaluate("navigator.clipboard.writeText = async () => { throw new Error('blocked'); }; 0")
+    page.get_by_role("button", name="Copy calendar link").click()
+    playwright_api.expect(page.locator(".copy-field")).to_have_value(
+        __import__("re").compile(r"/calendar\.ics\?token=")
+    )

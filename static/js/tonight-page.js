@@ -203,7 +203,9 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const included = includedOn(film, services);
       const where = included ? `on ${included}` : `to rent on ${rentOn(film, services).slice(0, 2).join(', ')}`;
       const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
-      return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}"><span class="decide-title">${title}</span><span class="decide-reason">${escapeHtml(pickReason(film, where))}</span></button></li>`;
+      // The same small poster as in the search list.
+      const thumb = film.poster_path ? `<img class="search-thumb" src="${escapeHtml(imageBaseUrl.replace('/w500', '/w92') + film.poster_path)}" alt="" loading="lazy">` : '<span class="search-thumb is-empty" aria-hidden="true"><i class="ti ti-movie"></i></span>';
+      return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}">${thumb}<span class="decide-text"><span class="decide-title">${title}</span><span class="decide-reason">${escapeHtml(pickReason(film, where))}</span></span></button></li>`;
     }).join('');
     (document.querySelector('#decide-films .decide-film') || document.getElementById('decide-back')).focus();
   }

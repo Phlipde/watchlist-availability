@@ -13,6 +13,7 @@ import {createFilterBar, initPopovers} from './filterbar.js';
 import {baseCounts, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
+import {initCountryHint} from './country-hint.js';
 import {createToast} from './toast.js';
 import {createScanFlow} from './scan-flow.js';
 import {createTonightPage} from './tonight-page.js';
@@ -313,14 +314,14 @@ const state = createAppState();
     });
 
     const {renderChanges} = createChangesTab({state});
-    const {setCompared} = createCompare({state, results, imageBaseUrl, showToast, openModal, renderFilms});
+    const {setCompared, compareFilms} = createCompare({state, results, imageBaseUrl, showToast, openModal, renderFilms});
     const {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel} = createScanFlow({
       state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast,
       loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final), showTogether: () => togetherGrid.show(),
     });
     const togetherGrid = createTogetherGrid({state, view: VIEW, filterBar, populateGenres, renderFilms, showToast});
     const {loadFavorites, setFlag, setMany, toggleFavorite, updateFavoriteField} = createFilmFlags({state, results, showToast, renderFilms});
-    const bulkSelect = createBulkSelect({results, setMany});
+    const bulkSelect = createBulkSelect({results, setMany, compare: keys => compareFilms(new Set(keys))});
     document.getElementById('empty-reset').addEventListener('click', () => filterBar.resetAll());
     document.getElementById('empty-subscriptions').addEventListener('click', () => filterBar.setServices(mySubscriptions()));
     document.getElementById('empty-ways').addEventListener('click', event => {
@@ -441,6 +442,7 @@ const state = createAppState();
       renderFilms();
     });
     document.querySelectorAll('[data-country-picker]').forEach(root => initCountryPicker(root, {onPick: switchCountry}));
+    initCountryHint(switchCountry);
     initPhoneSheet({results, filterBar});
     localStorage.removeItem('watchlistLayout');  // "Wide view" is gone; forget the old choice
     // The header slims down once the page scrolls.

@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import requests  # noqa: F401
 from flask import Flask, g, jsonify, request
 
-from watchlist_app import costs, matches, notifications, tmdb  # noqa: F401
+from watchlist_app import config, costs, matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -243,6 +243,8 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         created = store.latest_scan_created(s.country, profile_id=s.profile_id)
         age = time.time() - created if created else None
         stale = age is None or age > 24 * 3600
+        # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
+        seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
         return {
             "header_country": s.country,
             "currency": costs.currency(s.country),  # "" outside the eurozone
@@ -254,7 +256,9 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             else f"{'Out of date ·' if stale else 'Synced'} {ago_text(age)}",
             "profiles": g.profiles,
             "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
-            "login_mode": auth.enabled(),  # the profile menu then offers Sign out
+            "visitor_country": seen_in if config.valid_country(seen_in) and seen_in != s.country else "",
+            # Sign out also when Cloudflare Access signed the visitor in without the app's login variables.
+            "login_mode": auth.enabled() or bool(request.headers.get(EMAIL_HEADER, "").strip()),
             "feed_token": lambda: auth.feed_token(store, g.profile_id),  # only made when a page shows it
             "together_partners": lambda: together_partners(store),  # the Together picker on Tonight
             "active_profile": next(p for p in g.profiles if p["id"] == g.profile_id),
