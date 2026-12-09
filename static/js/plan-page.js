@@ -46,7 +46,16 @@ if (data && section && Object.keys(data.services).length) {
   // What if: a checkbox per service, the coverage next to what you have now.
   const whatif = document.getElementById('whatif');
   const selected = new Set(data.owned);
-  whatif.innerHTML = Object.keys(data.services).map(name => `<label class="check-field"><input type="checkbox" value="${escape(name)}"${selected.has(name) ? ' checked' : ''}> ${escape(name)}${data.owned.includes(name) ? ' <span class="pill pill-ok">yours</span>' : ''}</label>`).join('');
+  // Yours first, then the services with the most films; the rest waits behind "Show all".
+  const names = Object.keys(data.services).sort((a, b) => (data.owned.includes(b) - data.owned.includes(a)) || data.services[b].length - data.services[a].length);
+  whatif.innerHTML = names.map(name => `<label class="check-field"><input type="checkbox" value="${escape(name)}"${selected.has(name) ? ' checked' : ''}> ${escape(name)}${data.owned.includes(name) ? ' <span class="pill pill-ok">yours</span>' : ''}</label>`).join('');
+  const FIRST = 5;
+  const more = document.getElementById('whatif-more');
+  const fields = [...whatif.children];
+  fields.forEach((field, index) => { field.hidden = index >= FIRST && !field.querySelector('input').checked; });
+  more.hidden = fields.every(field => !field.hidden);
+  more.textContent = `Show all ${fields.length}`;
+  more.addEventListener('click', () => { fields.forEach(field => { field.hidden = false; }); more.hidden = true; });
   function drawWhatIf() {
     const chosen = [...selected];
     const next = coverage(chosen, data);
@@ -64,7 +73,7 @@ if (data && section && Object.keys(data.services).length) {
   });
   document.querySelectorAll('.try-it').forEach(button => button.addEventListener('click', () => {
     const box = [...whatif.querySelectorAll('input')].find(input => input.value === button.dataset.service);
-    if (box) { box.checked = true; selected.add(box.value); drawWhatIf(); }
+    if (box) { box.checked = true; box.closest('.check-field').hidden = false; selected.add(box.value); drawWhatIf(); }
     section.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     box?.focus();
   }));

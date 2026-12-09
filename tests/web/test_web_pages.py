@@ -3,6 +3,7 @@
 import datetime
 import json
 import time
+from dataclasses import replace
 
 
 class TestPages:
@@ -348,3 +349,11 @@ class TestPageTitles:
             page = client.get(path).get_data(as_text=True)
             title = page.split("<title>")[1].split("</title>")[0]
             assert title.startswith(name) and title.endswith("Watchlist Availability"), (path, title)
+
+
+def test_settings_say_where_a_letterboxd_name_comes_from(client, settings):
+    assert "letterboxd-source" not in client.get("/settings").get_data(as_text=True)
+    settings._defaults = replace(settings._defaults, letterboxd_username="from_env")
+    html = client.get("/settings").get_data(as_text=True)
+    assert "letterboxd-source" in html and ".env file" in html
+    assert "TMDB_API_KEY" in html.split('id="advanced"')[1]  # developer words sit under Advanced

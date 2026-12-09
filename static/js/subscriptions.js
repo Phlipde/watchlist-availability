@@ -61,6 +61,7 @@ function recalc() {
     // A service with no price is left out of the sum, never counted as 0: say how many.
     const missing = rows().length - priced;
     document.getElementById('totals').hidden = priced === 0;
+    document.getElementById('total-empty').hidden = priced > 0;
     const note = document.getElementById('total-unpriced');
     note.hidden = missing === 0;
     note.textContent = `(${missing} without price)`;
@@ -113,6 +114,12 @@ if (table) {
     save();
   });
   table.addEventListener('click', event => {
+    const more = event.target.closest('.row-more');
+    if (more) {  // phone: the secondary figures of one service
+      const open = more.closest('tr').classList.toggle('is-open');
+      more.setAttribute('aria-expanded', String(open));
+      more.textContent = open ? 'Less' : 'More';
+    }
     const date = event.target.closest('.date-button');
     if (date) {
       const input = date.parentElement.querySelector('.date-input');

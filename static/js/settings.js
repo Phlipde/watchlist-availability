@@ -56,6 +56,9 @@ async function save(values) {
   }
 }
 
+// A link to #tmdb (a rejected key) opens the Advanced part that holds it.
+if (location.hash === '#tmdb') document.getElementById('advanced').open = true;
+
 const toast = document.getElementById('toast');
 let toastTimer;
 let undo = null;

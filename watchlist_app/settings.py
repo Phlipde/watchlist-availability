@@ -66,6 +66,11 @@ class AppSettings:
         return stored or None
 
     @property
+    def letterboxd_username_from_env(self) -> bool:
+        """True when the name shown comes from the server's .env, not from a value saved here."""
+        return self._get("letterboxd_username") is None and bool(self.letterboxd_username)
+
+    @property
     def country(self) -> str:
         stored = self._get("country")
         return stored if config.valid_country(stored) else self._defaults.country
