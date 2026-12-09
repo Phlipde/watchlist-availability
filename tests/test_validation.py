@@ -34,3 +34,10 @@ def test_imdb_id_and_buy_offers_are_checked():
     assert film["imdb_id"] == "tt0113277"
     assert film["providers"] == {"Amazon": ["buy", "rent"]}
     assert validation.clean_film({"title": "Heat", "imdb_id": "javascript:1"})["imdb_id"] is None
+
+
+def test_offer_type_changes_survive_a_backup():
+    change = {"country": "DE", "created": 100, "film_key": "1", "title": "Heat", "provider": "Arte"}
+    assert validation.clean_change({**change, "change": "now_paid"}, now=200)["change"] == "now_paid"
+    assert validation.clean_change({**change, "change": "now_free"}, now=200)["change"] == "now_free"
+    assert validation.clean_change({**change, "change": "renamed"}, now=200) is None

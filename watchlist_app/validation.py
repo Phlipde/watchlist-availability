@@ -20,7 +20,7 @@ MAX_KEYWORDS = 50
 MAX_NOTES = 2000
 MAX_FILMS_PER_SCAN = 20000
 FAVORITE_STATUSES = ("plan", "watching", "watched")
-CHANGE_KINDS = ("added", "removed")
+CHANGE_KINDS = ("added", "removed", "now_paid", "now_free")
 # A restored time may be a little ahead (clock differences), not in the future.
 FUTURE_TOLERANCE_SECONDS = 24 * 60 * 60
 
