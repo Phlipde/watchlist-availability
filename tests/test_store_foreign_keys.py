@@ -93,15 +93,16 @@ class TestMigrationTo7:
         before = _dump(path)
         assert all(before[table] for table in before if table != "sqlite_sequence"), "a table without rows"
         store = Store(path)
-        assert store._read("PRAGMA user_version") == [(SCHEMA_VERSION,)] == [(7,)]
+        assert store._read("PRAGMA user_version") == [(SCHEMA_VERSION,)] == [(8,)]
         assert store._read("PRAGMA foreign_keys") == [(1,)]
         assert store._read("PRAGMA foreign_key_check") == []
         assert store._read("PRAGMA integrity_check") == [("ok",)]
         store.close()
-        assert _dump(path) == before  # every row, and the AUTOINCREMENT counters
+        after = {table: rows for table, rows in _dump(path).items() if table != "votes"}  # layout 8, empty
+        assert after == before  # every row, and the AUTOINCREMENT counters
         Store(tmp_path / "new.sqlite3").close()
         assert _linked_layout(path) == _linked_layout(tmp_path / "new.sqlite3")
-        copy = sqlite3.connect(tmp_path / "old.sqlite3.pre-v7")
+        copy = sqlite3.connect(tmp_path / f"old.sqlite3.pre-v{SCHEMA_VERSION}")
         assert copy.execute("PRAGMA user_version").fetchone()[0] == 6
         copy.close()
 
@@ -171,9 +172,9 @@ def test_the_orphan_check_skips_relations_older_than_the_layout(tmp_path):
     assert integrity.main(str(path)) == 0
 
 
-def test_a_new_database_is_layout_7_with_foreign_keys_on(tmp_path):
+def test_a_new_database_is_layout_8_with_foreign_keys_on(tmp_path):
     store = Store(tmp_path / "new.sqlite3")
-    assert store._read("PRAGMA user_version") == [(7,)]
+    assert store._read("PRAGMA user_version") == [(8,)]
     assert store._read("PRAGMA foreign_keys") == [(1,)]
 
 
@@ -212,10 +213,11 @@ def _fill_ben(store) -> None:
     store.create_job("ben", "DE", "manual", 1.0, profile_id=2)
     store.update_job("ben", scan_id=scan)
     store.replace_watched(["lb:up"], profile_id=2)
+    store.create_vote([{"tmdb_id": 949, "title": "Heat"}], 1.0, profile_id=2)
 
 
 RESTRICTED = ("favorites", "flags", "watchlist_items", "seen_films", "profile_settings")
-CASCADED = ("scans", "changes", "jobs", "service_history", "watched")
+CASCADED = ("scans", "changes", "jobs", "service_history", "watched", "votes")
 
 
 def test_every_owned_table_has_a_rule():
