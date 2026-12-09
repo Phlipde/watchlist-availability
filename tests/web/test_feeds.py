@@ -104,6 +104,26 @@ class TestFeedAndTile:
         assert response.mimetype == "application/rss+xml"
         assert "Heat &amp; Co (1995) is now on Netflix" in response.get_data(as_text=True)
 
+    def test_rss_lists_films_now_free_but_not_those_no_longer_free(self, client, store, settings):
+        self._scan(store, settings)
+        store.add_changes(
+            "DE",
+            [
+                {
+                    "film_key": "2",
+                    "title": "Alien",
+                    "year": 1979,
+                    "provider": "Netflix",
+                    "change": "now_free",
+                },
+                {"film_key": "3", "title": "Ran", "year": 1985, "provider": "Netflix", "change": "now_paid"},
+            ],
+            profile_id=1,
+        )
+        body = client.get("/feed.xml").get_data(as_text=True)
+        assert "Alien (1979) is now free on Netflix" in body and "|now_free</guid>" in body
+        assert "Ran" not in body
+
     def test_tile_shows_the_new_film_and_a_pick_on_own_services(self, client, store, settings):
         self._scan(store, settings)
         html = client.get("/tile").get_data(as_text=True)

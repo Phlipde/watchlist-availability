@@ -4,6 +4,7 @@ import {AVAILABILITY_LABEL} from './statistics.js';
 
 const number = value => Number(value).toLocaleString('en');
 const percent = (part, whole) => (whole ? Math.round(part / whole * 100) : 0);
+const CHANGE_WORDS = {added: 'new on', removed: 'gone from', now_free: 'now free on', now_paid: 'no longer free on'};
 const plural = (count, word) => `${number(count)} ${word}${count === 1 ? '' : 's'}`;
 export const watchlistHref = params => `/watchlist?${new URLSearchParams(params)}`;
 const posterOf = (base, path) => (path ? `<img src="${esc(base.replace('/w500', '/w92'))}${esc(path)}" alt="" width="40" height="60" loading="lazy">` : '<span class="film-row-poster" aria-hidden="true"></span>');
@@ -176,7 +177,7 @@ export function changes(stats, now) {
   }
   const peak = Math.max(...c.weeks.flatMap(week => [week.added, week.removed]), 1);
   const weeks = [...c.weeks].reverse().map(week => `<li title="Week from ${day(week.start)}: ${week.added} new, ${week.removed} gone"><span class="wk-up" style="height:${week.added / peak * 100}%"></span><span class="wk-down" style="height:${week.removed / peak * 100}%"></span><span class="visually-hidden">Week from ${day(week.start)}: ${week.added} new, ${week.removed} gone</span></li>`).join('');
-  const events = stats.recentChanges.map(change => `<li><a href="/watchlist?film=${encodeURIComponent(change.film_key)}">${esc(change.title || change.film_key)}</a> <span class="muted">${change.change === 'added' ? 'new on' : 'gone from'} ${esc(change.provider)} · ${day(change.created)}</span></li>`).join('');
+  const events = stats.recentChanges.map(change => `<li><a href="/watchlist?film=${encodeURIComponent(change.film_key)}">${esc(change.title || change.film_key)}</a> <span class="muted">${CHANGE_WORDS[change.change] || 'changed on'} ${esc(change.provider)} · ${day(change.created)}</span></li>`).join('');
   return section('What has changed?', 'The last 30 days.',
     `<div class="stat-tiles stat-tiles-two">${tile(number(c.added30), 'new on a service', {href: watchlistHref({changes: 'added'})})}${tile(number(c.removed30), 'gone from a service', {href: watchlistHref({changes: 'removed'})})}</div>
     <ol class="weeks" aria-label="New above, gone below, per week">${weeks}</ol>

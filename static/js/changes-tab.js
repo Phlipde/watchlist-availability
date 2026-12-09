@@ -3,6 +3,13 @@ import {escapeHtml, numberText} from './ui.js';
 import {filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 
+const CHANGE_PILLS = {
+  added: '<span class="pill pill-ok">New</span>',
+  removed: '<span class="pill pill-danger">Gone</span>',
+  now_free: '<span class="pill pill-ok">Now free</span>',
+  now_paid: '<span class="pill pill-neutral">No longer free</span>',
+};
+
 export function createChangesTab({state}) {
   function renderChanges() {
     const service = document.getElementById('changes-service');
@@ -20,7 +27,7 @@ export function createChangesTab({state}) {
     document.getElementById('changes-body').innerHTML = rows.map(change => {
       const title = escapeHtml(change.title) + (change.year ? ` (${numberText(change.year)})` : '');
       const film = known.has(change.film_key) ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, change.film_key))}" data-key="${escapeHtml(change.film_key)}">${title}</a>` : title;
-      const event = change.change === 'added' ? '<span class="pill pill-ok">New</span>' : '<span class="pill pill-danger">Gone</span>';
+      const event = CHANGE_PILLS[change.change] || '';
       return `<tr><td>${new Date(change.created * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'})}</td><td>${film}</td><td>${escapeHtml(change.provider)}</td><td>${event}</td></tr>`;
     }).join('') || `<tr><td colspan="4" class="empty">${query ? 'No change matches the search.' : 'No changes in the last 30 days.'}</td></tr>`;
     document.getElementById('tab-changes-count').textContent = rows.length;

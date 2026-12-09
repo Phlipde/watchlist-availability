@@ -8,15 +8,20 @@ from .costs import WATCH_KINDS
 
 
 def build_rss(changes: list[dict], base_url: str, own: set[str]) -> str:
-    """RSS 2.0: one item per film that became available on one of the own services (newest first)."""
+    """RSS 2.0: one item per film that became available, or free, on one of the own services (newest first).
+
+    Losses (gone, no longer free) stay out: they are in the notifications and the Changes tab."""
     items = []
     for change in changes:
-        if change["change"] != "added" or change["provider"] not in own:
+        if change["change"] not in ("added", "now_free") or change["provider"] not in own:
             continue
         year = f" ({change['year']})" if change.get("year") else ""
-        title = f"{change['title']}{year} is now on {change['provider']}"
+        verb = "is now on" if change["change"] == "added" else "is now free on"
+        title = f"{change['title']}{year} {verb} {change['provider']}"
         when = format_datetime(datetime.fromtimestamp(change["created"], UTC))
         guid = f"{change['film_key']}|{change['provider']}|{int(change['created'])}"
+        if change["change"] != "added":  # the old guids stay as they were, or readers repeat items
+            guid += f"|{change['change']}"
         items.append(
             f"<item><title>{escape(title)}</title><link>{escape(base_url)}/watchlist</link>"
             f'<guid isPermaLink="false">{escape(guid)}</guid><pubDate>{when}</pubDate></item>'

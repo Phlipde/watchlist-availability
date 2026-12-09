@@ -13,7 +13,13 @@ DEFAULT_WEEKLY_HOURS = 5.0
 DEFAULT_TONIGHT_END = "23:30"
 TIME_OF_DAY = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 NOTIFY_KINDS = ("", "ntfy", "gotify", "webhook")
-DEFAULT_NOTIFY_EVENTS = {"favorite_gone": True, "deadline": True, "weekly": True, "new_available": False}
+DEFAULT_NOTIFY_EVENTS = {
+    "favorite_gone": True,
+    "deadline": True,
+    "weekly": True,
+    "new_available": False,
+    "now_paid": False,
+}
 
 
 class AppSettings:

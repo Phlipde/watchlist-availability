@@ -84,7 +84,7 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 
 ### Später oder geparkt
 
-- [ ] „Free becomes paid“-Benachrichtigung: der Vergleich zweier Scans kennt nur „Dienst dazu / Dienst weg“, nicht den Wechsel der Angebotsart. Braucht neue Vergleichslogik (M).
+- [x] „Free becomes paid“-Benachrichtigung (2026-12-09): `history.diff_scans` kennt zwei neue Änderungen pro Dienst, `now_paid` (war free/ads, jetzt nur noch flatrate/rent/buy) und die Gegenrichtung `now_free`. Gleiche Zwei-Scan-Regel wie bei „weg“ (ein Scan mit Aussetzer meldet nichts); ein Dienst, der ganz verschwindet, bleibt „removed“; Scans ohne Angebotsarten (alte Listen, leere Arten) melden nichts. Anzeige: Changes-Tab (Pills „Now free“ / „No longer free“, Filter „Any change“), Verlauf im Drawer, Statistik „What has changed?“. Push: neues Ereignis `now_paid` „A film is no longer free on my services“ (Standard aus), `now_free` läuft unter „A film becomes available or free on my services“. RSS: nur `now_free` („is now free on“), Verluste nicht (wie bei „removed“). Backup: `validation.CHANGE_KINDS` erweitert. Kein Kartenabzeichen (`apply_changes` ignoriert die neuen Arten), Wochenzusammenfassung, Tile und Home-Assistant-Sensoren unverändert. Nicht gebaut: flatrate → nur rent/buy.
 - [ ] Swipe-Abstimmung zu zweit (B4).
 - [x] (erledigt, siehe `PLAN-fehler-und-features.md` A7) A7: Abroad als Dropdown; Watchlist-Suche zeigt auch Filme ohne deine Dienste.
 

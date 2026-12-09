@@ -179,3 +179,19 @@ def test_each_profile_gets_only_its_own_messages_once_a_day(store, settings, sen
     assert "Alien" not in first["json"]["message"]
     assert anna_url == "https://hook.example/anna" and anna_message["json"]["message"] == "Alien left Netflix"
     assert notifications.run_notifications(store, anna, at(19, 12)) is False  # one message a day
+
+
+def test_a_film_no_longer_free_or_now_free_is_told_when_asked(store, settings, sent):
+    settings.update({"notify_events": {"now_paid": True, "new_available": True}})
+    store.add_changes(
+        "DE",
+        [
+            {"film_key": "3", "title": "Ran", "year": 1985, "provider": "Netflix", "change": "now_paid"},
+            {"film_key": "4", "title": "Up", "year": 2009, "provider": "Netflix", "change": "now_free"},
+        ],
+        created=at(19, 9, 5),
+        profile_id=1,
+    )
+    assert notifications.run_notifications(store, settings, at(19, 10)) is True
+    message = sent[0][1]["json"]["message"]
+    assert "Ran is no longer free on Netflix" in message and "Up is now free on Netflix" in message
