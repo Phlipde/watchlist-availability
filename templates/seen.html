@@ -14,33 +14,29 @@
 </head>
 <body data-profile="{{ active_profile.id }}">
   {% include "partials/header.html" %}
-  <main class="page seen-page">
+  <main class="page seen-page" data-today="{{ today }}" data-poster-base="{{ poster_base }}">
     <h1 class="page-title">Seen</h1>
     {% if viewings %}
-    <p class="hint" id="seen-count">{{ viewings }} viewing{{ '' if viewings == 1 else 's' }} of {{ films }} film{{ '' if films == 1 else 's' }}. Mark a film with the Watched button in its details.</p>
-    <label class="visually-hidden" for="seen-search">Search the films you have seen</label>
-    <input class="form-control seen-search" id="seen-search" type="search" placeholder="Search by title" autocomplete="off">
-    <p class="hint" id="seen-none" role="status" hidden>No film you have seen matches.</p>
-    {% for month, entries in months.items() %}
-    <section class="seen-month"{% if entries[0].seen_on %} id="seen-{{ entries[0].seen_on[:7] }}"{% endif %} aria-labelledby="seen-month-{{ loop.index }}">
-      <h2 class="h4" id="seen-month-{{ loop.index }}">{{ month }}</h2>
-      <ul class="seen-grid">
-        {% for entry in entries %}
-        <li class="seen-film" data-title="{{ entry.title|lower }}">
-          {% if entry.poster_path %}<img src="{{ poster_base }}{{ entry.poster_path }}" alt="" loading="lazy" width="185" height="278">{% else %}<div class="no-poster" aria-hidden="true"><span class="no-poster-title">{{ entry.title }}</span></div>{% endif %}
-          <a class="seen-title" href="https://www.themoviedb.org/movie/{{ entry.tmdb_id }}" target="_blank" rel="noreferrer">{{ entry.title }}{% if entry.year %} ({{ entry.year }}){% endif %}</a>
-          <span class="seen-meta">{% if entry.seen_on %}<time datetime="{{ entry.seen_on }}">{{ entry.day_text }}</time>{% else %}Some day{% endif %}{% if entry.rating %} · <span aria-label="{{ entry.rating }} stars">{{ '★' * (entry.rating|int) }}{{ '½' if entry.rating % 1 else '' }}</span>{% endif %}</span>
-          {% if entry.note %}<span class="seen-note">{{ entry.note }}</span>{% endif %}
-          <button class="btn btn-sm btn-link seen-remove" type="button" data-seen-remove="{{ entry.id }}" aria-label="Remove this viewing of {{ entry.title }}">Remove</button>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endfor %}
-    {% else %}
-    <div class="empty seen-empty"><p>No film marked as watched yet. Open a film and tap the Watched button in its details.</p><a class="btn btn-sm btn-outline-secondary" href="/watchlist">Open the watchlist</a></div>
+    {# seen-page.js draws the figures, the menus and the list from #seen-data (static/js/seen-archive.js). #}
+    <dl class="seen-figures" id="seen-figures" aria-label="Your archive in numbers"></dl>
+    <div class="seen-tools" id="seen-tools">
+      <label class="visually-hidden" for="seen-search">Search title, director or cast</label>
+      <input class="form-control seen-search" id="seen-search" type="search" placeholder="Title, director or cast" autocomplete="off">
+      <details class="filter-pop seen-sort-pop" id="seen-sort-pop"><summary class="filter-button" id="seen-sort-button">Sort: <span id="seen-sort-summary">Latest watched</span></summary><div class="filter-menu" id="seen-sort-menu" role="radiogroup" aria-label="Sort by"></div></details>
+      <details class="filter-pop seen-group-pop" id="seen-group-pop"><summary class="filter-button" id="seen-group-button">Group: <span id="seen-group-summary">Month</span></summary><div class="filter-menu" id="seen-group-menu" role="radiogroup" aria-label="Group by"></div></details>
+      <details class="filter-pop seen-filter-pop" id="seen-filter-pop"><summary class="filter-button" id="seen-filter-button">Filters<span class="filter-value" id="seen-filter-count"></span></summary><div class="filter-menu seen-filter-menu" id="seen-filter-menu"></div></details>
+      <button class="btn btn-outline-secondary seen-select-toggle" id="seen-select" type="button" aria-pressed="false">Select</button>
+    </div>
+    <div class="seen-active" id="seen-active" hidden><div class="filter-chips seen-chips" id="seen-chips"></div><button class="btn btn-sm btn-ghost" id="seen-clear" type="button">Clear filters</button></div>
+    <div class="seen-selectbar" id="seen-selectbar" role="region" aria-label="Selection" hidden><span id="seen-selected" role="status">0 selected</span><button class="btn btn-sm btn-outline-secondary" id="seen-select-all" type="button">Select all shown</button><button class="btn btn-sm btn-outline-secondary seen-remove-many" id="seen-remove-many" type="button" disabled>Remove</button><button class="btn btn-sm btn-ghost" id="seen-select-done" type="button">Done</button></div>
+    <p class="hint seen-shown" id="seen-shown" role="status"></p>
+    <div class="seen-list" id="seen-list"></div>
+    <div class="empty seen-empty seen-none" id="seen-none" hidden><p>No film you have seen matches these filters.</p><button class="btn btn-sm btn-outline-secondary" id="seen-none-clear" type="button">Clear filters</button></div>
+    <script type="application/json" id="seen-data">{{ archive|tojson }}</script>
     {% endif %}
+    <div class="empty seen-empty" id="seen-empty"{% if viewings %} hidden{% endif %}><p>No film marked as watched yet. To log one, open a film and tap Watched in its details; you can add the day, your stars and a note.</p><a class="btn btn-sm btn-outline-secondary" href="/watchlist">Open the watchlist</a></div>
   </main>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="seen-toast" class="toast" role="status" aria-live="polite"><div class="toast-body d-flex align-items-center gap-2"><span id="seen-toast-message"></span><button class="btn btn-sm btn-outline-secondary ms-auto" id="seen-toast-undo" type="button" hidden>Undo</button></div></div></div>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/seen-page.js') }}" type="module"></script>
 </body>

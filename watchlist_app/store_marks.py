@@ -1,5 +1,6 @@
 """Store methods for favorites, flags and settings."""
 
+import json
 import time
 
 from .store_base import StoreBase
@@ -91,6 +92,18 @@ class MarkStore(StoreBase):
             (profile_id,),
         )
         return [dict(zip(SEEN_FIELDS, row, strict=True)) for row in rows]
+
+    def watchlist_tmdb_ids(self, country: str, *, profile_id: int) -> set[int]:
+        """TMDB ids of the films in the newest scan of a country (read straight from its JSON, no details)."""
+        rows = self._read(
+            "SELECT results, unavailable FROM scans WHERE profile_id = ? AND country = ? "
+            "ORDER BY created DESC LIMIT 1",
+            (profile_id, country),
+        )
+        if not rows:
+            return set()
+        films = [film for part in rows[0] for film in json.loads(part or "[]")]
+        return {film["tmdb_id"] for film in films if isinstance(film.get("tmdb_id"), int)}
 
     def remove_seen(self, seen_id: int, *, profile_id: int) -> bool:
         cursor = self._write("DELETE FROM seen_films WHERE profile_id = ? AND id = ?", (profile_id, seen_id))

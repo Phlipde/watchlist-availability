@@ -1,4 +1,5 @@
-"""Numbers for the films seen, for the Stats page: totals, the last twelve months, most seen directors."""
+"""The films seen: numbers for the Stats page (totals, the last twelve months, most seen directors) and the
+data of the Seen page (seen_archive)."""
 
 import datetime
 from collections import Counter
@@ -29,4 +30,46 @@ def seen_stats(entries: list[dict], details: dict[int, dict], today: datetime.da
         "months": months,
         "busiest": max((count for _, count, _ in months), default=0),
         "directors": [(name, count) for name, count in directors.most_common(8) if count > 1],
+    }
+
+
+# What a viewing carries to the Seen page; the source stays on the server.
+_VIEWING_FIELDS = (
+    "id",
+    "tmdb_id",
+    "title",
+    "year",
+    "poster_path",
+    "runtime",
+    "seen_on",
+    "rating",
+    "note",
+    "added_at",
+)
+_CAST_SHOWN = 10  # the search on /seen looks through these
+
+
+def _release_year(details: dict) -> int | None:
+    day = details.get("release_date") or ""
+    return int(day[:4]) if len(day) >= 4 and day[:4].isdigit() else None
+
+
+def seen_archive(entries: list[dict], details: dict[int, dict], on_watchlist: set[int]) -> dict:
+    """The Seen page's data: every viewing, plus per film what the stored TMDB details know (genres, director,
+    cast, runtime, release year) and whether it is on the watchlist (its details drawer opens there).
+    Films a cleanup removed from `films` get empty details; nothing is made up."""
+    films = {}
+    for tmdb_id in sorted({entry["tmdb_id"] for entry in entries}):
+        known = details.get(tmdb_id, {})
+        films[str(tmdb_id)] = {
+            "genres": [genre for genre in known.get("genres") or [] if isinstance(genre, str)],
+            "director": known.get("director") or "",
+            "cast": [name for name in known.get("cast") or [] if isinstance(name, str)][:_CAST_SHOWN],
+            "runtime": known.get("runtime") or None,
+            "release_year": _release_year(known),
+            "on_watchlist": tmdb_id in on_watchlist,
+        }
+    return {
+        "viewings": [{field: entry.get(field) for field in _VIEWING_FIELDS} for entry in entries],
+        "films": films,
     }
