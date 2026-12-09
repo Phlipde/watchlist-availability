@@ -99,6 +99,49 @@ class TestLatestAndFavoritesApi:
         assert len(packed.data) < len(plain.data) / 3
         assert json.loads(gzip.decompress(packed.data)) == plain.get_json()
 
+    def test_latest_scan_answers_a_matching_etag_with_304(self, client, store, settings):
+        store.save_scan(
+            "DE", "src", "k", [{"key": "1", "title": "Heat", "providers": {}}], [], {}, profile_id=1
+        )
+        first = client.get("/api/latest?country=DE")
+        tag = first.headers["ETag"]
+        assert first.status_code == 200 and tag.startswith('W/"')
+        assert first.headers["Cache-Control"] == "no-cache"
+        same = client.get("/api/latest?country=DE", headers={"If-None-Match": tag})
+        assert (same.status_code, same.data, same.headers["ETag"]) == (304, b"", tag)
+        # Gzip changes the bytes, not the version: the weak tag still matches.
+        packed = client.get(
+            "/api/latest?country=DE", headers={"If-None-Match": tag, "Accept-Encoding": "gzip"}
+        )
+        assert packed.status_code == 304
+        # Flags and favorites have their own endpoints and are not part of this answer.
+        client.put("/api/flags/1", json={"flag": "watched"})
+        assert client.get("/api/latest?country=DE", headers={"If-None-Match": tag}).status_code == 304
+        # A new scan, a changed service list and another country each give a new tag.
+        store.save_scan(
+            "DE", "src", "k", [{"key": "2", "title": "Alien", "providers": {}}], [], {}, profile_id=1
+        )
+        scanned = client.get("/api/latest?country=DE", headers={"If-None-Match": tag})
+        assert scanned.status_code == 200 and scanned.headers["ETag"] != tag
+        settings.update({"subscriptions": ["MUBI"]})
+        subscribed = client.get("/api/latest?country=DE", headers={"If-None-Match": scanned.headers["ETag"]})
+        assert subscribed.status_code == 200 and subscribed.headers["ETag"] != scanned.headers["ETag"]
+        assert client.get("/api/latest?country=GB").headers["ETag"] != subscribed.headers["ETag"]
+
+    def test_latest_scan_etag_differs_per_profile(self, client, store):
+        other = store.add_profile("Anna")
+        for profile in (1, other):
+            store.save_scan(
+                "DE", "src", "k", [{"key": "1", "title": "Heat", "providers": {}}], [], {}, profile_id=profile
+            )
+        mine = client.get("/api/latest?country=DE").headers["ETag"]
+        theirs = client.get(f"/api/latest?country=DE&profile={other}").headers["ETag"]
+        assert mine != theirs
+        assert (
+            client.get(f"/api/latest?country=DE&profile={other}", headers={"If-None-Match": mine}).status_code
+            == 200
+        )
+
     def test_latest_scan_sends_free_services_of_its_country(self, client, store):
         # The page keeps its labels on a country switch, so each scan brings its own list.
         offers = {"BBC iPlayer": ["free"], "Sky Store": ["rent", "buy"]}

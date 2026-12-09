@@ -357,3 +357,15 @@ def test_whole_percents_add_up_to_100():
     assert costs.whole_percents([144, 32, 43, 235]) == [32, 7, 9, 52]
     assert sum(costs.whole_percents([1, 1, 1])) == 100
     assert costs.whole_percents([0, 0]) == [0, 0]
+
+
+def test_precomputed_groups_give_the_same_answers():
+    """The groups per film are computed once and handed on: the answers must not change."""
+    mixed = film("Z", **{"Disney+": ["flatrate"], "Disney+ Amazon Channel": ["rent"], "Arte": ["free"]})
+    subs = ["Disney+", "Netflix"]
+    for each in [*FILMS, mixed]:
+        groups = costs._kinds_by_group(each)
+        for name in [*subs, "Disney+ Amazon Channel", "Arte"]:
+            assert costs._watchable(each, name, groups) == costs._watchable(each, name)
+        assert costs.only_on_my_services(each, subs, groups) == costs.only_on_my_services(each, subs)
+    assert costs.service_counts([*FILMS, mixed], subs) == {"Disney+": (2, 1), "Netflix": (2, 2)}

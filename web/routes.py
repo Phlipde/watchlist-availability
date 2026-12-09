@@ -156,6 +156,12 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
     def upload_too_large(error):
         return jsonify({"error": "The file is too large."}), 413
 
+    @app.errorhandler(400)
+    def bad_request(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Send the data as a JSON object."}), 400
+        return error
+
     @app.errorhandler(404)
     def not_found(error):
         """A page in the app's own look with the header; the API keeps answering in JSON."""

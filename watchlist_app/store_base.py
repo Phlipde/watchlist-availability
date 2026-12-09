@@ -16,6 +16,7 @@ class StoreBase:
         self.path = str(path)
         self._lock = threading.Lock()
         self.offers_version = 0  # counts the saved offers, so answers built from them can be cached safely
+        self.matches_cache: tuple | None = None  # (key, rows) of the status page's match check
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         with self._lock:
             version = self._db.execute("PRAGMA user_version").fetchone()[0]

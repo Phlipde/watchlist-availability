@@ -83,7 +83,9 @@ def parse_tmdb_reference(text: str | int | None) -> int | None:
     """A TMDB id from "603", "https://www.themoviedb.org/movie/603-the-matrix" or 603."""
     if isinstance(text, int):
         return text if text > 0 else None
-    value = (text or "").strip()
+    if not isinstance(text, str):
+        return None
+    value = text.strip()
     if value.isdigit():
         return int(value) or None
     found = _TMDB_URL_RE.search(value)

@@ -283,6 +283,13 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 - 2026-11-16: [Gotchas] Filter bugs found by comparing each filter's count against counts computed from `/api/latest` data; repeat this method after filter changes
 
 - 2026-11-27: [Decisions] Multi-user plan done (M1-M5, grid in Together via `/watchlist?together=2`, `together-grid.js`); open points are listed under each stage in `docs/PLAN-multi-user.md`
+- 2026-12-09: [Commands] `.venv/Scripts/python.exe scripts/bench.py <data-dir> --runs 30 [--lock]` -- median/p95 per page; copies the data to temp, blocks HTTP; results in `docs/BENCHMARK.md`. The machine is noisy: compare old and new back to back
+- 2026-12-09: [Gotchas] `Intl.DisplayNames.of` inside a sort comparator cost ~80 ms per redraw with abroad on; `regionLabel` in app.js caches names and `rankCountries` looks each up once. Look up names before sorting
+- 2026-12-09: [Gotchas] In the preview, switching to profile 1 starts a real scan (Letterboxd request with the user's name) even on the data copy; do not switch profiles there to test
+- 2026-12-09: [Gotchas] Worktree subagents have no `.venv`: use the main checkout's `.venv/Scripts/python.exe`. A browser suite running while branches are merged into the checkout fails at random; rerun it after the merge
+- 2026-12-09: [Decisions] Abroad is a menu `#abroad-pop` (radios all/both/abroad with counts) over the hidden `#where-filter`; Home Assistant uses `/api/sensors` with the feed token (`?token=` or `Authorization: Bearer`), `left_recently` instead of "leaving soon" (no end dates)
+- 2026-12-09: [Decisions] `/api/latest` has a weak ETag = hash of the body salted with the profile id, `Cache-Control: no-cache`; flags/favorites are not in that body. Stats trends store the watchlist size per day as service `__watchlist__` in `service_history` (reserved name, keep it out of service lists)
+- 2026-12-09: [Decisions] Architecture plan (long version, 8 phases): build phases 0-2 and the profile isolation tests; later phases only when numbers justify them; PostgreSQL is out (SQLite stays)
 
 ## graphify
 

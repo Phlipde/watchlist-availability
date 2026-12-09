@@ -10,7 +10,7 @@ from watchlist_app.results import make_film
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, provider_logos
+from web.common import active_profile_id, active_settings, json_body, provider_logos
 
 MAX_QUERY = 100
 MAX_RESULTS = 8
@@ -110,7 +110,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/watchlist")
     def add_to_watchlist():
         """Put a TMDB film on the own watchlist and into the latest scan, so it shows without a rescan."""
-        tmdb_id = validation.integer((request.get_json(silent=True) or {}).get("tmdb_id"), 1, 10**9)
+        tmdb_id = validation.integer(json_body().get("tmdb_id"), 1, 10**9)
         if tmdb_id is None:
             return jsonify({"error": "A TMDB id is a positive whole number."}), 400
         s = active_settings(settings)
@@ -131,7 +131,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/watchlist/import/preview")
     def preview_watchlist_import():
         """Read an exported CSV and say what an import would add; nothing is saved yet."""
-        text = (request.get_json(silent=True) or {}).get("csv")
+        text = json_body().get("csv")
         if not isinstance(text, str) or len(text) > MAX_CSV:
             return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
         s = active_settings(settings)
@@ -158,7 +158,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/watchlist/import")
     def import_watchlist():
         """Add the films a preview found; the first one counts as added last, like the export's order."""
-        films = (request.get_json(silent=True) or {}).get("films")
+        films = json_body().get("films")
         if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
             return jsonify({"error": "Send the films of the preview."}), 400
         s, now = active_settings(settings), time.time()
@@ -177,7 +177,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/seen/import/preview")
     def preview_seen_import():
         """Read a diary, watched or ratings export and say what an import would add; nothing is saved yet."""
-        text = (request.get_json(silent=True) or {}).get("csv")
+        text = json_body().get("csv")
         if not isinstance(text, str) or len(text) > MAX_CSV:
             return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
         s, now = active_settings(settings), time.time()
@@ -211,7 +211,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/seen/import")
     def import_seen():
         """Save the viewings a preview found; a day fills in a viewing that had none."""
-        films = (request.get_json(silent=True) or {}).get("films")
+        films = json_body().get("films")
         if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
             return jsonify({"error": "Send the films of the preview."}), 400
         now = time.time()

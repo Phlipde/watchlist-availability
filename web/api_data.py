@@ -9,7 +9,7 @@ from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import PROFILE_COOKIE, active_profile_id, active_settings
+from web.common import PROFILE_COOKIE, active_profile_id, active_settings, json_body
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -21,7 +21,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.post("/api/favorites")
     def add_favorite():
-        favorite = validation.clean_favorite(request.get_json(silent=True) or {})
+        favorite = validation.clean_favorite(json_body())
         if favorite is None:
             return jsonify({"error": "A movie key and title are required."}), 400
         store.add_favorite(favorite, profile_id=active_profile_id())
@@ -29,7 +29,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.patch("/api/favorites/<path:movie_key>")
     def update_favorite(movie_key: str):
-        changes = request.get_json(silent=True) or {}
+        changes = json_body()
         updates = {key: value for key, value in changes.items() if key in {"status", "notes"}}
         if not updates:
             return jsonify({"error": "No favorite fields supplied."}), 400
@@ -53,7 +53,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.put("/api/flags/<path:movie_key>")
     def set_flag(movie_key: str):
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         now = time.time()
         # "Not now" lasts 30 days from now; the client does not choose the date.
         flag = validation.clean_flag(
@@ -78,7 +78,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/seen")
     def add_seen():
         """One viewing. A film of the watchlist kept here leaves it; the answer says so, for an undo."""
-        entry = validation.clean_seen({**(request.get_json(silent=True) or {}), "source": "app"})
+        entry = validation.clean_seen({**json_body(), "source": "app"})
         if entry is None:
             return jsonify({"error": "A film needs a TMDB id and a title; the day must not be ahead."}), 400
         pid = active_profile_id()
@@ -149,7 +149,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.post("/api/profiles")
     def add_profile():
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         try:
             profile_id = store.add_profile(body.get("name"), body.get("email"))
         except ValueError as error:
@@ -159,7 +159,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.put("/api/profiles/<int:profile_id>")
     def rename_profile(profile_id: int):
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         current = find(profile_id)
         if current is None:
             return jsonify({"error": "Unknown profile."}), 404
@@ -185,7 +185,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.post("/api/profiles/active")
     def choose_profile():
-        profile_id = (request.get_json(silent=True) or {}).get("id")
+        profile_id = json_body().get("id")
         if not isinstance(profile_id, int) or isinstance(profile_id, bool):
             return jsonify({"error": "A profile id is required."}), 400
         if find(profile_id) is None:

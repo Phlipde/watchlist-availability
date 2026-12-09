@@ -27,20 +27,26 @@ def _kinds_by_group(film: dict) -> dict[str, set[str]]:
     return groups
 
 
-def _watchable(film: dict, name: str) -> bool:
-    return bool(WATCH_KINDS & _kinds_by_group(film).get(service_group(name), set()))
+def _watchable(film: dict, name: str, groups: dict[str, set[str]] | None = None) -> bool:
+    """`groups`: the film's `_kinds_by_group` if the caller has it (once per film, not per service)."""
+    if groups is None:
+        groups = _kinds_by_group(film)
+    return bool(WATCH_KINDS & groups.get(service_group(name), set()))
 
 
 def _free_anywhere(film: dict) -> bool:
     return any(FREE_KINDS & set(kinds) for kinds in film.get("providers", {}).values())
 
 
-def only_on_my_services(film: dict, subscriptions: list[str]) -> bool:
+def only_on_my_services(
+    film: dict, subscriptions: list[str], groups: dict[str, set[str]] | None = None
+) -> bool:
     """Only here: one own service (group) has the film and no other service shows it for free.
 
     The same rule as "Only here" on the stats page (`lostOnCancel`, stats-compute.js): what cancelling loses.
     """
-    groups = _kinds_by_group(film)
+    if groups is None:
+        groups = _kinds_by_group(film)
     own = {service_group(name) for name in subscriptions}
     mine = {group for group in own if WATCH_KINDS & groups.get(group, set())}
     if len(mine) != 1:
@@ -89,11 +95,15 @@ def service_counts(films: list[dict], subscriptions: list[str]) -> dict[str, tup
     """For each own paid service: (watchable films, films only there). Free services are left out."""
     free = mostly_free_from_scan(films, [])
     counts = {}
+    grouped = [(film, _kinds_by_group(film)) for film in films]
     for name in subscriptions:
         if name in free:
             continue
-        on = [film for film in films if _watchable(film, name)]
-        counts[name] = (len(on), sum(1 for film in on if only_on_my_services(film, subscriptions)))
+        on = [(film, groups) for film, groups in grouped if _watchable(film, name, groups)]
+        counts[name] = (
+            len(on),
+            sum(1 for film, groups in on if only_on_my_services(film, subscriptions, groups)),
+        )
     return counts
 
 
@@ -120,9 +130,11 @@ def overview(
     services: list[dict[str, Any]] = []
     free_block: list[dict[str, Any]] = []
     free_films: set[Any] = set()
+    grouped = [(film, _kinds_by_group(film)) for film in films]  # once per film, not per service
     for name in subscriptions:
-        on = [film for film in films if _watchable(film, name)]
-        only = [film for film in on if only_on_my_services(film, subscriptions)]
+        pairs = [(film, groups) for film, groups in grouped if _watchable(film, name, groups)]
+        on = [film for film, _ in pairs]
+        only = [film for film, groups in pairs if only_on_my_services(film, subscriptions, groups)]
         # Free services are one compact block, not a table row each. A service with no film in the scan and no
         # saved price joins it too: with no offers it cannot be told from a free one (ZDF without films).
         if name in free or (not on and not (costs.get(name) or {}).get("price")):
@@ -164,8 +176,8 @@ def overview(
 
     uncovered = [
         film
-        for film in films
-        if not _free_anywhere(film) and not any(_watchable(film, name) for name in subscriptions)
+        for film, groups in grouped
+        if not _free_anywhere(film) and not any(_watchable(film, name, groups) for name in subscriptions)
     ]
     gains: dict[str, list[int]] = {}  # per service: [films, minutes, favorites]
     for film in uncovered:
@@ -301,11 +313,14 @@ def plan_data(
 
     weights = {key_of(film): film_weight(film, favorites) for film in films}
     free_own = [name for name in subscriptions if name in free]
-    base = [key_of(film) for film in films if any(_watchable(film, name) for name in free_own)]
+    grouped = [(film, _kinds_by_group(film)) for film in films]
+    base = [
+        key_of(film) for film, groups in grouped if any(_watchable(film, name, groups) for name in free_own)
+    ]
     owned = [item["name"] for item in services]
     candidate_names: dict[str, int] = {}
-    for film in films:
-        if any(_watchable(film, name) for name in subscriptions):
+    for film, groups in grouped:
+        if any(_watchable(film, name, groups) for name in subscriptions):
             continue
         for name in {
             catalog_name(name) for name, kinds in film.get("providers", {}).items() if "flatrate" in kinds
@@ -316,8 +331,8 @@ def plan_data(
     for name in [*owned, *top]:
         by_service[name] = [
             key_of(film)
-            for film in films
-            if any(_watchable(film, other) for other in films_services(film, name))
+            for film, groups in grouped
+            if any(_watchable(film, other, groups) for other in films_services(film, name))
         ]
     return {
         "weights": weights,

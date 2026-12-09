@@ -1,15 +1,27 @@
 """The scan API, title matches and the stored offers of a film per country."""
 
+import hashlib
 import time
 
 from flask import Flask, jsonify, request
+from werkzeug.wrappers import Response
 
 from watchlist_app import costs, letterboxd, matches, providers, tmdb, together
 from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings
+from web.common import active_profile_id, active_settings, json_body
+
+
+def revalidated(response: Response, profile_id: int) -> Response:
+    """Weak ETag = hash of the body + profile, so it changes whenever the answer does (scan, offers, services,
+    stale flag, format) and cannot go stale. A matching If-None-Match gets a 304 without the ~900 KB; weak
+    because gzip follows."""
+    tag = hashlib.blake2b(response.get_data(), digest_size=16, salt=str(profile_id).encode()).hexdigest()
+    response.set_etag(tag, weak=True)
+    response.headers["Cache-Control"] = "no-cache"  # keep it, but ask again every time
+    return response.make_conditional(request)
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -25,12 +37,14 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         # The country's own services come along, so a country switch needs no reload.
         own = s.subscriptions(country)
         if not scan:
-            return jsonify({"available": False, "stale": True, "subscriptions": own})
+            return revalidated(jsonify({"available": False, "stale": True, "subscriptions": own}), pid)
         annotated = with_changes(store, scan["country"], scan["results"], scan["unavailable"], profile_id=pid)
         annotated["results"] = costs.mark_only_on_my_services(annotated["results"], own)
         # Older than a day (or the schedule interval) counts as stale, also with the schedule off.
         stale = time.time() >= scan["created"] + max(s.scan_interval_hours, 24) * 3600
-        return jsonify({"available": True, "stale": stale, **scan, **annotated, "subscriptions": own})
+        return revalidated(
+            jsonify({"available": True, "stale": stale, **scan, **annotated, "subscriptions": own}), pid
+        )
 
     @app.get("/api/together")
     def together_result():
@@ -118,7 +132,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         s, pid = active_settings(settings), active_profile_id()
         if not s.tmdb_api_key:
             return jsonify({"error": "TMDB_API_KEY is missing."}), 400
-        source = (request.get_json(silent=True) or {}) if request.is_json else request.form
+        source = json_body() if request.is_json else request.form
         country = source.get("country", s.country)
         if not valid_country(country):
             return jsonify({"error": "Unsupported country."}), 400
@@ -171,7 +185,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
 
     @app.put("/api/matches/<path:film_key>")
     def correct_match(film_key: str):
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         tmdb_id = matches.parse_tmdb_reference(body.get("tmdb_id"))
         if tmdb_id is None:
             return jsonify({"error": "Enter a TMDB id or a themoviedb.org film link."}), 400

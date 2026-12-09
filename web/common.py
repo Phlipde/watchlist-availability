@@ -3,7 +3,7 @@
 import time
 from pathlib import Path
 
-from flask import g, make_response, render_template
+from flask import abort, g, make_response, render_template, request
 
 from watchlist_app import base, costs, matches, providers, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
@@ -52,6 +52,14 @@ def _syncs(jobs: list[dict], watched_at: float | None, catalog_at: float | None,
     return out
 
 
+def _uncertain_matches(store: Store, now: float) -> list[dict]:
+    """The matches to check; reading every film's stored details is slow, so keep the last answer."""
+    key = (store.matches_signature(), int(now // 86400))  # the day: the "seen in 60 days" window moves
+    if store.matches_cache is None or store.matches_cache[0] != key:
+        store.matches_cache = (key, matches.list_matches(store, now=now))
+    return store.matches_cache[1]
+
+
 def status_overview(store: Store, settings: AppSettings, service: ScanService) -> dict:
     """What the status page shows: recent scan runs, the schedule and the size of the data.
 
@@ -60,7 +68,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
     now = time.time()
     all_jobs = store.list_jobs(limit=200, profile_id=pid)
     # The matches cover every profile's watchlist: only the admin sees them (web/auth.py).
-    uncertain = matches.list_matches(store) if is_admin() else []
+    uncertain = _uncertain_matches(store, now) if is_admin() else []
     jobs = []
     for job in all_jobs[:20]:
         end = job["finished_at"] or job["heartbeat_at"] or job["started_at"]
@@ -130,6 +138,16 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
 
 
 PROFILE_COOKIE = "wl_profile"  # the profile chosen on this device
+
+
+def json_body() -> dict:
+    """The request's JSON object; no body is {}, a list, string or number is a 400 (not a 500 on `.get`)."""
+    body = request.get_json(silent=True)
+    if body is None:
+        return {}
+    if not isinstance(body, dict):
+        abort(400)
+    return body
 
 
 def active_profile_id() -> int:
