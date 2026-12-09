@@ -769,10 +769,10 @@ Plan, Entscheidungen und offene Punkte stehen in `docs/PLAN-multi-user.md` (M1 b
 Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccable/critique/2026-12-09T14-34-55Z__localhost.md` (nicht im Repo). Vorher am selben Tag gebaut: kein Zoom mehr, Seite nie breiter als der Bildschirm, eine Kopfzeile auf allen Seiten, Länder-Hinweis statt Länderwahl im Kopf, Compare im Auswahlmodus, Poster in „Help me decide“, Sign out auch ohne Login-Variablen. Entschieden: erst alle P1, Reihenfolge Tonight und Scan-Fehler zuerst; die Schnellfilter wandern in „Help me decide“.
 
 **Überall**
-- [ ] (in Arbeit) F1 (P1) Watchlist-Summe je Seite anders (432/455/459): eine Basiszahl aus `base.py`/`baseCounts`, gleiche Worte für „to check“ und „coming soon“.
-- [ ] (in Arbeit) F2 (P1) Sync-Pille sagt „Scan failed“ (Tonight/Watchlist) und „Out of date“ (andere Seiten) für denselben Zustand: ein Wortlaut, ein Ton.
-- [ ] (in Arbeit) F3 (P1) Ein Scan-Fehler dreimal gemeldet (Pille, rote Box, Toast): eine Zeile, für die Sitzung wegklickbar.
-- [ ] (in Arbeit) F4 (P2) „Retry scan“ und „Try again“ tun dasselbe: ein Name.
+- [x] F1 (P1) Watchlist-Summe je Seite anders (432/455/459): eine Basiszahl aus `base.py`/`baseCounts`, gleiche Worte für „to check“ und „coming soon“.
+- [x] F2 (P1) Sync-Pille sagt „Scan failed“ (Tonight/Watchlist) und „Out of date“ (andere Seiten) für denselben Zustand: ein Wortlaut, ein Ton.
+- [x] F3 (P1) Ein Scan-Fehler dreimal gemeldet (Pille, rote Box, Toast): eine Zeile, für die Sitzung wegklickbar.
+- [x] F4 (P2) „Retry scan“ und „Try again“ tun dasselbe: ein Name.
 - [ ] F5 (P2) Zeiten und Laufzeiten in vier Formaten: je ein Formatierer.
 - [ ] F6 (P2) Bewertungen in drei Schreibweisen (Karte, Drawer, Decide): ein Baustein.
 - [ ] F7 (P2) Tonight/Watchlist: h1 versteckt, Tab-Titel nur der App-Name: Seitenname in den Titel.
@@ -780,9 +780,9 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 - [ ] F9 (P3) Kein Produktname auf dem Handy (links ist jetzt Platz).
 
 **Tonight**
-- [ ] (in Arbeit) F10 (P1) Zu voll: Top picks plus höchstens zwei Reihen, Rest hinter „More rows“.
-- [ ] (in Arbeit) F11 (P2) Schnellfilter doppeln die Fragen von „Help me decide“: in den Dialog, nur „Fits tonight“ bleibt.
-- [ ] (in Arbeit) F12 (P2) Schwebender „Help me decide“-Knopf verdeckt Inhalt: in den Seitenfluss.
+- [x] F10 (P1) Zu voll: Top picks plus höchstens zwei Reihen, Rest hinter „More rows“.
+- [x] F11 (P2) Schnellfilter doppeln die Fragen von „Help me decide“: in den Dialog, nur „Fits tonight“ bleibt.
+- [-] F12 (P2) Schwebender „Help me decide“-Knopf: bleibt schwebend (Wunsch des Nutzers); Filters schwebt am Handy genauso.
 - [ ] F13 (P2) Dienst-Reihen zeigen fremde Badges („Gone from Sky Go“ in „On Netflix“); Favoriten zuerst ohne Hinweis.
 - [x] F14 (P2) „11 services“-Link 16 px hoch: 44 px Trefferfläche unter `pointer: coarse` (Herz 36 px noch offen).
 
@@ -800,10 +800,10 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 - [ ] F23 (P3) Zierlinie unter dem Titel entfernen.
 
 **Watchlist**
-- [ ] (in Arbeit) F24 (P1) Zähler im Tab-Kopf auf „177 of …“ gekürzt: kurze Zahl, Rest im Tipp.
+- [x] F24 (P1) Zähler im Tab-Kopf auf „177 of …“ gekürzt: kurze Zahl, Rest im Tipp.
 - [ ] F25 (P2) Acht Bedienelemente; Tabellenansicht am Handy unbrauchbar.
-- [ ] (in Arbeit) F26 (P2) Auswahl-Haken sieht aus wie eine Ansicht: Text „Select“.
-- [ ] (in Arbeit) F27 (P1) Auswahlmodus: „Cancel“ aus dem Bild, kein „Alle auswählen“.
+- [x] F26 (P2) Auswahl-Haken sieht aus wie eine Ansicht: Text „Select“.
+- [x] F27 (P1) Auswahlmodus: „Cancel“ aus dem Bild, kein „Alle auswählen“.
 - [ ] F28 (P3) Auswahlkreis kollidiert mit dem Herz und ist auf hellen Postern schwer zu sehen.
 - [ ] F29 (P2) Filters-Sheet: ~12 Abschnitte, Icon-Knöpfe ohne Text, Suche doppelt, Sortierung zuletzt.
 - [ ] F30 (P2) Dienst-Zeilen im Filter 32 px, „All“-Knöpfe 16 px breit.
@@ -821,7 +821,7 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 
 **Seen, Stats, Settings, Navigation**
 - [ ] F40 (P2) Leere Seen-Seite nennt eine Taste statt eines Knopfs.
-- [ ] F41 (P2) Seen als Haupt-Tab, Settings nur über „Me“ (Frage: Tonight · Watchlist · Subscriptions · Stats · Me?).
+- [x] F41 (P2) Untere Leiste am Handy: Tonight · Watchlist · Search · Subscriptions · Seen; Stats und Settings im Profilmenü (Entscheidung des Nutzers).
 - [ ] F42 (P2) Stats nutzt Gold für Daten statt nur für Bedienelemente.
 - [ ] F43 (P2) Zweite Liste unter „What is worth watching next?“ rechts abgeschnitten: stapeln.
 - [ ] F44 (P3) „Click a bar“ statt „Tap“.
@@ -831,6 +831,13 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 - [ ] F48 (P3) Leerer Letterboxd-Name in Settings, aber ein Name im Watchlist-Kopf: Herkunft zeigen.
 - [ ] F49 (P3) Kopfzeile scrollt am Handy weg (`position: static`): Absicht klären.
 - [ ] F50 (P3) Unsichtbare Karten-Knöpfe bleiben im Accessibility-Baum (~450 auf Tonight).
+
+## Teil G: Filtermenü neu (2026-12-09)
+
+Vorgabe mit zehn Wireframes in `docs/PLAN-filter-ui.md`. Keine Funktion darf verloren gehen.
+- [ ] G1 (P1) Hauptansicht (W1), Dienstwahl als eigene Ansicht mit Apply/Cancel (W2), Kosten als 2×2-Raster (W3), aktive Filter als Chips, fester Fuß, klare Suchfelder.
+- [ ] G2 (P2) Genre (W4), Laufzeit mit Vorgaben und Slider (W5), Jahrzehnte (W6), Bewertung (W7), „More“ gruppiert (W8), keine Treffer (W10).
+- [ ] G3 (P3) Fertige Kombinationen, Zufallsfilm mit allen Filtern, Dienst-Priorität als Sortierung, „Newly added“, Filterverlauf, Sortierungen nach Abschnitt 7.
 
 ## Nicht im Plan (frühere Ideen)
 
