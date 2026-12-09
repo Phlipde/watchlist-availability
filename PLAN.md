@@ -773,42 +773,42 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 - [x] F2 (P1) Sync-Pille sagt „Scan failed“ (Tonight/Watchlist) und „Out of date“ (andere Seiten) für denselben Zustand: ein Wortlaut, ein Ton.
 - [x] F3 (P1) Ein Scan-Fehler dreimal gemeldet (Pille, rote Box, Toast): eine Zeile, für die Sitzung wegklickbar.
 - [x] F4 (P2) „Retry scan“ und „Try again“ tun dasselbe: ein Name.
-- [ ] F5 (P2) Zeiten und Laufzeiten in vier Formaten: je ein Formatierer.
-- [ ] F6 (P2) Bewertungen in drei Schreibweisen (Karte, Drawer, Decide): ein Baustein.
-- [ ] F7 (P2) Tonight/Watchlist: h1 versteckt, Tab-Titel nur der App-Name: Seitenname in den Titel.
-- [ ] F8 (P3) Tab-Titel bleibt nach dem Schließen des Drawers auf dem Film.
-- [ ] F9 (P3) Kein Produktname auf dem Handy (links ist jetzt Platz).
+- [x] F5 (P2) Zeiten und Laufzeiten in vier Formaten: je ein Formatierer.
+- [x] F6 (P2) Bewertungen in drei Schreibweisen (Karte, Drawer, Decide): ein Baustein.
+- [x] F7 (P2) Tonight/Watchlist: h1 versteckt, Tab-Titel nur der App-Name: Seitenname in den Titel.
+- [x] F8 (P3) Tab-Titel bleibt nach dem Schließen des Drawers auf dem Film.
+- [x] F9 (P3) Kein Produktname auf dem Handy (links ist jetzt Platz).
 
 **Tonight**
 - [x] F10 (P1) Zu voll: Top picks plus höchstens zwei Reihen, Rest hinter „More rows“.
 - [x] F11 (P2) Schnellfilter doppeln die Fragen von „Help me decide“: in den Dialog, nur „Fits tonight“ bleibt.
 - [-] F12 (P2) Schwebender „Help me decide“-Knopf: bleibt schwebend (Wunsch des Nutzers); Filters schwebt am Handy genauso.
-- [ ] F13 (P2) Dienst-Reihen zeigen fremde Badges („Gone from Sky Go“ in „On Netflix“); Favoriten zuerst ohne Hinweis.
+- [x] F13 (P2) Dienst-Reihen zeigen fremde Badges („Gone from Sky Go“ in „On Netflix“); Favoriten zuerst ohne Hinweis.
 - [x] F14 (P2) „11 services“-Link 16 px hoch: 44 px Trefferfläche unter `pointer: coarse` (Herz 36 px noch offen).
 
 **Drawer**
 - [x] F15 (P1) Plan- und Notizfeld 12 px (iOS-Zoom): 16 px unter `pointer: coarse`.
-- [ ] F16 (P2) Sechs gleich starke Icon-Knöpfe: drei sichtbar, Rest unter „⋯“.
-- [ ] F17 (P2) Hauptknopf „Watch on …“ scrollt weg: fester Knopf unten im Sheet.
+- [x] F16 (P2) Sechs gleich starke Icon-Knöpfe: drei sichtbar, Rest unter „⋯“.
+- [x] F17 (P2) Hauptknopf „Watch on …“ scrollt weg: fester Knopf unten im Sheet.
 - [x] F18 (P2) Kleine Ziele: „All offers“ 44 px Trefferfläche; Chips hatten schon 44 px (Cast-Links noch offen).
-- [ ] F19 (P3) Keywords und externe Links sehen gleich aus: ↗ und eigener Stil.
-- [ ] F20 (P3) „FSK 0“ in englischer Oberfläche: „Age 0+ (FSK)“.
+- [x] F19 (P3) Keywords und externe Links sehen gleich aus: ↗ und eigener Stil.
+- [x] F20 (P3) „FSK 0“ in englischer Oberfläche: „Age 0+ (FSK)“.
 
 **Help me decide**
-- [ ] F21 (P2) Ergebniszeilen ungleich (Bewertung nur bei einem, Dienst als Text): gleiche Angaben, Logos.
-- [ ] F22 (P3) Stimmung hat fünf Chips und bricht um.
-- [ ] F23 (P3) Zierlinie unter dem Titel entfernen.
+- [x] F21 (P2) Ergebniszeilen ungleich (Bewertung nur bei einem, Dienst als Text): gleiche Angaben, Logos.
+- [x] F22 (P3) Stimmung hat fünf Chips und bricht um.
+- [x] F23 (P3) Zierlinie unter dem Titel entfernen.
 
 **Watchlist**
 - [x] F24 (P1) Zähler im Tab-Kopf auf „177 of …“ gekürzt: kurze Zahl, Rest im Tipp.
-- [ ] F25 (P2) Acht Bedienelemente; Tabellenansicht am Handy unbrauchbar.
+- [x] F25 (P2) Acht Bedienelemente; Tabellenansicht am Handy unbrauchbar.
 - [x] F26 (P2) Auswahl-Haken sieht aus wie eine Ansicht: Text „Select“.
 - [x] F27 (P1) Auswahlmodus: „Cancel“ aus dem Bild, kein „Alle auswählen“.
-- [ ] F28 (P3) Auswahlkreis kollidiert mit dem Herz und ist auf hellen Postern schwer zu sehen.
-- [ ] F29 (P2) Filters-Sheet: ~12 Abschnitte, Icon-Knöpfe ohne Text, Suche doppelt, Sortierung zuletzt.
-- [ ] F30 (P2) Dienst-Zeilen im Filter 32 px, „All“-Knöpfe 16 px breit.
-- [ ] F31 (P3) Tipp-Blase am Kosten-Schalter bleibt stehen.
-- [ ] F32 (P3) Standard-Dienste stehen in der Adresse (lange Links).
+- [x] F28 (P3) Auswahlkreis kollidiert mit dem Herz und ist auf hellen Postern schwer zu sehen.
+- [x] F29 (P2) Filters-Sheet: ~12 Abschnitte, Icon-Knöpfe ohne Text, Suche doppelt, Sortierung zuletzt.
+- [x] F30 (P2) Dienst-Zeilen im Filter 32 px, „All“-Knöpfe 16 px breit.
+- [x] F31 (P3) Tipp-Blase am Kosten-Schalter bleibt stehen.
+- [x] F32 (P3) Standard-Dienste stehen in der Adresse (lange Links).
 
 **Subscriptions**
 - [x] F33 (P1) Kalender-Link mit Token im Klartext: maskiert mit „Copy calendar link“; die Feeds unter Settings → Data genauso.
@@ -824,19 +824,19 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 - [x] F41 (P2) Untere Leiste am Handy: Tonight · Watchlist · Search · Subscriptions · Seen; Stats und Settings im Profilmenü (Entscheidung des Nutzers).
 - [x] F42 (P2) Stats nutzt Gold für Daten statt nur für Bedienelemente.
 - [x] F43 (P2) Zweite Liste unter „What is worth watching next?“ rechts abgeschnitten: stapeln.
-- [ ] F44 (P3) „Click a bar“ statt „Tap“.
+- [x] F44 (P3) „Click a bar“ statt „Tap“.
 - [x] F45 (P3) Stats-Kacheln erst als Skelett, dann springt das Layout.
 - [x] F46 (P2) Sechs Settings-Tabs brechen in zwei Reihen.
 - [x] F47 (P2) Entwicklerwörter (`TMDB_API_KEY`, Kommandozeile) in General: unter „Advanced“.
 - [x] F48 (P3) Leerer Letterboxd-Name in Settings, aber ein Name im Watchlist-Kopf: Herkunft zeigen.
-- [ ] F49 (P3) Kopfzeile scrollt am Handy weg (`position: static`): Absicht klären.
-- [ ] F50 (P3) Unsichtbare Karten-Knöpfe bleiben im Accessibility-Baum (~450 auf Tonight).
+- [x] F49 (P3) Kopfzeile scrollt am Handy weg: bleibt mit Absicht statisch, die untere Leiste ist die Navigation (Kommentar in app-late.css).
+- [x] F50 (P3) Unsichtbare Karten-Knöpfe bleiben im Accessibility-Baum (~450 auf Tonight).
 
 ## Teil G: Filtermenü neu (2026-12-09)
 
 Vorgabe mit zehn Wireframes in `docs/PLAN-filter-ui.md`. Keine Funktion darf verloren gehen.
-- [ ] G1 (P1) Hauptansicht (W1), Dienstwahl als eigene Ansicht mit Apply/Cancel (W2), Kosten als 2×2-Raster (W3), aktive Filter als Chips, fester Fuß, klare Suchfelder.
-- [ ] G2 (P2) Genre (W4), Laufzeit mit Vorgaben und Slider (W5), Jahrzehnte (W6), Bewertung (W7), „More“ gruppiert (W8), keine Treffer (W10).
+- [x] G1 (P1) Hauptansicht (W1), Dienstwahl als eigene Ansicht mit Apply/Cancel (W2), Kosten als 2×2-Raster (W3), aktive Filter als Chips, fester Fuß, klare Suchfelder.
+- [x] G2 (P2) (Abweichungen: Kosten bleibt Einfachwahl, nur die Dienstwahl hat Apply/Cancel, „Content & origin“ ist die erste Gruppe unter More filters; eigene Dienste stehen nicht mehr in der Adresse, geteilte Links folgen den Diensten des Öffnenden) Genre (W4), Laufzeit mit Vorgaben und Slider (W5), Jahrzehnte (W6), Bewertung (W7), „More“ gruppiert (W8), keine Treffer (W10).
 - [ ] G3 (P3) Fertige Kombinationen, Zufallsfilm mit allen Filtern, Dienst-Priorität als Sortierung, „Newly added“, Filterverlauf, Sortierungen nach Abschnitt 7.
 
 ## Nicht im Plan (frühere Ideen)
