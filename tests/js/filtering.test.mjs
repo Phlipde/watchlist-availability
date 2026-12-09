@@ -194,7 +194,7 @@ test('every set filter gets a chip and reset clears them all', async () => {
     'change-filter': select('all', ['all', 'added']),
   };
   const doc = {getElementById: id => controls[id] ?? null};
-  assert.equal(FILTER_CONTROLS.length, 21);
+  assert.equal(FILTER_CONTROLS.length, 23);
   assert.deepEqual(activeFilters(doc).map(chip => chip.label), ['Search', 'Cost', 'TMDB', 'Trailer', 'Services']);
   assert.equal(activeFilters(doc).find(chip => chip.id === 'tmdb-filter').text, '7+');
   // A hidden input behind a custom control carries its readable text and its default.
@@ -349,4 +349,57 @@ test('baseExtra names the groups counted apart in the same words as partials/bas
 
 test('toCheckCount counts matches of films on this list and those TMDB did not find', () => {
   assert.equal(toCheckCount([{tmdb_id: 1}, {tmdb_id: null}, {tmdb_id: 99}], [{key: '1'}, {key: '2'}]), 2);
+});
+
+test('genres: "All of" needs every included genre, "Any of" one of them; excluded ones always drop out', async () => {
+  const {genresMatch} = await import('../../static/js/filtering.js');
+  const both = {include: ['Action', 'Drama'], exclude: []};
+  assert.equal(genresMatch(both, ['Action']), true);
+  assert.equal(genresMatch({...both, mode: 'all'}, ['Action']), false);
+  assert.equal(genresMatch({...both, mode: 'all'}, ['Drama', 'Action', 'War']), true);
+  assert.equal(genresMatch({include: [], exclude: ['War'], mode: 'all'}, ['Drama', 'War']), false);
+});
+
+test('runtime: a minimum and a maximum together; films without a runtime drop out once either is set', async () => {
+  const {runtimeMatches} = await import('../../static/js/filtering.js');
+  const view = (min, max) => titles(filterFilms(films, [], {...baseFilters, minRuntime: min, maxRuntime: max}, context(['Netflix', 'Arte', 'Apple TV Store'])).films);
+  assert.deepEqual(view(90, 120), ['Alpha']);
+  assert.deepEqual(view(120, 0), ['Gamma']);
+  assert.deepEqual(view(0, 90), ['Beta']);
+  assert.equal(runtimeMatches(0, 0, 60), false);
+  assert.equal(runtimeMatches(0, 0, 0), true);
+});
+
+test('only rated films: a Letterboxd or TMDB rating keeps a film', () => {
+  const list = [{title: 'Rated', rating: 7, providers: {Netflix: ['flatrate']}}, {title: 'Boxd', rating: 0, letterboxd_rating: 3.1, providers: {Netflix: ['flatrate']}}, {title: 'None', providers: {Netflix: ['flatrate']}}];
+  assert.deepEqual(titles(filterFilms(list, [], {...baseFilters, onlyRated: true}, context(['Netflix'])).films), ['Boxd', 'Rated']);
+});
+
+test('readFilters reads the new controls: runtime minimum, genre mode and "only rated"', async () => {
+  const {readFilters} = await import('../../static/js/filters.js');
+  const values = {'runtime-min': {value: '90'}, 'runtime-filter': {value: '120'}, 'genre-mode': {value: 'all'}, 'only-rated': {value: '', checked: true}};
+  const filters = readFilters({getElementById: id => values[id] ?? null}, false, {include: ['Drama'], exclude: []});
+  assert.deepEqual([filters.minRuntime, filters.maxRuntime, filters.genres.mode, filters.onlyRated], [90, 120, 'all', true]);
+  assert.deepEqual(readFilters({getElementById: () => null}, false).genres, {include: [], exclude: [], mode: 'any'});
+});
+
+test('runtime presets and decades give each film its buckets for the counts; typed ranges are cleaned', async () => {
+  const {runtimePresetsOf, decadesOf, cleanRange} = await import('../../static/js/filters.js');
+  assert.deepEqual(runtimePresetsOf(80), ['0-90']);
+  assert.deepEqual(runtimePresetsOf(120), ['90-120', '120-150']);  // a boundary counts for both
+  assert.deepEqual(runtimePresetsOf(200), ['150-0']);
+  assert.deepEqual(runtimePresetsOf(0), []);
+  assert.deepEqual(decadesOf(1975), ['0-1979']);
+  assert.deepEqual(decadesOf(1995), ['1990-1999']);
+  assert.deepEqual(decadesOf(2026), ['2020-0']);
+  assert.deepEqual(cleanRange(2010, 1990, 1900, 2027), [1990, 2010]);  // never a contradiction
+  assert.deepEqual(cleanRange('', 3000, 1900, 2027), [0, 2027]);
+  assert.deepEqual(cleanRange(-5, 'x', 0, 600), [0, 0]);
+});
+
+test('facetCounts over runtime presets leaves the runtime filter itself out', async () => {
+  const {runtimePresetsOf} = await import('../../static/js/filters.js');
+  const filters = {...baseFilters, maxRuntime: 90};
+  const counts = facetCounts(films, filters, context(['Netflix', 'Arte', 'Apple TV Store']), (f, c) => [{...f, maxRuntime: 0, minRuntime: 0}, c], film => runtimePresetsOf(film.runtime));
+  assert.deepEqual(Object.fromEntries(counts), {'0-90': 1, '90-120': 1, '120-150': 1});
 });

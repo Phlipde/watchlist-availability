@@ -151,7 +151,7 @@ def test_no_match_offers_a_way_out(app_server, page):
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
     page.locator("#film-search").fill("nothing like this")
     expect(page.locator("#filters-empty")).to_be_visible()
-    expect(page.locator("#filter-chips")).to_contain_text("Clear filters")
+    expect(page.locator("#filter-chips")).to_contain_text("Remove all")
     # The way out names each filter that keeps films away, with how many come back.
     expect(page.locator("#empty-ways")).to_have_text("Remove Search: nothing like this to see 1 film")
     page.locator("#empty-reset").click()
@@ -238,7 +238,7 @@ def test_card_menu_sets_a_film_aside_and_marks_it_watched_with_undo(app_server, 
     first.get_by_role("button", name="Not now: off Tonight and suggestions for 30 days").click()
     expect(page.locator("article.film")).to_have_count(len(titles) - 1)
     page.locator("#more-filters > summary").click()
-    page.locator(".filter-group", has_text="Availability").locator("summary").click()
+    page.locator(".filter-group", has_text="Personal").locator("summary").click()
     page.locator("#show-hidden").check()
     expect(page.locator("article.film")).to_have_count(len(titles))
     assert "hidden=1" in page.url

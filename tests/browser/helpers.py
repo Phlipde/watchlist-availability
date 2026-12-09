@@ -19,19 +19,16 @@ def tick_all_services(page) -> None:
     # A scan that ends later puts the saved services back; wait for it ("Complete" also for a saved result).
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     page.locator("#services-button").click()
-    # The list is drawn after the menu opens; on a slow machine .all() would find nothing yet.
-    expect(page.locator("#services-menu [data-group-toggle]").first).to_be_visible()
-    for toggle in page.locator("#services-menu [data-group-toggle]:visible").all():
-        group = toggle.locator("xpath=ancestor::section[1]")
-        if group.locator("input:not(:checked)").count():
-            toggle.click()
-    page.locator("#services-button").click()
+    # "Tick all" ticks the rows in view (the own groups, not "All others"); "Apply" makes it the selection.
+    expect(page.locator("#tick-providers")).to_be_visible()
+    page.locator("#tick-providers").click()
+    page.locator("#services-apply").click()
 
 
 def clear_services(page) -> None:
     page.locator("#services-button").click()
     page.locator("#clear-providers").click()
-    page.keyboard.press("Escape")
+    page.locator("#services-apply").click()
 
 
 def visible_titles(page) -> list[str]:

@@ -105,7 +105,7 @@ def test_seen_films_come_back_with_their_own_filter_and_a_badge(app_server, page
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)
     page.locator("#more-filters > summary").click()
-    page.locator(".filter-group", has_text="Availability").locator("summary").click()
+    page.locator(".filter-group", has_text="Personal").locator("summary").click()
     page.locator("#show-hidden").check()
     expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)  # set aside is not seen
     page.locator("#show-seen").check()
