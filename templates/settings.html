@@ -55,7 +55,7 @@
       <section class="settings-section" id="together">
         <h2 class="h4">Together</h2>
         <label class="check-field"><input type="checkbox" id="together-visible" name="together_visible" aria-describedby="together-hint" {% if settings.together_visible %}checked{% endif %}> Show my watchlist in Together</label>
-        <p class="hint" id="together-hint">Off by default. When on, other people{% if login_mode %} with access to this app{% endif %} can pick you on Tonight under "Watch together": they see your watchlist, which films you have seen or hidden and your services.</p>
+        <p class="hint" id="together-hint">Off by default. When on, friends who sign in can pick you on Tonight under "Watch together": they see your watchlist, which films you have seen or hidden and your services.{% if login_mode %} The admin can always open every profile.{% else %} Without sign-in everyone on this network can already pick every profile; the switch counts for friends who sign in.{% endif %}</p>
       </section>
 
       <section class="settings-section" id="notifications">
