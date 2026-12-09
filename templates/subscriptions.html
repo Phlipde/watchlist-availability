@@ -84,7 +84,7 @@
     {% if costs.coverage.total %}
     <section class="coverage" aria-labelledby="coverage-heading">
       <h2 class="visually-hidden" id="coverage-heading">Coverage of your watchlist</h2>
-      <p class="coverage-text"><strong>{{ costs.coverage.percent }} %</strong> of your watchlist is watchable without extra cost ({{ costs.coverage.covered }} of {{ costs.coverage.total }}{% if coming_soon %} · +{{ coming_soon }} coming soon, counted apart{% endif %}).</p>
+      <p class="coverage-text"><strong>{{ costs.coverage.percent }} %</strong> of your watchlist is watchable without extra cost ({{ costs.coverage.covered }} of {{ costs.coverage.total }} films{% include "partials/base_extra.html" %}).</p>
       <div class="coverage-bar" role="img" aria-label="{{ costs.coverage.percent }} percent covered">
         {% for segment in costs.coverage.segments if segment.films %}{% set label = {'subscription': 'Subscriptions', 'free': 'Free', 'rent': 'Rent only', 'other': 'Not on your services'}[segment.id] %}{% set link = {'subscription': '/watchlist?cost=subscription', 'free': '/watchlist?cost=free', 'rent': rent_href, 'other': '/watchlist?unavailable=1'}[segment.id] %}<a class="seg seg-{{ segment.id }}" style="flex: {{ segment.films }}" href="{{ link }}" title="{{ label }}: {{ segment.films }} films ({{ segment.share }} %)"><span class="visually-hidden">{{ label }}: {{ segment.films }} films</span>{% if segment.percent >= 8 %}<span class="seg-pct" aria-hidden="true">{{ segment.share }} %</span>{% endif %}</a>{% endfor %}
       </div>

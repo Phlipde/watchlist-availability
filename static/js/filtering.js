@@ -137,6 +137,18 @@ export function baseCounts(films, unavailable, today) {
   return {watchlist: films.length + unavailable.length - coming, available: films.length, notAvailable: unavailable.length - coming, comingSoon: coming};
 }
 
+// The groups counted apart, in the same words on every page (" · +4 coming soon · +18 to check"; partials/base_extra.html).
+export function baseExtra(comingSoon, toCheck, link = true) {
+  const check = link ? `<a href="/settings/matches">+${toCheck} to check</a>` : `+${toCheck} to check`;
+  return [comingSoon ? `+${comingSoon} coming soon` : '', toCheck ? check : ''].filter(Boolean).map(part => ` · ${part}`).join('');
+}
+
+// Matches to check of films on this list (and those TMDB did not find); as web/common.to_check_count.
+export const toCheckCount = (rows, films) => {
+  const onList = new Set(films.map(filmKey));
+  return rows.filter(row => row.tmdb_id == null || onList.has(String(row.tmdb_id))).length;
+};
+
 // Should the film get a card in this section ("Free" or "Paid")?
 export function matchesSection(film, section, filters, context) {
   const providers = sectionProviders(film, section);

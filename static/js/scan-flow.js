@@ -225,8 +225,8 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (!quiet) showToast(scanState.rescanInProgress ? 'Updating availability. Previous results remain visible.' : 'Starting watchlist scan...');
     showScanRunning(); document.getElementById('error-message').hidden = true;
     document.getElementById('progress-bar').classList.remove('cancelled');
-    state.unavailable = [];
-    if (!scanState.rescanInProgress) document.getElementById('unavailable-panel').hidden = true;
+    // A rescan keeps the old films without an offer too, or the watchlist total drops until (or, on an error, after) it ends.
+    if (!scanState.rescanInProgress) { state.unavailable = []; document.getElementById('unavailable-panel').hidden = true; }
     const upload = document.getElementById('csv-upload').files[0];
     const country = document.getElementById('country-select').value;
     const body = new FormData();

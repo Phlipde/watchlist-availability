@@ -10,7 +10,7 @@ import './profile-switch.js';
 import {renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
-import {baseCounts, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings} from './filtering.js';
+import {baseCounts, baseExtra, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings, toCheckCount} from './filtering.js';
 import {abroadFilm, abroadForFilm, abroadServices} from './abroad.js';
 import {initCountryPicker} from './country-picker.js';
 import {initCountryHint} from './country-hint.js';
@@ -107,8 +107,7 @@ const state = createAppState();
     let toCheck = 0;
     function baseLine(coming = comingCount) {
       comingCount = coming;
-      const extra = [coming ? `+${coming} coming soon` : '', toCheck ? `<a href="/settings/matches">+${toCheck} to check</a>` : ''].filter(Boolean);
-      document.getElementById('base-extra').innerHTML = extra.length ? ` · ${extra.join(' · ')}` : '';
+      document.getElementById('base-extra').innerHTML = baseExtra(coming, toCheck);
     }
     const WHERE = {all: 'Only here', both: 'Here and abroad', abroad: 'Only abroad'};
     const VIEW = window.WATCHLIST_CONFIG.view;  // "tonight" (start page) or "watchlist"
@@ -477,8 +476,7 @@ const state = createAppState();
       // Unreachable app and no saved copy: no snapshot, so the scan below tries and says what went wrong.
       const snapshot = await loadLatestResult(latestRequest).catch(() => null);
       // Matches are shared by all profiles: count those of films on this list (and the ones TMDB did not find).
-      const onList = new Set([...state.films, ...state.unavailable].map(filmKey));
-      fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = rows.filter(row => row.tmdb_id == null || onList.has(String(row.tmdb_id))).length; baseLine(); }).catch(() => {});
+      fetch('/api/matches').then(response => (response.ok ? response.json() : [])).then(rows => { toCheck = toCheckCount(rows, [...state.films, ...state.unavailable]); baseLine(); }).catch(() => {});
       const savedJob = new URL(location.href).searchParams.get('scan');
       if (savedJob) {
         resumeScan(savedJob);
