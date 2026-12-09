@@ -476,3 +476,10 @@ p, .hint, .meta, li { text-wrap: pretty; }
   body.view-watchlist:has(.compare-bar:not([hidden])) .phone-filters { bottom: calc(64px + 56px + 12px + env(safe-area-inset-bottom)); }
   :is(.view-watchlist, .view-tonight) .toast-container { bottom: calc(64px + 56px + env(safe-area-inset-bottom)) !important; }
 }
+/* Phones: the header stays static on purpose. The bottom tab bar is the navigation and the header only holds brand, profile and sync, so a sticky 48px bar would take about a tenth of a short screen for nothing. */
+/* Phone brand: "Watchlist" only (the full name has no room next to profile and sync); it shrinks with an ellipsis before the tools do. */
+@media (max-width: 800px) {
+  .app-header .brand { flex: 0 1 auto; min-width: 0; }
+  .app-header .brand-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 0; font-weight: 600; }
+  .app-header .brand-rest { display: none; }
+}

@@ -287,7 +287,9 @@ const state = createAppState();
         .map(([provider]) => provider).sort().join(', ');
     }
     // Grid, Compact (posters only) or Table; the choice stays in this browser.
-    const viewMode = () => local.getItem('viewMode') || 'grid';
+    // Phones have no Table (its option is hidden there): a saved "table" shows the grid.
+    const phoneQuery = matchMedia('(pointer: coarse) and (max-width: 800px)');
+    const viewMode = () => { const saved = local.getItem('viewMode') || 'grid'; return saved === 'table' && phoneQuery.matches ? 'grid' : saved; };
     function syncViewMode() {
       const mode = viewMode();
       document.querySelectorAll('#view-switch input').forEach(input => { input.checked = input.value === mode; });

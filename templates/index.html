@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101412">
   <link rel="icon" href="/static/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Watchlist Availability</title>
+  <title>{{ 'Tonight' if view == 'tonight' else 'Watchlist' }} · Watchlist Availability</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">

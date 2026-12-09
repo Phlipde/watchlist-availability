@@ -329,3 +329,22 @@ def test_sign_out_shows_when_cloudflare_signed_the_visitor_in(client, monkeypatc
     assert "Sign out" not in client.get("/stats").get_data(as_text=True)
     page = client.get("/stats", headers={"Cf-Access-Authenticated-User-Email": "a@example.com"})
     assert "Sign out" in page.get_data(as_text=True)
+
+
+class TestPageTitles:
+    def test_every_page_title_names_the_page(self, client):
+        titles = {
+            "/": "Tonight",
+            "/watchlist": "Watchlist",
+            "/stats": "Stats",
+            "/seen": "Seen",
+            "/subscriptions": "Subscriptions",
+            "/settings": "Settings",
+            "/settings/services": "My services",
+            "/settings/data": "Data",
+            "/settings/matches": "Unmatched films",
+        }
+        for path, name in titles.items():
+            page = client.get(path).get_data(as_text=True)
+            title = page.split("<title>")[1].split("</title>")[0]
+            assert title.startswith(name) and title.endswith("Watchlist Availability"), (path, title)
