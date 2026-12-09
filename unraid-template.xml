@@ -6,7 +6,7 @@
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Overview>Shows which films of your Letterboxd watchlist you can stream on your services. Build the image first (see README), then add this template. The app has no login: use it in the home network or behind a reverse proxy.</Overview>
+  <Overview>Shows which films of your Letterboxd watchlist you can stream on your services. Build the image first (see README), then add this template. The app has no login of its own: use it in the home network, behind a reverse proxy, or in login mode behind Cloudflare Access (the two WATCHLIST_CF_ variables).</Overview>
   <Category>MediaApp:Video</Category>
   <WebUI>http://[IP]:[PORT:5000]/</WebUI>
   <Config Name="Web UI port" Target="5000" Default="5000" Mode="tcp" Description="Port of the web page" Type="Port" Display="always" Required="true">5000</Config>
@@ -17,4 +17,11 @@
   <Config Name="Time zone" Target="TZ" Default="Europe/Berlin" Mode="" Description="" Type="Variable" Display="advanced" Required="false">Europe/Berlin</Config>
   <Config Name="User ID" Target="PUID" Default="99" Mode="" Description="Owner of the data files (Unraid: nobody = 99)" Type="Variable" Display="advanced" Required="false">99</Config>
   <Config Name="Group ID" Target="PGID" Default="100" Mode="" Description="Group of the data files (Unraid: users = 100)" Type="Variable" Display="advanced" Required="false">100</Config>
+  <Config Name="Cloudflare team domain" Target="WATCHLIST_CF_TEAM_DOMAIN" Default="" Mode="" Description="Login mode behind Cloudflare Access: https://&lt;team&gt;.cloudflareaccess.com. Set both or neither: one alone locks the app (no valid token can pass); both empty = no login" Type="Variable" Display="advanced" Required="false"></Config>
+  <Config Name="Cloudflare AUD tag" Target="WATCHLIST_CF_AUD" Default="" Mode="" Description="Login mode: the Access application's AUD tag" Type="Variable" Display="advanced" Required="false"></Config>
+  <Config Name="Admin e-mails" Target="WATCHLIST_ADMIN_EMAILS" Default="" Mode="" Description="Login mode: comma-separated e-mails that may switch and manage profiles, restore backups and change shared settings" Type="Variable" Display="advanced" Required="false"></Config>
+  <Config Name="Healthcheck URL" Target="WATCHLIST_HEALTHCHECK_URL" Default="" Mode="" Description="healthchecks.io ping or Uptime Kuma push URL, pinged after each daily backup" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Trusted hosts" Target="WATCHLIST_TRUSTED_HOSTS" Default="" Mode="" Description="Host names behind a proxy that changes the Host header, comma-separated" Type="Variable" Display="advanced" Required="false"></Config>
+  <Config Name="Scan only active profiles (days)" Target="WATCHLIST_SCAN_ACTIVE_DAYS" Default="0" Mode="" Description="Scan automatically only profiles opened in this many days; 0 = every profile" Type="Variable" Display="advanced" Required="false">0</Config>
+  <Config Name="TMDB requests per day" Target="WATCHLIST_TMDB_DAILY_LIMIT" Default="20000" Mode="" Description="Scans stop for the day above this; 0 = no limit" Type="Variable" Display="advanced" Required="false">20000</Config>
 </Container>

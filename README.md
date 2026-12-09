@@ -172,7 +172,7 @@ docker compose up -d --build
 
 The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` (default 99/100, Unraid's *nobody*/*users*). `/health` checks the database and the schedule and is the Docker healthcheck. A backup of settings, favorites, flags and history (no film data; the next scan fetches it) is written once a day to `/data/backups/` (the newest 7 stay); restore one with *Settings → Restore backup*.
 
-**Unraid:** build the image on the server (`docker build -t watchlist-availability .` from a clone), add `unraid-template.xml` under *Docker → Add Container → Template*, and map `/data` to `/mnt/user/appdata/watchlist-availability`. To update: pull, build again, recreate the container; the data stays in `/data`. GitHub builds and starts the image on every push (`.github/workflows/docker.yml`).
+**Unraid:** build the image on the server (`docker build -t watchlist-availability .` from a clone), add `unraid-template.xml` under *Docker → Add Container → Template*, and map `/data` to `/mnt/user/appdata/watchlist-availability`. Only the **TMDB API key** is required; the optional variables of the table below (Cloudflare login, admin e-mails, healthcheck URL, trusted hosts, active days, TMDB limit) are under *Show more settings*. The Cloudflare tunnel token belongs to a separate cloudflared container, not this one. To update: pull, build again, recreate the container; the data stays in `/data`. GitHub builds and starts the image on every push (`.github/workflows/docker.yml`).
 
 > **There is no login of its own.** Run it in your home network only, behind a reverse proxy that asks for one, or in login mode behind Cloudflare Access (see below). The proxy also gives you HTTPS, which installing the app as a PWA needs.
 
@@ -188,7 +188,7 @@ The container starts as root only to set up `/data`, then runs as `PUID`/`PGID` 
 | `WATCHLIST_DISABLE_SCHEDULER` | not set | `1` switches off automatic scans in this process |
 | `WATCHLIST_DEV` | not set | `1` opens `/dev/ui`, a page with every button, menu and chip in every state (also open in debug mode) |
 | `WATCHLIST_TRUSTED_HOSTS` | not set | Host names you reach the app under behind a proxy that changes `Host`, comma-separated |
-| `WATCHLIST_CF_TEAM_DOMAIN`, `WATCHLIST_CF_AUD` | not set | Login mode behind Cloudflare Access: your team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag. Both set: every request needs a valid Access token, and each person sees only the profile with their e-mail |
+| `WATCHLIST_CF_TEAM_DOMAIN`, `WATCHLIST_CF_AUD` | not set | Login mode behind Cloudflare Access: your team domain (`https://<team>.cloudflareaccess.com`) and the application's AUD tag. Both set: every request needs a valid Access token, and each person sees only the profile with their e-mail. Set both or neither: one alone locks everyone out |
 | `WATCHLIST_TMDB_DAILY_LIMIT` | `20000` | Most TMDB requests per day; above it scans stop until midnight (`0` = no limit). The status page shows today's count |
 | `WATCHLIST_SCAN_ACTIVE_DAYS` | `0` | Scan automatically only profiles that opened the app in this many days (`0` = every profile). Useful with friends who rarely look |
 | `WATCHLIST_ADMIN_EMAILS` | not set | In login mode, the e-mails (comma-separated) that may switch profiles, manage them, restore backups and change shared settings |

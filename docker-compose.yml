@@ -21,6 +21,9 @@ services:
       WATCHLIST_ADMIN_EMAILS: ${WATCHLIST_ADMIN_EMAILS:-}
       # A healthchecks.io or Uptime Kuma push URL, pinged after each daily backup (README, "Backups").
       WATCHLIST_HEALTHCHECK_URL: ${WATCHLIST_HEALTHCHECK_URL:-}
+      WATCHLIST_TRUSTED_HOSTS: ${WATCHLIST_TRUSTED_HOSTS:-}
+      WATCHLIST_SCAN_ACTIVE_DAYS: ${WATCHLIST_SCAN_ACTIVE_DAYS:-0}
+      WATCHLIST_TMDB_DAILY_LIMIT: ${WATCHLIST_TMDB_DAILY_LIMIT:-20000}
     restart: unless-stopped
 
   # The tunnel to Cloudflare: start with `docker compose --profile tunnel up -d`. Then remove the
