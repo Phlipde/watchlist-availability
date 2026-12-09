@@ -61,11 +61,25 @@ export function pickNotes(film, bothText = 'On both lists', {favorites = new Map
 
 // Why this film was picked, from data only: "Favorite · Left Netflix recently · ★ 4.3 LB · 1h 47m · on Netflix".
 // `bothText` names the Together row of a film on every list ("On everyone's list" with three or more).
-// options: favorites (Map), gone (Map film key -> services).
-export function pickReason(film, serviceText, bothText = 'On both lists', {favorites = new Map(), gone = new Map()} = {}) {
+// options: favorites (Map), gone (Map film key -> services), rating (false where the rating is already shown: the cards).
+export function pickReason(film, serviceText, bothText = 'On both lists', {favorites = new Map(), gone = new Map(), rating = true} = {}) {
   const parts = pickNotes(film, bothText, {favorites, gone});
-  if (isHighlyRated(film)) parts.push(ratingText(ratingsOf(film)[0]) || 'Highly rated');
+  if (rating && isHighlyRated(film)) parts.push(ratingText(ratingsOf(film)[0]) || 'Highly rated');
   if (runtimeText(film.runtime)) parts.push(runtimeText(film.runtime));
   if (serviceText) parts.push(serviceText);
   return parts.join(' · ');
+}
+
+// Up to `count` different films by weight, the most likely first ("Vote with someone" sends these).
+export function pickSeveral(candidates, count, random = Math.random, options = {}) {
+  const chosen = [];
+  const taken = new Set();
+  while (chosen.length < count) {
+    const rest = candidates.filter(film => !taken.has(filmKey(film)));
+    if (!rest.length) break;
+    const film = pickFilm(rest, taken, random, options);
+    chosen.push(film);
+    taken.add(filmKey(film));
+  }
+  return chosen;
 }

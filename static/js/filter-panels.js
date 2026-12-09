@@ -1,5 +1,6 @@
 // The panels of the filter bar for genre, runtime, year and rating (split out of filterbar.js).
 // Hidden inputs hold the values (FILTER_CONTROLS); these panels show and set them. Counts use facetCounts.
+import {genreLabel} from './i18n.js';
 import {escapeHtml} from './ui.js';
 import {DECADES, RUNTIME_PRESETS, RUNTIME_SPAN, cleanRange, decadesOf, ratingSummary, runtimePresetsOf} from './filters.js';
 import {facetCounts} from './filtering.js';
@@ -101,14 +102,14 @@ export function createFilterPanels({state, onChange}) {
     $('genre-list').innerHTML = genres.map(genre => {
       const name = escapeHtml(genre);
       const excluded = state.genres.exclude.has(genre);
-      return `<div class="genre-option${excluded ? ' is-excluded' : ''}" data-genre-row="${name}"><label><input type="checkbox" value="${name}"${state.genres.include.has(genre) ? ' checked' : ''}> <span>${name}</span> <span class="option-count" data-genre-count="${name}"></span></label><button class="genre-exclude" type="button" data-genre="${name}" aria-pressed="${excluded}" aria-label="Exclude ${name}">No</button></div>`;
+      return `<div class="genre-option${excluded ? ' is-excluded' : ''}" data-genre-row="${name}"><label><input type="checkbox" value="${name}"${state.genres.include.has(genre) ? ' checked' : ''}> <span>${escapeHtml(genreLabel(genre))}</span> <span class="option-count" data-genre-count="${name}"></span></label><button class="genre-exclude" type="button" data-genre="${name}" aria-pressed="${excluded}" aria-label="Exclude ${name}">No</button></div>`;
     }).join('') || '<p class="hint">Genres appear after the scan.</p>';
     filterGenres();
     syncGenres();
   }
   function filterGenres() {
     const query = $('genre-search').value.trim().toLowerCase();
-    document.querySelectorAll('#genre-list .genre-option').forEach(row => { row.hidden = Boolean(query) && !row.dataset.genreRow.toLowerCase().includes(query); });
+    document.querySelectorAll('#genre-list .genre-option').forEach(row => { row.hidden = Boolean(query) && !`${row.dataset.genreRow} ${genreLabel(row.dataset.genreRow)}`.toLowerCase().includes(query); });
   }
   $('genre-search').addEventListener('input', filterGenres);
   // The summary, the chosen genres as chips on top and "Any of / All of" (only worth offering with two or more).
@@ -116,8 +117,8 @@ export function createFilterPanels({state, onChange}) {
     const included = [...state.genres.include];
     const excluded = [...state.genres.exclude];
     const mode = $('genre-mode').value === 'all' ? 'all' : 'any';
-    $('genre-summary').textContent = [included.length ? included.length === 1 ? included[0] : `${included.length}${mode === 'all' ? ' (all)' : ''}` : '', excluded.length ? `no ${excluded.length === 1 ? excluded[0] : excluded.length}` : ''].filter(Boolean).join(', ');
-    $('genre-chosen').innerHTML = [...included.map(name => [name, name]), ...excluded.map(name => [name, `No ${name}`])]
+    $('genre-summary').textContent = [included.length ? included.length === 1 ? genreLabel(included[0]) : `${included.length}${mode === 'all' ? ' (all)' : ''}` : '', excluded.length ? `no ${excluded.length === 1 ? genreLabel(excluded[0]) : excluded.length}` : ''].filter(Boolean).join(', ');
+    $('genre-chosen').innerHTML = [...included.map(name => [name, genreLabel(name)]), ...excluded.map(name => [name, `No ${genreLabel(name)}`])]
       .map(([name, text]) => `<button class="chip" type="button" aria-pressed="true" data-genre-clear="${escapeHtml(name)}" aria-label="Remove ${escapeHtml(text)}">${escapeHtml(text)} <i class="ti ti-x" aria-hidden="true"></i></button>`).join('');
     $('genre-chosen').hidden = !included.length && !excluded.length;
     $('genre-match').hidden = included.length < 2;

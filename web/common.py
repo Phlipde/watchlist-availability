@@ -4,8 +4,9 @@ import time
 from pathlib import Path
 
 from flask import abort, g, make_response, render_template, request
+from markupsafe import Markup, escape
 
-from watchlist_app import base, costs, matches, providers, scheduler, tmdb, validation
+from watchlist_app import base, costs, i18n, matches, providers, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -210,6 +211,34 @@ def together_partners(store: Store) -> list[dict]:
 def active_settings(settings: AppSettings) -> AppSettings:
     """The settings of this request's profile."""
     return settings.for_profile(active_profile_id())
+
+
+def active_language(settings: AppSettings) -> str:
+    """The request's language: the profile's choice, else the browser's Accept-Language, else English."""
+    if "language" not in g:
+        chosen = active_settings(settings).language if g.get("profile_id") is not None else ""
+        g.language = chosen or i18n.pick_language(request.headers.get("Accept-Language"))
+    return g.language
+
+
+def template_t(language: str):
+    """`t()` for Jinja: the escaped translation as Markup, so a value may be Markup (a `{% set %}` block)."""
+
+    def translate(text: str, **values: object) -> Markup:
+        found = i18n.catalog(language).get(text)
+        chosen = found if isinstance(found, str) and found else text
+        return Markup(i18n.fill(str(escape(chosen)), {key: escape(value) for key, value in values.items()}))
+
+    return translate
+
+
+def template_plural(language: str):
+    """`plural(n, one=..., other=...)` for Jinja, escaped like template_t."""
+
+    def choose(count: int, **forms: object) -> Markup:
+        return Markup(escape(i18n.plural(count, language, **forms)))  # type: ignore[arg-type]
+
+    return choose
 
 
 def page(template: str, **context):

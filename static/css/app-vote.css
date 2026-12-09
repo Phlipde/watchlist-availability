@@ -1,0 +1,35 @@
+/* "Vote with someone" (/vote/<token>): a standalone page after the six app*.css files; tokens from app.css :root. */
+.vote-page { max-width: 440px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); font: var(--fs-body) system-ui, sans-serif; }
+.vote-intro { margin-bottom: var(--space-4); }
+.vote-title { max-width: none; margin: 0 0 var(--space-2); font-size: var(--fs-heading); line-height: 1.1; }
+.vote-subtitle { margin: 0 0 var(--space-3); padding: 0; border: 0; font: 600 var(--fs-text) system-ui, sans-serif; }
+.vote-hint { margin: 0; color: var(--muted); line-height: 1.5; }
+.vote-status { margin: 0 0 var(--space-3); color: var(--muted); }
+.vote-status:empty { display: none; }
+.vote-progress { margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; text-align: center; }
+.vote-card { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line-card); border-radius: var(--radius-panel); background: var(--surface); touch-action: pan-y; user-select: none; transition: transform .15s ease-out; }
+.vote-poster { display: block; width: 100%; aspect-ratio: 2 / 3; max-height: 56vh; object-fit: cover; background: var(--surface-2); }
+.vote-poster.is-empty { display: grid; place-items: center; color: var(--muted); font-size: var(--fs-heading); }
+.vote-card-text { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); }
+.vote-film-title { margin: 0; padding: 0; border: 0; font: 600 var(--fs-text)/1.3 system-ui, sans-serif; overflow-wrap: anywhere; }
+.vote-facts, .vote-said { margin: 0; color: var(--muted); }
+.vote-where { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.vote-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); }
+.vote-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--h-lg); padding: 0 var(--space-4); border: 1px solid var(--line-field); border-radius: 999px; background: var(--surface-raised); color: var(--ink); font: 600 var(--fs-body) system-ui, sans-serif; }
+.vote-button i { font-size: 1.25rem; }
+.vote-button:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.vote-button:active { background: var(--surface-pressed); }
+.vote-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vote-yes { border-color: var(--accent); color: var(--accent); }
+.vote-button[aria-pressed="true"] { background: color-mix(in oklch, var(--accent) 16%, transparent); border-color: var(--accent); }
+.vote-keys { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin: var(--space-3) 0 0; color: var(--muted); font-size: var(--fs-small); }
+.vote-panel { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
+.vote-share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.vote-share-actions .copy-field { flex: 1 1 100%; }
+.vote-main-button { display: flex; justify-content: center; width: 100%; }
+.vote-matches { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding-left: var(--space-6); }
+.vote-page [hidden] { display: none !important; }  /* .btn and the touch-size links set a display */
+#vote-result .vote-hint:empty { display: none; }
+#vote-change { margin-top: var(--space-2); }
+@media (pointer: coarse) { .vote-button { min-height: 56px; } .vote-page .film-link { display: inline-flex; align-items: center; min-height: var(--h-lg); } .vote-key-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vote-card { transition: none; } }

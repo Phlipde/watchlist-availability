@@ -1,3 +1,4 @@
+import {lang, locale} from './i18n.js';
 import {local} from './profile-storage.js';
 import {escapeHtml, numberText} from './ui.js';
 import {createAppState, createScanState} from './state.js';
@@ -43,7 +44,7 @@ const state = createAppState();
     initPopovers(document);
     const results = document.getElementById('results');
     // Country names, each looked up once: a redraw with abroad on asks for the same few hundred names again and again.
-    const regionNames = new Intl.DisplayNames(['en'], {type: 'region'});
+    const regionNames = new Intl.DisplayNames([lang()], {type: 'region'});
     const regionCache = new Map();
     const regionLabel = {of: code => (regionCache.has(code) ? regionCache.get(code) : regionCache.set(code, regionNames.of(code)).get(code))};
     const {showToast} = createToast();
@@ -245,7 +246,7 @@ const state = createAppState();
       // Codes as values ("ja", "JP"), names as text ("Japanese", "Japan"), sorted by name.
       const all = [...state.films, ...state.unavailable];
       const named = (select, allText, codes, type) => {
-        const names = new Intl.DisplayNames(['en'], {type});
+        const names = new Intl.DisplayNames([lang()], {type});
         const sorted = [...new Set(codes.filter(Boolean))].sort((a, b) => (names.of(a) || a).localeCompare(names.of(b) || b));
         fillSelect(select, allText, sorted);
         [...select.options].slice(1).forEach(option => { option.textContent = names.of(option.value) || option.value; });
@@ -259,7 +260,7 @@ const state = createAppState();
     }
     // "15 Mar 2027" for a date "2027-03-15".
     function day(date) {
-      return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'});
+      return new Date(`${date}T00:00:00`).toLocaleDateString(locale(), {dateStyle: 'medium'});
     }
     function today() {
       return new Date().toLocaleDateString('sv');  // local date as YYYY-MM-DD

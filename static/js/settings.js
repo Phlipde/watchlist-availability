@@ -96,6 +96,11 @@ form.addEventListener('change', async event => {
   }, rescan);
 });
 
+// The language has no name, so the form's auto-save skips it: it saves alone and reloads the page in it.
+document.getElementById('language-select').addEventListener('change', async event => {
+  if (await save({language: event.target.value})) location.reload();
+});
+
 document.getElementById('tmdb-test').addEventListener('click', async () => {
   show('tmdb-message', 'Asking TMDB…');
   try {

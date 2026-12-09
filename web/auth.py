@@ -23,6 +23,9 @@ PUBLIC = frozenset({"health"})
 # Read by calendar apps, feed readers, Homepage and Home Assistant, which cannot sign in: ?token=<the
 # profile's feed token> opens them (also in login mode; Cloudflare Access needs a Bypass rule for them).
 FEEDS = frozenset({"calendar_feed", "rss_feed", "tile", "sensors"})
+# "Vote with someone" (web/api_vote.py): the link's token is the key and the person who opens it may
+# have no profile. In login mode they still need a valid Access token; no profile is chosen for them.
+VOTE = frozenset({"vote_page", "vote_status", "cast_vote"})
 # Only an admin may call these: other people's profiles, data shared by everyone, developer tools.
 # Every endpoint not listed here or in PUBLIC works on the caller's own profile (Together: also on
 # profiles that agreed, see common.together_partners);
@@ -96,6 +99,7 @@ OWN = frozenset(
         "calendar_feed",
         "rss_feed",
         "tile",
+        "create_vote",  # Together members as in together_result
         "together_result",  # a friend only with profiles that agreed (common.together_partners)
     }
 )

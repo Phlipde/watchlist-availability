@@ -1,5 +1,6 @@
 // The country picker (partials/country-picker.html): a menu with a search field and one flag per country.
 // countryMatches is pure (tested in node); the rest runs only when a page calls it.
+import {lang} from './i18n.js';
 
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -37,7 +38,7 @@ export async function switchCountryAway(code) {
 // onPick(code) may return a promise: further picks wait until it settles (no two saves in flight);
 // false puts the previous country back.
 export function initCountryPicker(root, {onPick}) {
-  const names = new Intl.DisplayNames(['en'], {type: 'region'});
+  const names = new Intl.DisplayNames([lang()], {type: 'region'});
   const search = root.querySelector('.country-search');
   const options = [...root.querySelectorAll('.country-option')];
   const none = root.querySelector('.country-none');

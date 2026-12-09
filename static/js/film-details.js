@@ -1,4 +1,5 @@
 // The details drawer: its content, "Other services" and abroad, paging, the ?film= address and the trailer.
+import {lang} from './i18n.js';
 import {escapeHtml} from './ui.js';
 import {similarOnServices} from './similar.js';
 import {favoriteFields, filmHref} from './rendering.js';
@@ -38,7 +39,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     const target = document.getElementById('film-abroad');
     // The dialog may show another film by now.
     if (!target || document.getElementById('modal-favorite-fields')?.dataset.key !== key) return;
-    const regions = new Intl.DisplayNames(['en'], {type: 'region'});
+    const regions = new Intl.DisplayNames([lang()], {type: 'region'});
     const nameOf = code => regions.of(code) || code;
     const {providerLogos, logoBaseUrl} = window.WATCHLIST_CONFIG;
     const logoOf = (name, className = 'provider-logo') => (providerLogos[name] ? `<img class="${className}" src="${escapeHtml(logoBaseUrl + providerLogos[name])}" alt="" loading="lazy">` : '');
@@ -68,7 +69,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   let countryNameSet = null;
   function allCountryNames() {
     if (countryNameSet) return countryNameSet;
-    const names = new Intl.DisplayNames(['en'], {type: 'region'});
+    const names = new Intl.DisplayNames([lang()], {type: 'region'});
     countryNameSet = new Set();
     for (const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (const b of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
       try { const name = names.of(a + b); if (name && name !== a + b) countryNameSet.add(name.toLowerCase()); } catch { /* not a region code */ }
@@ -111,7 +112,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     document.title = `${film.title} · ${pageTitle}`;  // the tab names the open film
     setDrawerKey(key);
     const country = document.getElementById('country-select').value;
-    const regions = new Intl.DisplayNames(['en'], {type: 'region'});
+    const regions = new Intl.DisplayNames([lang()], {type: 'region'});
     const own = mode ? mode.own : state.selected;
     const saved = state.favorites.get(key);
     const watched = watchedKeys();

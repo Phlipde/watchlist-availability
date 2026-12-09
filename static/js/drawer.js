@@ -1,5 +1,6 @@
 // The film details drawer: pure functions that turn a film and a few facts about the user into HTML.
 // No DOM access here (so node can test it); app.js wires the events.
+import {locale} from './i18n.js';
 import {escapeHtml, initials, numberText} from './ui.js';
 import {stars, viewingText} from './seen.js';
 import {ratingHtml, ratingsOf} from './rating.js';
@@ -182,7 +183,7 @@ const HISTORY_WORDS = {added: 'New on', removed: 'Gone from', now_free: 'Now fre
 export function historyHtml(events, nowSeconds) {
   const past = (events || []).filter(item => item.created <= nowSeconds);
   if (!past.length) return '';
-  const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+  const day = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {day: 'numeric', month: 'short', year: 'numeric'});
   const rows = past.map(item => `<li>${HISTORY_WORDS[item.change] || 'Changed on'} ${escapeHtml(item.provider)} <span class="film-history-when">· noticed <time datetime="${new Date(item.created * 1000).toISOString().slice(0, 10)}">${day(item.created)}</time></span></li>`).join('');
   return `<details class="film-history-box"><summary class="film-history-title">Availability history (${past.length})</summary><ul class="film-history-list">${rows}</ul></details>`;
 }

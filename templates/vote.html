@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/static/icons/icon-192.png">
+  {# Standalone on purpose: no header, no profile, no app data; a guest without a profile opens it. #}
+  <title>{% if expired %}This vote has expired{% else %}Vote on a film{% endif %} · Watchlist Availability</title>
+  <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
+  {% include "partials/styles.html" %}
+  <link href="{{ url_for('static', filename='css/app-vote.css') }}" rel="stylesheet">
+</head>
+<body class="vote-body">
+  <main class="vote-page" id="vote" data-token="{{ token }}">
+    {% if expired %}
+    <section class="vote-panel" aria-labelledby="vote-gone-title">
+      <h1 class="vote-title" id="vote-gone-title">This vote has expired</h1>
+      <p class="vote-hint">A vote link works for 24 hours. Ask for a new link.</p>
+    </section>
+    {% else %}
+    <header class="vote-intro">
+      <h1 class="vote-title" id="vote-title">Pick tonight's film together</h1>
+      <p class="vote-hint" id="vote-hint">Tap the heart for films you'd watch, the cross for the rest. Once you have both finished, you see the films you both liked.</p>
+    </header>
+    <p class="vote-status" id="vote-status" role="status" aria-live="polite">Loading the films…</p>
+    <section class="vote-deck" id="vote-deck" aria-labelledby="vote-progress" hidden>
+      <p class="vote-progress" id="vote-progress"></p>
+      <article class="vote-card" id="vote-card" aria-live="polite"></article>
+      <div class="vote-buttons">
+        <button class="vote-button vote-no" id="vote-no" type="button" aria-pressed="false"><i class="ti ti-x" aria-hidden="true"></i><span>Not this one</span></button>
+        <button class="vote-button vote-yes" id="vote-yes" type="button" aria-pressed="false"><i class="ti ti-heart" aria-hidden="true"></i><span>I'd watch it</span></button>
+      </div>
+      <p class="vote-keys"><button class="film-link" id="vote-back" type="button" hidden>Previous film</button> <span class="vote-key-hint">Keys: <kbd>←</kbd> no, <kbd>→</kbd> yes. You can also swipe the card.</span></p>
+    </section>
+    <section class="vote-panel" id="vote-wait" aria-labelledby="vote-wait-title" hidden>
+      <h2 class="vote-subtitle" id="vote-wait-title">Waiting for the other person…</h2>
+      <p class="vote-hint" id="vote-wait-text">The result appears here as soon as they have finished.</p>
+      <button class="film-link" id="vote-change" type="button">Change my answers</button>
+    </section>
+    <section class="vote-panel" id="vote-share" aria-labelledby="vote-share-title" hidden>
+      <h2 class="vote-subtitle" id="vote-share-title">Send this link to the other person</h2>
+      <div class="vote-share-actions"><button class="btn btn-outline-secondary" id="vote-share-button" type="button"><i class="ti ti-share" aria-hidden="true"></i> Share link</button><button class="btn btn-outline-secondary" id="vote-copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i> Copy link</button><span class="copy-state" role="status"></span></div>
+    </section>
+    <section class="vote-panel" id="vote-result" aria-labelledby="vote-result-title" hidden>
+      <h2 class="vote-subtitle" id="vote-result-title"></h2>
+      <div id="vote-main"></div>
+      <ol class="vote-matches" id="vote-matches"></ol>
+      <p class="vote-hint" id="vote-result-hint"></p>
+    </section>
+    {% endif %}
+  </main>
+  {% if not expired %}<script src="{{ url_for('static', filename='js/vote-page.js') }}" type="module"></script>{% endif %}
+</body>
+</html>

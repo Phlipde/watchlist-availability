@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
+  {% include "partials/i18n.html" %}
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101412">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -30,6 +31,13 @@
         <p class="form-label mb-1" id="country-label">Country</p>
         <div class="settings-country" role="group" aria-labelledby="country-label">{% with picker_id="settings", current=settings.country, codes=header_countries %}{% include "partials/country-picker.html" %}{% endwith %}</div>
         <p class="hint">Used for the page and the automatic scan. A new country starts a scan and opens the watchlist.</p>
+      </section>
+
+      <section class="settings-section" id="language">
+        <h2 class="h4">{{ t("Language") }}</h2>
+        <label class="form-label" for="language-select">{{ t("Language of the app") }}</label>
+        <select class="form-select w-auto" id="language-select" aria-describedby="language-hint">{% for code, name in languages.items() %}<option value="{{ code }}" lang="{{ code }}" {% if code == lang %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        <p class="hint" id="language-hint">{{ t("Each profile has its own language. Until one is chosen, the browser's language is used. The page reloads after a change.") }}</p>
       </section>
 
       <section class="settings-section">

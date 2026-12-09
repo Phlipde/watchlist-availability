@@ -8,6 +8,7 @@ from .store_marks import MarkStore
 from .store_profiles import ProfileStore
 from .store_scans import ScanStore
 from .store_schema import CHANGE_IDENTITY, INTERNAL_SETTINGS, MATCHES_CHANGED_SETTING
+from .store_votes import VoteStore
 
 _CHANGE_NAMES = ("created", "country", "film_key", "title", "year", "provider", "change")
 # The lists one person owns in a backup: v1 has them at the top, v2 in each entry of "profiles".
@@ -22,7 +23,7 @@ def _personal_parts(entry) -> list[list] | None:
     return parts if all(isinstance(part, list) for part in parts) else None
 
 
-class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore):
+class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore, VoteStore):
     # ----- backup -----
 
     def _public_settings(self, sql: str, parameters=()) -> dict[str, str]:

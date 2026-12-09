@@ -20,7 +20,7 @@ Status-Zeichen wie in den anderen Plänen: `[x]` vorhanden, `[~]` teilweise, `[ 
 | Undo für Hide, Not now, Favorit entfernen | [x] | `film-flags.js` |
 | Undo beim Entfernen eines Gratis-Dienstes | [x] | harden, `subscriptions.js` |
 | Benachrichtigung: neu auf deinem Dienst, Favorit weg, Kündigungsfrist | [x] | `notifications.py` (`new_available`, `favorite_gone`, `deadline`) |
-| Gruppen-Filmabend | [~] | Together (`together.py`); Swipe-Abstimmung bleibt B4 |
+| Gruppen-Filmabend | [x] | Together (`together.py`); Swipe-Abstimmung „Vote with someone“ (B4, `web/api_vote.py`) |
 | Filmvergleich | [x] | `compare.js` |
 | Eigene Sammlungen aus Filtern | [x] | gespeicherte Ansichten (Views-Menü) |
 | Export, Kalender | [x] | CSV, ICS |
@@ -85,7 +85,7 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 ### Später oder geparkt
 
 - [x] „Free becomes paid“-Benachrichtigung (2026-12-09): `history.diff_scans` kennt zwei neue Änderungen pro Dienst, `now_paid` (war free/ads, jetzt nur noch flatrate/rent/buy) und die Gegenrichtung `now_free`. Gleiche Zwei-Scan-Regel wie bei „weg“ (ein Scan mit Aussetzer meldet nichts); ein Dienst, der ganz verschwindet, bleibt „removed“; Scans ohne Angebotsarten (alte Listen, leere Arten) melden nichts. Anzeige: Changes-Tab (Pills „Now free“ / „No longer free“, Filter „Any change“), Verlauf im Drawer, Statistik „What has changed?“. Push: neues Ereignis `now_paid` „A film is no longer free on my services“ (Standard aus), `now_free` läuft unter „A film becomes available or free on my services“. RSS: nur `now_free` („is now free on“), Verluste nicht (wie bei „removed“). Backup: `validation.CHANGE_KINDS` erweitert. Kein Kartenabzeichen (`apply_changes` ignoriert die neuen Arten), Wochenzusammenfassung, Tile und Home-Assistant-Sensoren unverändert. Nicht gebaut: flatrate → nur rent/buy.
-- [ ] Swipe-Abstimmung zu zweit (B4).
+- [x] Swipe-Abstimmung zu zweit (B4), gebaut 09.12.2026: „Vote with someone“ im Dialog „Help me decide“ macht einen Link (24 h, kein Konto) zu 10 Filmen von Tonight; beide antworten mit ♥/✕ (Knöpfe, Pfeiltasten, Wischen nur zusätzlich), danach „You both liked 3 films“. Details und Abweichungen in `PLAN-fehler-und-features.md` B4. Die abgelehnte W9 (Wischen auf Karten im Raster) bleibt abgelehnt: gewischt wird nur auf der eigenen Abstimmungsseite.
 - [x] (erledigt, siehe `PLAN-fehler-und-features.md` A7) A7: Abroad als Dropdown; Watchlist-Suche zeigt auch Filme ohne deine Dienste.
 
 ## 3. Offene Entscheidung

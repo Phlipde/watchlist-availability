@@ -138,6 +138,7 @@ def _fill(store, profile_id: int) -> None:
     store.record_service_counts("DE", "2026-01-01", {"Netflix": (3, 1)}, profile_id=profile_id)
     store.create_job(f"job{profile_id}", "DE", "manual", 1, profile_id=profile_id)
     store.set_profile_setting("country", "GB", profile_id=profile_id)
+    store.create_vote([{"tmdb_id": 949, "title": "Heat"}], 9e9, profile_id=profile_id)
     store.replace_watched(["lb:heat"], profile_id=profile_id)
 
 
@@ -177,7 +178,7 @@ class TestProfiles:
         _fill(store, 1)
         _fill(store, anna)
         tables = _owned_tables(store)
-        assert len(tables) == 10
+        assert len(tables) == 11
         assert store.delete_profile(anna)
         for table in tables:
             count = f"SELECT count(*) FROM {table} WHERE profile_id = ?"

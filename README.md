@@ -24,6 +24,7 @@ It reads your **public Letterboxd watchlist**, asks the **TMDB API** (data by Ju
 
 - **Tonight** — top picks that end before your bedtime, new and free films, one row per subscription, and *Help me decide*.
 - **Watch together** — several profiles in one app: merge watchlists, drop what anyone has seen, see whose service it is on.
+- **Vote with someone** — send a link (24 h, no account); you both tap ♥ or ✕ on ten of tonight's films and see the ones you both liked.
 - **Watchlist** — every film with one filter bar, three views, saved views and a change history.
 - **Know what to cancel** — which subscription holds films that are nowhere else, with prices and renewal dates you enter.
 - **Abroad** — films your services have in *other* countries (needs a VPN), nearest and same-language countries first.
@@ -75,6 +76,8 @@ A side drawer (a bottom sheet on phones): the best way to watch as the one main 
 ### Tonight
 
 The start page answers "what can I watch tonight?": *Top picks for tonight* (well rated and finished before the time set in Settings, "Ends 22:30" on each card), *New on your services*, *Free*, one row per subscription, and the films that recently left your services. *Fits tonight* keeps only films that end in time. *Help me decide* asks for time, mood and where, then shows three films or picks one; on a phone it floats above the tab bar and folds to a dice while you scroll. A line on top names a subscription worth cancelling when one is.
+
+*Vote with someone* (in *Help me decide*) picks ten of tonight's films (in Watch together: from everyone's lists and services) and makes a link that works for 24 hours. Both people open it, answer each film with ♥ or ✕ (buttons, arrow keys or a swipe) and then see "You both liked 3 films". Whoever made the vote is recognised by a cookie; the first other browser that answers is the second voter, any further one only sees the result. The page shows only the ten films, never the profile; votes are not in the backup.
 
 ### Profiles and Watch together
 

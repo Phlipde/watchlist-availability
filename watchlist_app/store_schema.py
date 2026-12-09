@@ -37,6 +37,7 @@ PROFILE_SETTING_KEYS = frozenset(
         "notify_events",
         "notify_state",
         "together_visible",  # "1": friends may merge this profile's list in Together (plan F5)
+        "language",  # en/de/pl; empty: the browser's Accept-Language decides (docs/PLAN-sprachen.md)
     }
 )
 PROFILE_SETTING_PREFIXES = ("subscriptions:", "subscription_costs:")
@@ -54,26 +55,10 @@ _PROFILE_KEYS_SQL = (
 CHANGE_IDENTITY = ("created", "country", "film_key", "provider", "change")
 
 JOB_FIELDS = (
-    "id",
-    "profile_id",
-    "status",
-    "trigger",
-    "country",
-    "source_name",
-    "phase",
-    "message",
-    "completed",
-    "total",
-    "available",
-    "unavailable",
-    "failed",
-    "tmdb_requests",
-    "reused",
-    "started_at",
-    "heartbeat_at",
-    "finished_at",
-    "scan_id",
-)
+    "id", "profile_id", "status", "trigger", "country", "source_name", "phase", "message",
+    "completed", "total", "available", "unavailable", "failed", "tmdb_requests", "reused", "started_at",
+    "heartbeat_at", "finished_at", "scan_id",
+)  # fmt: skip
 
 # Every table with rows owned by one profile; deleting the profile empties them for it.
 OWNED_TABLES = (
@@ -87,6 +72,7 @@ OWNED_TABLES = (
     "jobs",
     "profile_settings",
     "watched",
+    "votes",
 )
 
 # seen_films as layout 6 made it (migration 6); layout 7 adds its foreign key in _LINKED_TABLES.
@@ -292,7 +278,25 @@ LINKED_TABLE_NAMES = (
     "seen_films",
 )
 
-_SCHEMA = _BASE_TABLES + _LINKED_TABLES
+# Layout 8: "Vote with someone" (store_votes.py). Transient, never in a backup: a row lives 24 hours.
+# `token` is the link's secret, `a_key`/`b_key` the voters' secrets (cookies); `films` and `choices` are
+# JSON. CASCADE: a vote is a short-lived cache of the profile's films, not a hand-made record.
+_VOTE_TABLE = """
+CREATE TABLE IF NOT EXISTS votes (
+    token VARCHAR(64) NOT NULL PRIMARY KEY,
+    profile_id INTEGER NOT NULL,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL,
+    films TEXT NOT NULL,
+    choices TEXT NOT NULL,
+    a_key VARCHAR(64) NOT NULL,
+    b_key VARCHAR(64),
+    FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS votes_by_expiry ON votes (expires_at);
+"""
+
+_SCHEMA = _BASE_TABLES + _LINKED_TABLES + _VOTE_TABLE
 
 
 def _relink_sql() -> str:
@@ -350,7 +354,7 @@ DELETE FROM flags WHERE flag = 'seen';
 # and only runs on an empty database (in one transaction); an older one goes through the migrations.
 # A later change: put the SQL from version N-1 to N into _MIGRATIONS[N] (in BEGIN; ... COMMIT; with its
 # user_version, so a crash leaves the old layout), raise SCHEMA_VERSION to N and change _SCHEMA the same way.
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 _MIGRATIONS: dict[int, str] = {
     # 2: profiles; favorites, flags and service_history get profile_id in their key, scans, changes and jobs
     # an owner column. Everything that exists belongs to profile 1.
@@ -466,33 +470,17 @@ COMMIT;
     6: "BEGIN;" + _SEEN_TABLE + ADOPT_SEEN_FLAGS_SQL + "PRAGMA user_version = 6;\nCOMMIT;\n",
     # 7: foreign keys (rules at _LINKED_TABLES), no default profile; store_base refuses orphans first.
     7: _relink_sql(),
+    # 8: votes of "Vote with someone" (a new table only, nothing moves).
+    8: "BEGIN;" + _VOTE_TABLE + "PRAGMA user_version = 8;\nCOMMIT;\n",
 }
 
 SEEN_FIELDS = (
-    "id",
-    "tmdb_id",
-    "title",
-    "year",
-    "poster_path",
-    "runtime",
-    "seen_on",
-    "rating",
-    "note",
-    "source",
-    "added_at",
-)
+    "id", "tmdb_id", "title", "year", "poster_path", "runtime",
+    "seen_on", "rating", "note", "source", "added_at",
+)  # fmt: skip
 
 MATCH_FIELDS = ("film_key", "title", "year", "tmdb_id", "source", "checked_at", "last_seen")
 
 FAVORITE_FIELDS = (
-    "key",
-    "title",
-    "year",
-    "poster_path",
-    "tmdb_url",
-    "trailer_url",
-    "rating",
-    "status",
-    "notes",
-    "added_at",
-)
+    "key", "title", "year", "poster_path", "tmdb_url", "trailer_url", "rating", "status", "notes", "added_at",
+)  # fmt: skip

@@ -160,7 +160,10 @@ def test_year_and_runtime_move_into_more_filters_when_the_bar_wraps(app_server, 
 def test_year_and_rating_panels_and_service_search(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
+    # The redraw after the first scan would reset typed years; start once it is done.
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    page.wait_for_load_state("networkidle")
     page.locator("#year-pop > summary").click()
     # Decades set both ends; Heat (1995) is the one film of the 1990s.
     page.locator('[data-decade="1990-1999"]').click()

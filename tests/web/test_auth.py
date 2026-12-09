@@ -50,7 +50,7 @@ def anna(store):
 def test_every_endpoint_is_classified(client):
     # /health is registered in app.py, not by register_routes.
     endpoints = {rule.endpoint for rule in client.application.url_map.iter_rules()} | {"health"}
-    sets = (auth.PUBLIC, auth.ADMIN, auth.OWN)
+    sets = (auth.PUBLIC, auth.ADMIN, auth.OWN, auth.VOTE)
     assert endpoints == set().union(*sets), "classify new endpoints in web/auth.py"
     assert sum(len(s) for s in sets) == len(set().union(*sets)), "an endpoint is in two sets"
 
