@@ -182,6 +182,7 @@ Entschieden am 08.12.2026: Die App bleibt vorerst bei SQLite und wird noch nicht
 - `INSERT OR IGNORE`: 2 Stellen. `ON CONFLICT`: 4 Stellen.
 - `AUTOINCREMENT`: 2 Tabellen. `rowid` und `lastrowid`: in `store_scans`.
 - `PRAGMA`, `executescript` und `sqlite_master`: in `store_base` und `store_schema` (Schema-Upgrades).
+- `PRAGMA foreign_keys = ON`: `store_base` setzt es auf jeder Verbindung, sonst prüft SQLite keine Fremdschlüssel (MariaDB/InnoDB prüft immer). Die Fremdschlüssel selbst stehen als Tabellen-Klausel `FOREIGN KEY ... ON DELETE` da und laufen so auch dort. Migration 7 (`_relink_sql`: Tabellen umbenennen, `sqlite_sequence`) ist nur SQLite.
 - Die Spalte `key` in 3 Tabellen; alle `TEXT PRIMARY KEY`.
 - Dazu: ein Umzugsskript für die Daten, ein Test-Lauf gegen MariaDB in CI, Sicherungen über `mysqldump` statt Dateikopie.
 

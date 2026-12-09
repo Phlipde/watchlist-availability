@@ -197,7 +197,7 @@ class TestMigrationToProfiles:
         rows = _v1_database(path)
         Store(path).close()
         connection = sqlite3.connect(path)
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 7
         for table in ("favorites", "flags", "service_history"):
             stored = connection.execute(f"SELECT * FROM {table}").fetchall()
             assert sorted(stored) == sorted((1, *row) for row in rows[table])  # profile_id comes first
@@ -342,6 +342,7 @@ class TestMigrationOfProfileSettings:
 
 def test_a_second_profile_does_not_see_the_services_of_profile_1(tmp_path):
     store = Store(":memory:")
+    store.add_profile("Anna")
     store.save_provider_catalog("ZZ", [{"name": name} for name in ("Netflix", "MUBI", "Arte")])
     defaults = Settings("key", None, "DE", tmp_path)
     first = AppSettings(store, defaults)

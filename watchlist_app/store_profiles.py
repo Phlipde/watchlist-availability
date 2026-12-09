@@ -5,21 +5,7 @@ import time
 
 from . import validation
 from .store_base import StoreBase
-from .store_schema import LAST_PROFILE_SETTING
-
-# Every table with rows owned by one profile; deleting the profile empties them for it.
-_OWNED_TABLES = (
-    "favorites",
-    "watchlist_items",
-    "seen_films",
-    "flags",
-    "service_history",
-    "scans",
-    "changes",
-    "jobs",
-    "profile_settings",
-    "watched",
-)
+from .store_schema import LAST_PROFILE_SETTING, OWNED_TABLES
 
 
 def _clean(name, email) -> dict:
@@ -87,7 +73,7 @@ class ProfileStore(StoreBase):
                 return False
             if self._db.execute("SELECT count(*) FROM profiles").fetchone()[0] <= 1:
                 raise ValueError("The last profile cannot be deleted.")
-            for table in _OWNED_TABLES:
+            for table in OWNED_TABLES:
                 self._db.execute(f"DELETE FROM {table} WHERE profile_id = ?", (profile_id,))
             self._db.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
         return True
