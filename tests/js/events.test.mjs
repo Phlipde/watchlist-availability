@@ -85,7 +85,7 @@ test('pick for me favours well rated films and says why', () => {
   const films = [{key: '1', rating: 1}, {key: '2', rating: 8.2, runtime: 107}];
   assert.equal(pickFilm(films, new Set(), () => 0.5).key, '2');  // weights 1:1.5, so 0.5 lands on the rated one
   assert.equal(pickFilm(films, new Set(), () => 0).key, '1');
-  assert.equal(pickReason(films[1], 'on Netflix'), 'Highly rated · 1h 47m · on Netflix');
+  assert.equal(pickReason(films[1], 'on Netflix'), '★ 8.2 TMDB · 1h 47m · on Netflix');
   assert.equal(pickReason({key: '3'}, ''), '');
 });
 

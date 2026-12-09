@@ -41,6 +41,6 @@ test('the "Fits tonight" chip comes before "Under 2 h" and uses the cutoff from 
 
 test('the drawer meta line adds the end time to the runtime only when it gets a time', () => {
   const film = {year: 2021, runtime: 148, genres: ['Drama']};
-  assert.equal(metaLine(film, 'DE', at(20, 2)), '2021 · 2 h 28 · ends 22:33 · Drama');
+  assert.equal(metaLine(film, 'DE', at(20, 2)), '2021 · 2h 28m · ends 22:33 · Drama');
   assert.equal(metaLine({year: 2021, genres: ['Drama']}, 'DE', at(20, 2)), '2021 · Drama');
 });

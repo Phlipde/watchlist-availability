@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {pickFilm, pickReason, pickWeight, pruneSkipped} from '../../static/js/pick.js';
+import {pickFilm, pickNotes, pickReason, pickWeight, pruneSkipped} from '../../static/js/pick.js';
 
 const NOW = 1_000_000_000;
 const DAY = 86400;
@@ -42,7 +42,8 @@ test('skip memory drops entries older than 7 days and survives bad data', () => 
 test('reasons come from the data only', () => {
   const film = {key: '1', letterboxd_rating: 4.3, runtime: 107};
   const options = {favorites: new Map([['1', {}]]), gone: new Map([['1', ['Netflix', 'Max', 'Hulu']]])};
-  assert.equal(pickReason(film, 'on Netflix', undefined, options), 'Favorite · Left Netflix, Max recently · ★ 4.3 on Letterboxd · 1h 47m · on Netflix');
+  assert.equal(pickReason(film, 'on Netflix', undefined, options), 'Favorite · Left Netflix, Max recently · ★ 4.3 LB · 1h 47m · on Netflix');
   assert.equal(pickReason({key: '2', letterboxd_rating: 3.5}, ''), '');
-  assert.equal(pickReason({key: '3', rating: 8}, ''), 'Highly rated');
+  assert.equal(pickReason({key: '3', rating: 8}, ''), '★ 8.0 TMDB');
+  assert.deepEqual(pickNotes({key: '1', group: 'both'}, undefined, {favorites: new Map([['1', {}]])}), ['On both lists', 'Favorite']);
 });

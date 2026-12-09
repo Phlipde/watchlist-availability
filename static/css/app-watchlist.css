@@ -273,3 +273,6 @@ body.tools-open .segmented .option-count { margin-left: 0; }
 @media (max-width: 800px) {
   .film .year { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* Phone critique F14: the heart on a card is a 44px target on a touch screen */
+@media (pointer: coarse) { .poster .favorite { width: 44px; height: 44px; } }

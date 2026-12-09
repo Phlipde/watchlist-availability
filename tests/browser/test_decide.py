@@ -1,5 +1,7 @@
 """Browser tests: Tonight's "Top picks" row and "Help me decide"."""
 
+import re
+
 import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
@@ -39,8 +41,10 @@ def test_help_me_decide_asks_four_questions_and_opens_a_film(app_server, page):
     dialog.get_by_role("button", name="Show 3 films").click()
     expect(page.locator("#decide-count")).to_have_text("The one film that fits your answers:")
     expect(page.locator("#decide-films .decide-film")).to_have_text(
-        ["Heat (1995)Highly rated · 2h 0m · on Netflix"]
+        [re.compile(r"^Heat \(1995\)2h · ★ 8\.0 TMDB")]  # same details on every row
     )
+    expect(page.locator("#decide-films .decide-where")).to_have_attribute("aria-label", "On Netflix")
+    expect(dialog.locator("#decide-title")).to_have_css("border-bottom-width", "0px")
     expect(page.locator("#decide-again")).to_be_hidden()  # nothing else to roll
     # A mood Heat lacks leaves nothing, and says how to get films back; so does "New this week".
     page.get_by_role("button", name="Change answers").click()
@@ -76,3 +80,17 @@ def test_on_a_phone_the_one_button_sits_above_the_tab_bar(app_server, page):
     assert 0 <= nav["y"] - (bar["y"] + bar["height"]) <= 20  # right above the tab bar, not under it
     assert bar["x"] > 375 / 2  # on the right, a round button, not a full-width bar
     assert page.locator("#pick-for-me").is_hidden()  # one button: "Just pick one" lives in the dialog
+
+
+def test_on_a_phone_the_mood_chips_sit_in_a_grid_that_fits(app_server, page):
+    page.set_viewport_size({"width": 390, "height": 800})
+    _tonight_at_eight(app_server, page)
+    page.get_by_role("button", name="Help me decide").click()
+    chips = page.locator("#decide-form .chip-grid .decide-option span")
+    assert chips.count() == 5
+    boxes = chips.evaluate_all(
+        "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top]; })"
+    )
+    dialog = page.locator("#decide-dialog").bounding_box()
+    assert all(dialog["x"] <= left and right <= dialog["x"] + dialog["width"] for left, right, _ in boxes)
+    assert len({round(top) for _, _, top in boxes}) == 2  # two even rows, not a ragged wrap

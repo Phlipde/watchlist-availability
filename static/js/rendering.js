@@ -2,16 +2,10 @@ import {dateTime, escapeHtml, numberText} from './ui.js';
 import {SECTION_KINDS, filmKey, searchReason, sectionProviders, selectedChanges} from './filtering.js';
 import {TYPE_ICON, bestWay, catalogues, wayText} from './bestway.js';
 import {logoStackHtml} from './logo-stack.js';
-import {endTime} from './endtime.js';
+import {endTime, runtimeText} from './endtime.js';
+import {ratingHtml, ratingsOf} from './rating.js';
 
-// Runtime on the card as hours and minutes: 154 → "2h 34m", 58 → "58m", 120 → "2h".
-export function runtimeText(minutes) {
-  const total = Math.round(Number(minutes));
-  if (!Number.isFinite(total) || total <= 0) return '';
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  return [hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ');
-}
+export {runtimeText};
 
 // Address of a film's details: the current page plus film=<key>, so a new tab keeps country and filters.
 export function filmHref(pageHref, key) {
@@ -111,9 +105,8 @@ export function filmCard(film, section, context) {
   // The title link below names the film, so the poster is decoration here (the details window keeps its alt text).
   const poster = film.poster_path ? `<img src="${sized(context.imageBaseUrl, 'w342')}${escapeHtml(film.poster_path)}" srcset="${['w185', 'w342', 'w500'].map(size => `${sized(context.imageBaseUrl, size)}${escapeHtml(film.poster_path)} ${size.slice(1)}w`).join(', ')}" sizes="(max-width: 800px) 45vw, 220px" alt="" loading="lazy">` : `<div class="no-poster" aria-hidden="true"><span class="no-poster-title">${escapeHtml(film.title)}</span>${film.year ? `<span class="no-poster-year">${escapeHtml(String(film.year))}</span>` : ''}</div>`;
   // Letterboxd first (the community the watchlist comes from), TMDB when Letterboxd has no value yet.
-  const rating = numberText(film.letterboxd_rating)
-    ? `<span class="rating" data-tip="Letterboxd rating"><span aria-hidden="true">★ LB</span><span class="visually-hidden">Letterboxd rating</span> ${Number(film.letterboxd_rating).toFixed(1)}</span>`
-    : Number(film.rating) > 0 ? `<span class="rating" data-tip="TMDB rating"><span aria-hidden="true">★ TMDB</span><span class="visually-hidden">TMDB rating</span> ${Number(film.rating).toFixed(1)}</span>` : '';
+  const [top] = ratingsOf(film);
+  const rating = top ? ratingHtml(top) : '';
   // Only the essentials on the card; runtime, director and genres are in the details (Tonight adds "ends 22:41" in the evening).
   const ends = context.endsFrom ? endTime(film.runtime, context.endsFrom) : '';
   const meta = [numberText(film.year, 'Year unknown'), rating, ends && `ends ${ends}`].filter(Boolean).join(' · ');
@@ -126,7 +119,8 @@ export function filmCard(film, section, context) {
   // Status and note only in the favorites view (and in the details), so the cards do not jump.
   const favoriteControls = favorite && context.favoritesOnly ? favoriteFields(key, film.title, savedFavorite) : '';
   // At most one status on the poster, as text: hidden beats seen, seen beats new.
-  const {added, removed} = selectedChanges(film, context.selected);
+  // A row can name its own service (`badgeServices`): "On Netflix" does not announce what happened on Sky Go.
+  const {added, removed} = selectedChanges(film, context.badgeServices || context.selected);
   const watched = savedFavorite.status === 'watched' || Boolean(context.watched?.has(key));
   const hidden = Boolean(context.hiddenKeys?.has(key));
   const badge = watched
