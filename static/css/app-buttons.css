@@ -87,3 +87,10 @@ body.select-mode .comparison-toggle, body.select-mode .poster-actions, body.sele
 /* Select ring: bottom left, away from the heart and the New/Seen badges; a solid dark disc with a light ring and a dark outer ring reads on light and dark posters. */
 .film .pick-mark { top: auto; left: 8px; bottom: 8px; background: oklch(20% 0.010 255); border: 2px solid oklch(98% 0.005 255); box-shadow: 0 0 0 2px oklch(20% 0.010 255 / 0.85); }
 .film.is-picked .pick-mark { background: var(--accent); border-color: oklch(98% 0.005 255); color: var(--on-accent); }
+
+/* B1 booking sheet: the sheet of a service you do not have ("Worth a month?" rows open it). */
+.worth-table .service-name { white-space: nowrap; }
+.booking-lead { margin: 0 0 12px; }
+#service-drawer .poster-grid .on-yours { font-size: var(--fs-small); color: var(--muted); }
+#service-drawer h3 + .hint { margin-bottom: 8px; }
+#service-drawer .poster-grid + p, #service-drawer .poster-grid + .btn { margin-top: 12px; }

@@ -52,7 +52,10 @@ class TestOverview:
             film("B", **{"HBO Max Amazon Channel": ["flatrate"], "HBO Max": ["flatrate"]}),
         ]
         book = costs.overview(films, [], {})["book"]
-        assert book == [{"name": "HBO Max", "films": 2, "hours": 0, "favorites": 0}]
+        assert [{key: item[key] for key in ("name", "films", "hours", "favorites")} for item in book] == [
+            {"name": "HBO Max", "films": 2, "hours": 0, "favorites": 0}
+        ]
+        assert [item["title"] for item in book[0]["would_add"]] == ["A", "B"]  # B once, not per channel
 
     def test_two_recommendation_cards_with_the_numbers_behind_them(self):
         films = [{**FILMS[1], "runtime": 90}, {**FILMS[3], "runtime": 120}, FILMS[0]]
@@ -165,7 +168,8 @@ class TestOverview:
     def test_rotation(self):
         result = costs.overview(FILMS, ["Netflix", "MUBI"], {})
         assert (result["cancel"], result["cancel_loses_nothing"]) == (["MUBI"], True)
-        assert result["book"] == [{"name": "Disney+", "films": 1, "hours": 0, "favorites": 0}]
+        book = [(item["name"], item["films"], item["hours"], item["favorites"]) for item in result["book"]]
+        assert book == [("Disney+", 1, 0, 0)]
 
     def test_tonight_names_the_cancel_tip_in_one_line(self):
         cancel = {"type": "cancel", "name": "Prime Video", "films": 54, "price": 8.99, "loses_nothing": False}
@@ -372,3 +376,45 @@ def test_precomputed_groups_give_the_same_answers():
             assert costs._watchable(each, name, groups) == costs._watchable(each, name)
         assert costs.only_on_my_services(each, subs, groups) == costs.only_on_my_services(each, subs)
     assert costs.service_counts([*FILMS, mixed], subs) == {"Disney+": (2, 1), "Netflix": (2, 2)}
+
+
+class TestBookingSheet:
+    """What booking a service you do not have would add: the data of its sheet on the costs page."""
+
+    FILMS = [
+        {**film("Heat", Netflix=["flatrate"], MUBI=["flatrate"]), "runtime": 120},
+        {**film("Alien", MUBI=["flatrate"]), "runtime": 90, "poster_path": "/a.jpg"},
+        {**film("Brazil", **{"MUBI Amazon Channel": ["flatrate"]}), "runtime": 150},
+        film("Ran", MUBI=["flatrate"], Arte=["free"]),  # free elsewhere: not added, not on yours
+        film("Kes", MUBI=["rent"]),  # rent only: not part of the subscription
+        film("Solaris", Netflix=["flatrate"]),
+    ]
+
+    def book(self, costs_by_name=None, favorites=frozenset()):
+        result = costs.overview(self.FILMS, ["Netflix"], costs_by_name or {}, favorites=favorites)
+        return next(item for item in result["book"] if item["name"] == "MUBI")
+
+    def test_would_add_lists_the_films_none_of_your_services_has(self):
+        mubi = self.book(favorites=frozenset({"Brazil"}))
+        assert [item["title"] for item in mubi["would_add"]] == ["Alien", "Brazil"]  # channel folded in
+        assert (mubi["films"], mubi["hours"], mubi["favorites"]) == (2, 4, 1)
+        assert mubi["would_add"][0] == {
+            "key": "Alien",
+            "title": "Alien",
+            "year": 2000,
+            "poster_path": "/a.jpg",
+            "letterboxd_rating": None,
+        }
+
+    def test_already_on_yours_names_the_own_service(self):
+        mubi = self.book()
+        assert [(item["title"], item["on"]) for item in mubi["on_yours"]] == [("Heat", ["Netflix"])]
+
+    def test_no_price_line_without_a_stored_price(self):
+        mubi = self.book()
+        assert (mubi["price"], mubi["per_film"]) == (None, None)
+
+    def test_a_stored_price_gives_the_price_per_film(self):
+        mubi = self.book({"MUBI": {"price": 10.0}})
+        assert (mubi["price"], mubi["per_film"]) == (10.0, 5.0)
+        assert self.book({"MUBI": {"price": 10.0, "shared": 2}})["per_film"] == 2.5
