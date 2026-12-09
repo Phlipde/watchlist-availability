@@ -10,7 +10,7 @@ export function createAppState() {
     ownList: new Set(),  // tmdb ids added in the app (own-list.js)
     seen: new Map(),  // film key -> viewings, newest first (seen.js)
     favoritesOnly: false,
-    link: {availability: [], person: '', collection: '', runtimeMin: 0},  // filters only links set, see link-filters.js
+    link: {availability: [], person: '', collection: ''},  // filters only links set, see link-filters.js
     compareKeys: new Set(),
     view: null,
   };

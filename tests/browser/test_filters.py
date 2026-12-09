@@ -46,14 +46,14 @@ def test_runtime_and_rating_filters_show_unit_and_source(app_server, page):
     expect(page.locator("#runtime-summary")).to_have_text("120–150 min")
     expect(page.locator('.filter-chip[data-filter-id="runtime-min"]')).to_have_text("Runtime from: 120 min")
     max_chip = page.locator('.filter-chip[data-filter-id="runtime-filter"]')
-    expect(max_chip).to_have_text("Runtime: Up to 2 h 30")
+    expect(max_chip).to_have_text("Runtime: Up to 2h 30m")
     expect(page).to_have_url(re.compile(r"[?&]min=120&max=150"))
     page.locator('[data-runtime="120-150"]').click()
     expect(page.locator("#runtime-summary")).to_have_text("")
     # Typed values: the maximum alone, applied on Enter; min and max that contradict each other are swapped.
     page.locator("#runtime-high-field").fill("150")
     page.keyboard.press("Enter")
-    expect(page.locator("#runtime-summary")).to_have_text("≤ 2 h 30")
+    expect(page.locator("#runtime-summary")).to_have_text("≤ 2h 30m")
     page.locator("#runtime-low-field").fill("200")
     page.keyboard.press("Enter")
     expect(page.locator("#runtime-min")).to_have_value("150")
@@ -113,7 +113,7 @@ def test_filter_bar_cost_genres_runtime_and_the_address(app_server, page):
     page.keyboard.press("Escape")
     assert visible_titles(page) == ["Heat"]
     runtime_chip = page.locator('.filter-chip[data-filter-id="runtime-filter"]')
-    expect(runtime_chip).to_have_text("Runtime: Up to 2 h")
+    expect(runtime_chip).to_have_text("Runtime: Up to 2h")
 
 
 def test_filter_menus_stay_inside_the_window(app_server, page):

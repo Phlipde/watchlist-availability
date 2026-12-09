@@ -65,15 +65,6 @@ export function keywordSuggestions(films, query, {min = 3, limit = 8} = {}) {
     .slice(0, limit);
 }
 
-// A runtime as people say it: 95 → "95 min", 120 → "2 h", 225 → "3 h 45".
-export function durationText(minutes) {
-  const total = Math.round(Number(minutes));
-  if (!Number.isFinite(total) || total <= 0) return '';
-  if (total < 120) return `${total} min`;
-  const rest = total % 60;
-  return `${Math.floor(total / 60)} h${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
-}
-
 export const COST = {all: ['available', 'all'], free: ['Free', 'all'], subscription: ['Paid', 'flatrate'], rent: ['Paid', 'rent']};
 
 // Runtime presets in minutes ([min, max], 0 = open); a film on a boundary (exactly 120) counts for both.
