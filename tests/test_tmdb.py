@@ -170,7 +170,25 @@ class TestSearchMovieId:
                 "year": 1979,
                 "poster_path": "/a.jpg",
                 "overview": "",
+                "genres": [],
+                "rating": None,
             }
+        ]
+
+    def test_candidates_carry_genre_names_and_rating(self):
+        hits = [
+            {"id": 1, "title": "A", "genre_ids": [27, 878, 99999, "x", [1]], "vote_average": 7.25},
+            {"id": 2, "title": "B", "genre_ids": None, "vote_average": 0},  # unreleased: no votes yet
+            {"id": 3, "title": "C", "vote_average": "8"},
+            {"id": 4, "title": "D", "vote_average": True},
+        ]
+        with patch("watchlist_app.tmdb._http_get", return_value=response({"results": hits})):
+            found = tmdb.search_movies("x", api_key=API_KEY)
+        assert [(film["genres"], film["rating"]) for film in found] == [
+            (["Horror", "Science Fiction"], 7.25),
+            ([], None),
+            ([], None),
+            ([], None),
         ]
 
 

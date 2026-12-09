@@ -507,3 +507,24 @@ p, .hint, .meta, li { text-wrap: pretty; }
   .view-tonight .decide-actions.is-compact .fab-label { display: none; }
   .view-tonight .decide-actions.is-compact .btn { width: 44px; padding-inline: 0; justify-content: center; }
 }
+
+/* Search dialog S1-S6 (search.js): groups split by heading and a quiet line, a count on the right of each heading,
+   compact rows for people, collections, keywords and recent searches, one remove button per recent search. */
+.search-group + .search-group { margin-top: 4px; border-top: 1px solid var(--line); }
+.search-heading { display: flex; align-items: center; gap: 8px; }
+.search-count { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.search-heading .search-clear { margin-right: -8px; }
+.search-sub:empty { display: none; }
+.search-thumb.is-icon { display: grid; place-items: center; width: 32px; height: 24px; background: transparent; color: var(--text-2); font-size: 16px; }
+.search-option.is-compact { padding-block: 3px; }
+.search-way:not(.is-muted) { color: var(--ink); }
+.search-way.is-muted { opacity: 1; color: var(--muted); }
+.search-way.is-muted .search-logo { opacity: .6; }
+.search-remove { display: inline-grid; place-items: center; width: var(--h-sm); height: var(--h-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); cursor: pointer; }
+.search-remove:hover { color: var(--ink); background: var(--surface); }
+.search-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search-empty-title, .search-empty-hint { display: block; }
+.search-empty-title { color: var(--ink); }
+.search-empty-hint { margin-top: 2px; color: var(--text-2); font-size: var(--fs-small); }
+.search-status > span { display: block; }
+@media (pointer: coarse) { .search-remove { width: var(--h-lg); height: var(--h-lg); } .search-option.is-compact { min-height: var(--h-lg); } }
