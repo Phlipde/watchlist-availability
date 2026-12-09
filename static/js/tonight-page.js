@@ -2,7 +2,7 @@
 import {local} from './profile-storage.js';
 import {ago, escapeHtml, numberText} from './ui.js';
 import {showDeadlines} from './deadlines.js';
-import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, togetherRows, tonightRows} from './events.js';
+import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, splitRows, togetherRows, tonightRows} from './events.js';
 import {ownerText, ownersOf, whose} from './owners.js';
 import {filmCard, filmHref} from './rendering.js';
 import {filmKey, sortFilms} from './filtering.js';
@@ -10,7 +10,9 @@ import {pruneSkipped} from './pick.js';
 import {decideCandidates, decidePicks, rentOn} from './decide.js';
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
-  const tonightChips = new Set(JSON.parse(local.getItem('tonightChips') || '[]'));
+  // Only "Fits tonight" is left on the page; older saved chips (moods, "Free only", ...) would filter with no way off.
+  const tonightChips = new Set(JSON.parse(local.getItem('tonightChips') || '[]').filter(id => id === 'fits'));
+  let moreRows = false;  // "More rows" opened; kept across redraws (a heart or flag redraws), not saved
   const picked = new Set(JSON.parse(sessionStorage.getItem('pickedFilms') || '[]'));
   const tonightEnd = window.WATCHLIST_CONFIG.tonightEnd;  // the "Fits tonight" cutoff from Settings
   let tonightAvailable = [];
@@ -91,10 +93,6 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const togetherOn = togetherIds().length > 0;
     showTogetherControls(togetherOn);
     document.querySelectorAll('.quick-chip').forEach(chip => chip.setAttribute('aria-pressed', String(tonightChips.has(chip.dataset.chip))));
-    // The "More" menu names how many of its chips are on, so a filter hidden in it is never forgotten.
-    const moreOn = document.querySelectorAll('#more-chips .quick-chip[aria-pressed="true"]').length;
-    document.getElementById('more-chips-count').textContent = moreOn ? `· ${moreOn}` : '';
-    document.getElementById('more-chips').toggleAttribute('data-active', moreOn > 0);
     const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList, endsFrom: new Date().getHours() >= 17 ? Date.now() / 1000 : 0};  // from 17:00 the cards say when the film would end
     if (togetherOn) { renderTogether({...context, abroadList: () => []}); return; }
     const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
@@ -109,7 +107,11 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     }
     document.getElementById('context-text').innerHTML = `${available.length} films available on <a href="/subscriptions">${state.selected.size} services</a>${state.lastScan ? ` · synced ${ago(state.lastScan)}` : ''}`;
     const section = (row, film) => (row.id === 'free' || (row.id === 'new' && !Object.values(film.providers || {}).flat().includes('flatrate')) ? 'Free' : 'Paid');
-    document.getElementById('tonight-rows').innerHTML = rows.map(row => rowHtml(row, film => filmCard(film, section(row, film), context))).join('')
+    const draw = list => list.map(row => rowHtml(row, film => filmCard(film, section(row, film), context))).join('');
+    // Top picks and two more rows; the rest waits behind one button, so a phone is not a wall of posters.
+    const [first, more] = splitRows(rows);
+    document.getElementById('tonight-rows').innerHTML = draw(first)
+      + (more.length ? `<button class="btn btn-sm btn-outline-secondary more-rows" id="more-rows" type="button" aria-expanded="${moreRows}" aria-controls="more-rows-list">${moreRowsText(more.length)}</button><div id="more-rows-list"${moreRows ? '' : ' hidden'}>${draw(more)}</div>` : '')
       || (state.films.length ? '<p class="empty">No film fits. Tick more services or turn a quick filter off.</p>'
         : '<p class="empty">No films yet. They appear here once your watchlist has synced.</p>');
     applyTonightRoving();
@@ -138,8 +140,20 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     setTogether([]);
     document.querySelector('#together-pop > summary').focus();  // the button itself hides
   });
+  const moreRowsText = count => (moreRows ? 'Fewer rows' : `More rows · ${count}`);
   // Rows scroll sideways; the arrows move one screen of cards.
   document.getElementById('tonight-rows')?.addEventListener('click', event => {
+    const toggle = event.target.closest('#more-rows');
+    if (toggle) {
+      // In place, not a redraw: the button keeps the focus.
+      moreRows = !moreRows;
+      const list = document.getElementById('more-rows-list');
+      list.hidden = !moreRows;
+      toggle.setAttribute('aria-expanded', String(moreRows));
+      toggle.textContent = moreRowsText(list.querySelectorAll('.film-row').length);
+      applyTonightRoving();
+      return;
+    }
     const arrow = event.target.closest('.row-arrow');
     if (!arrow) return;
     const track = arrow.parentElement.querySelector('.row-track');
@@ -186,7 +200,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   let decideOpener = null;
   function decideAnswers() {
     const form = new FormData(document.getElementById('decide-form'));
-    return {time: form.get('time'), mood: form.get('mood'), where: form.get('where')};
+    return {time: form.get('time'), mood: form.get('mood'), where: form.get('where'), extras: form.getAll('extra')};
   }
   function showDecided() {
     const mode = togetherMode();

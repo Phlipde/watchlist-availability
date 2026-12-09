@@ -157,7 +157,6 @@ body:has(.more-filters[open])::after { content: ""; position: fixed; inset: 0; z
   .view-watchlist #watchlist-view > .phone-filters { order: 2; flex: 0 0 auto; margin: 0; }
   .phone-filters .btn { width: auto; white-space: nowrap; }
   .watch-bar > #result-tools { display: none; }
-  .meta-wide { display: none; }
   .view-watchlist .active-filters:has(#filter-chips[hidden]) #saved-views { display: none; }
   body.tools-open .sheet-view { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; }
   body.tools-open .sheet-view > .sheet-label { grid-column: 1 / -1; margin: 4px 0 0; }
@@ -179,8 +178,8 @@ body.modal-open .compare-bar, body.tools-open .compare-bar, body:has(dialog[open
   .compare-thumbs img { width: 32px; height: 44px; }
   #compare-count[data-hint="false"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .compare-bar .btn { min-height: 40px; white-space: nowrap; }
-  /* Select mode has five actions: they scroll sideways instead of running off the screen. */
-  .select-bar { gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  /* Select mode: the exit first, then the actions wrap onto a second row instead of running off the screen. */
+  .select-bar { flex-wrap: wrap; gap: 4px 8px; padding-block: 6px; }
   .select-bar > * { flex: none; }
   #select-count { white-space: nowrap; }
   body.compare-mode { padding-bottom: calc(64px + 56px + env(safe-area-inset-bottom)); }
@@ -202,9 +201,7 @@ body.modal-open .compare-bar, body.tools-open .compare-bar, body:has(dialog[open
 /* A6: Tonight chips in one scrolling row; table subscription actions as buttons. */
 .tonight-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .tonight-chips .quick-chip { flex: none; white-space: nowrap; }
-/* The chip row scrolls sideways: fade its right edge so a cut chip reads as "more to scroll". */
 @media (max-width: 800px) {
-  .tonight-filters .tonight-chips { mask: linear-gradient(90deg, black calc(100% - 32px), transparent); padding-right: 24px; }
   /* Tonight on phones: the lines above the films stay small, so the first row of posters shows sooner. */
   .tonight-page .cancel-hint, .tonight-page .context-line p { font-size: var(--fs-small); }
   .tonight-page .cancel-hint { margin-bottom: 4px; }
@@ -223,10 +220,12 @@ body.modal-open .compare-bar, body.tools-open .compare-bar, body:has(dialog[open
 
 /* Phones: the view switch sits in the tab row, next to the count. */
 @media (max-width: 800px) {
-  .tabs-row { flex-wrap: nowrap; gap: 8px; align-items: flex-end; }
+  /* The count gets its own full line above the tabs (no room beside them at 360px): nothing is cut, it wraps. */
+  .tabs-row { flex-wrap: wrap; gap: 0 8px; align-items: flex-end; }
   .tabs-row .view-tabs { flex: none; gap: 14px; }
-  .tabs-row #result-meta { flex: 0 1 auto; margin-left: auto; white-space: nowrap; font-size: var(--fs-small); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .tabs-view-slot { flex: none; margin: 0 0 6px; }
+  .tabs-row #result-meta { order: -1; flex: 1 1 100%; margin: 0 0 4px; font-size: var(--fs-small); }
+  .meta-source { display: none; }  /* the counts stay; the list name is left out on phones */
+  .tabs-view-slot { flex: none; margin: 0 0 6px auto; }
   .tabs-view-slot .view-switch { min-height: 36px; }
 }
 

@@ -106,16 +106,22 @@ def test_phone_head_is_two_rows_and_the_posters_start_high(app_server, page):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
-    # Row 1: search and Filters side by side; the first poster starts in the top quarter of the screen.
-    search = page.locator("#film-search").bounding_box()
+    # Filters floats at the bottom right above the tab bar; the first poster starts in the top quarter.
     filters = page.locator("#tools-toggle").bounding_box()
-    assert abs(search["y"] - filters["y"]) < 12 and search["x"] < filters["x"]
+    nav = page.locator(".page-nav").bounding_box()
+    assert filters["y"] + filters["height"] <= nav["y"] and filters["x"] + filters["width"] > 390 - 30
     assert page.locator("article.film .poster").first.bounding_box()["y"] <= 844 * 0.25
     # The source name and the Letterboxd account are not in the count line.
     expect(page.locator("#source-name")).to_be_hidden()
     # The view switch sits in the tab row; heart and link live in the filter sheet.
     expect(page.locator("#tabs-view-slot #view-switch")).to_be_visible()
     expect(page.locator("#favorites-view")).to_be_hidden()
+    # The tab bar has search in the middle; Stats moved into the profile menu.
+    expect(page.locator(".page-nav .nav-stats")).to_be_hidden()
+    page.locator(".page-nav .nav-search").click()
+    expect(page.locator("#search-dialog")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#search-dialog")).to_be_hidden()
     page.locator("#tools-toggle").click()
     expect(page.locator("#favorites-view")).to_be_visible()
     expect(page.locator("#share-button")).to_be_visible()

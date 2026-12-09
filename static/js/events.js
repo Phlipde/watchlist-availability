@@ -115,6 +115,11 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
   return {rows: rows.filter(row => row.films.length), available: watchable};
 }
 
+// The rows Tonight shows at once (Top picks and two more) and the ones behind "More rows".
+export function splitRows(rows, shown = 3) {
+  return [rows.slice(0, shown), rows.slice(shown)];
+}
+
 // Together (films from /api/together, each with `group`): "On both lists" and "One of you, unseen", with the same
 // quick chips and skip as tonightRows. Both rows are always returned, so the page can say when one is empty.
 // options: services (the members' services together), members (how many), plus those of tonightRows.

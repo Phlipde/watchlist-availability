@@ -22,6 +22,7 @@ from web.common import (  # noqa: F401
     ago_text,
     page,
     status_overview,
+    sync_status,
     together_partners,
 )
 
@@ -240,9 +241,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
     def header_context():
         """The header is the same on every page: profile, country and the state of the data."""
         s = active_settings(settings)
-        created = store.latest_scan_created(s.country, profile_id=s.profile_id)
-        age = time.time() - created if created else None
-        stale = age is None or age > 24 * 3600
+        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time())
         # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
         seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
         return {
@@ -250,10 +249,8 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             "currency": costs.currency(s.country),  # "" outside the eurozone
             "small_image_base": tmdb._TMDB_LOGO_BASE_URL,  # thumbnails and logos in the search dialog
             "header_countries": s.country_choices(),
-            "sync_state": "stale" if stale else "ok",
-            "sync_text": "Not synced yet"
-            if age is None
-            else f"{'Out of date ·' if stale else 'Synced'} {ago_text(age)}",
+            "sync_state": sync_state,
+            "sync_text": sync_text,
             "profiles": g.profiles,
             "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
             "visitor_country": seen_in if config.valid_country(seen_in) and seen_in != s.country else "",

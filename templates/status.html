@@ -24,7 +24,7 @@
       <div class="analysis-item">Last scan ({{ status.country }}): <strong class="time" data-time="{{ status.last_scan_at or '' }}">never</strong></div>
       <div class="analysis-item">Next automatic scan: <strong class="time" data-time="{{ status.next_scan_at or '' }}" data-past="due now">–</strong></div>
       <div class="analysis-item">Right now: <strong>{% if status.running %}a scan is running{% else %}idle{% endif %}</strong></div>
-      <div class="analysis-item">Watchlist: <strong>{{ status.base.watchlist }}</strong> released · {{ status.base.coming_soon }} coming soon</div>
+      <div class="analysis-item">Watchlist: <strong>{{ status.base.watchlist }}</strong> films{% with base = status.base %}{% include "partials/base_extra.html" %}{% endwith %}</div>
       <div class="analysis-item">Favorites: <strong>{{ status.profile_counts.favorites }}</strong></div>
       <div class="analysis-item">Stored changes: <strong>{{ status.profile_counts.changes }}</strong></div>
     </div>

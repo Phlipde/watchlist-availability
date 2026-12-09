@@ -22,6 +22,20 @@ test('the answers narrow the films: time, mood and where', () => {
   assert.deepEqual(rentOn(films[2], services), ['Apple TV']);
 });
 
+test('"Free only" and the extras "Highly rated" and "New this week" narrow the films too', () => {
+  const now = 2_000_000_000;
+  const list = [
+    {key: 'a', title: 'Free', runtime: 90, rating: 6, providers: {Netflix: ['ads']}},
+    {key: 'b', title: 'Rated', runtime: 90, rating: 8, providers: {Netflix: ['flatrate']}},
+    {key: 'c', title: 'New', runtime: 90, rating: 6, providers: {Netflix: ['flatrate']}, provider_changes: {since: now - 2 * 86400, added: ['Netflix'], removed: []}},
+  ];
+  const opts = {services, now, tonightEnd: '23:30'};
+  assert.deepEqual(titles(decideCandidates(list, {time: 'any', mood: 'any', where: 'free'}, opts)), ['Free']);
+  assert.deepEqual(titles(decideCandidates(list, {time: 'any', mood: 'any', where: 'mine', extras: ['rated']}, opts)), ['Rated']);
+  assert.deepEqual(titles(decideCandidates(list, {time: 'any', mood: 'any', where: 'mine', extras: ['week']}, opts)), ['New']);
+  assert.deepEqual(decideCandidates(list, {time: 'any', mood: 'any', where: 'mine', extras: ['rated', 'week']}, opts), []);
+});
+
 test('up to three different films, and rolling again shows new ones first', () => {
   const many = Array.from({length: 5}, (_, index) => ({key: String(index), rating: 7}));
   const seen = new Set();

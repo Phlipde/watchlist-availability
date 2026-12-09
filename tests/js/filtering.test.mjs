@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {baseCounts, commonKeywords, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
+import {baseCounts, baseExtra, toCheckCount, commonKeywords, filmKey, relaxationCounts, countVisible, facetCounts, filterFilms, matchesSection, selectedChanges, selectedKinds, sortFilms, ageMatches, sortRatings, comingSoon, elsewhereOnServices} from '../../static/js/filtering.js';
 
 const baseFilters = {
   query: '', availability: 'all', kind: 'all', minRating: 0, minVotes: 0, genres: {include: [], exclude: []}, keyword: 'all', maxRuntime: 0, mode: 'any',
@@ -339,4 +339,14 @@ test('keyword filter: only keywords at least two films have, a kept value stays'
   assert.deepEqual(commonKeywords(films), ['heist']);  // lone: one film; twist: twice on one film counts once
   assert.deepEqual(commonKeywords(films, ['lone']), ['heist', 'lone']);
   assert.deepEqual(commonKeywords(films, ['all', '']), ['heist']);
+});
+
+test('baseExtra names the groups counted apart in the same words as partials/base_extra.html', () => {
+  assert.equal(baseExtra(4, 18), ' · +4 coming soon · <a href="/settings/matches">+18 to check</a>');
+  assert.equal(baseExtra(0, 2, false), ' · +2 to check');
+  assert.equal(baseExtra(0, 0), '');
+});
+
+test('toCheckCount counts matches of films on this list and those TMDB did not find', () => {
+  assert.equal(toCheckCount([{tmdb_id: 1}, {tmdb_id: null}, {tmdb_id: 99}], [{key: '1'}, {key: '2'}]), 2);
 });

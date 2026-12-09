@@ -11,6 +11,11 @@ export function dateTime(seconds) {
   return new Date(seconds * 1000).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'});
 }
 
+// A day without the year, e.g. "29 Nov" (short_date in web/common.py says the same).
+export function shortDate(seconds) {
+  return new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+}
+
 // How long ago a point in time was, e.g. "12 min ago", "3 h ago" or "4 days ago" (same words as agoText in
 // web/routes.py, so the header reads alike on every page).
 export function ago(seconds) {

@@ -1,6 +1,6 @@
 // The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
-import {local} from './profile-storage.js';
-import {ago, dateTime} from './ui.js';
+import {local, profileKey} from './profile-storage.js';
+import {ago, dateTime, shortDate} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
@@ -9,6 +9,10 @@ import {showOffline} from './register-sw.js';
 
 export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm, showTogether = () => false}) {
   const seen = new Set();
+  // The server knows when the last scan failed (Tonight/Watchlist render the header without the words).
+  let lastFailed = document.getElementById('sync-toggle').hasAttribute('data-failed');
+  // A dismissed failure line stays away for this browser session (per profile).
+  const BANNER_KEY = profileKey('scanBannerDismissed');
   // The dot in the header: nothing to see while the data is fresh; yellow when old, red after an error.
   function setSync(name, text) {
     document.getElementById('sync-toggle').dataset.state = name;
@@ -17,19 +21,20 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   // One place decides the header's state from the age of the data; it runs again when the new scan has arrived.
   function updateSyncLabel(failed = false) {
     const age = state.lastScan ? Date.now() / 1000 - state.lastScan : Infinity;
-    if (failed) setSync('error', 'Scan failed');
+    if (failed) setSync('error', state.lastScan ? `Last scan failed · data from ${shortDate(state.lastScan)}` : 'Last scan failed');
     else if (!state.lastScan) setSync('stale', 'Not synced yet');  // a new profile: no scan to date
     else if (age > 24 * 3600) setSync('stale', `Out of date · ${ago(state.lastScan)}`);
     else setSync('ok', state.lastScan ? `Synced ${ago(state.lastScan)}` : 'Synced');
   }
-  // After a scan the button starts another one; "Retry" is only right after an error.
+  // After a scan the button starts another one; "Scan again" is only right after an error.
   function showScanButton(failed = false) {
+    lastFailed = failed;
     if (!failed) document.getElementById('state-banner').hidden = true;
     updateSyncLabel(failed);
     document.getElementById('cancel-scan').hidden = true;
     document.getElementById('cancel-scan').disabled = false;
     const button = document.getElementById('retry-scan');
-    button.innerHTML = `<i class="ti ti-arrow-clockwise" aria-hidden="true"></i> ${failed ? 'Retry scan' : 'Scan now'}`;
+    button.innerHTML = `<i class="ti ti-arrow-clockwise" aria-hidden="true"></i> ${failed ? 'Scan again' : 'Scan now'}`;
     // A routine rescan stays quiet; only a failed scan asks for attention.
     button.classList.toggle('btn-accent', failed);
     button.classList.toggle('btn-outline-secondary', !failed);
@@ -47,21 +52,29 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     // Greying out only means something while a new scan checks the old films.
     document.getElementById('grey-unavailable-label').hidden = !scanState.rescanInProgress;
   }
-  // A failed scan: a banner in plain words with the way out, and the old data stays on the page.
+  // A failed scan: one line in plain words with the way out (phones show only the short words), and the old
+  // data stays on the page. The header's sync panel keeps the full reason.
   function showStateBanner(message) {
     const problem = scanProblem(message);
     const old = state.lastScan ? ` Showing the data from ${dateTime(state.lastScan)}.` : '';
-    document.getElementById('state-text').textContent = `${problem.text}${old} ${problem.action}`;
+    document.getElementById('state-long').textContent = `${problem.text}${old} ${problem.action}`;
+    document.getElementById('state-short').textContent = `${problem.short}${state.lastScan ? ` · showing data from ${shortDate(state.lastScan)}` : ''}`;
     const link = document.getElementById('state-link');
     link.hidden = !problem.link;
     if (problem.link) { link.href = problem.link; link.textContent = problem.link.includes('settings#') ? 'Open settings' : 'Details'; }
-    document.getElementById('state-banner').hidden = false;
+    document.getElementById('state-banner').hidden = sessionStorage.getItem(BANNER_KEY) === '1';
   }
   document.getElementById('state-retry').addEventListener('click', () => {
     document.getElementById('state-banner').hidden = true;
     startScan();
   });
-  function showScanError(message, toastText) {
+  document.getElementById('state-dismiss').addEventListener('click', () => {
+    sessionStorage.setItem(BANNER_KEY, '1');
+    document.getElementById('state-banner').hidden = true;
+    document.getElementById('sync-toggle').focus();  // the button hides; the header still says the scan failed
+  });
+  // No toast: the header and the one line above the films already say it.
+  function showScanError(message) {
     showStateBanner(message);
     // Nothing to show: the banner says why, the skeleton must not pretend the films are still on their way.
     if (!state.films.length) {
@@ -72,7 +85,6 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     document.getElementById('error-message').textContent = message;
     document.getElementById('error-message').hidden = false;
     showScanButton(true);
-    showToast(toastText, true);
   }
   // Saved results and no scan running: show the panel as finished.
   function showSavedPanel() {
@@ -84,7 +96,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     setProgress(100);
     document.getElementById('progress-count').textContent = 'Complete';
     document.getElementById('error-message').hidden = true;
-    showScanButton();
+    showScanButton(lastFailed);
   }
   // The panel's bar, plus a slim line at the top of the page while a scan runs (the old films stay visible below it).
   function setProgress(percent, label = `${Math.round(percent)}%`) {
@@ -209,7 +221,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showToast(job.status === 'complete' ? scanResultText(job, mySubscriptions()) : 'Scan cancelled. Previous results kept.'); return; }
     // The app was restarted during the scan: it has started a new one, join it.
     if (job.status === 'interrupted') { startScan(); return; }
-    if (job.status === 'error') { scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showScanError(job.message, 'Scan failed. The reason is shown above the films.'); return; }
+    if (job.status === 'error') { scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showScanError(job.message); return; }
     setTimeout(() => pollScan(jobId), scanState.pollDelay);
   }
   // quiet: the page started it by itself because the data is old, so no toast over the films.
@@ -222,11 +234,12 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       results.setAttribute('aria-busy', 'true');
       results.innerHTML = '<div class="skeleton-grid" role="status" aria-label="Loading films"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>';
     }
+    if (!quiet) sessionStorage.removeItem(BANNER_KEY);
     if (!quiet) showToast(scanState.rescanInProgress ? 'Updating availability. Previous results remain visible.' : 'Starting watchlist scan...');
     showScanRunning(); document.getElementById('error-message').hidden = true;
     document.getElementById('progress-bar').classList.remove('cancelled');
-    state.unavailable = [];
-    if (!scanState.rescanInProgress) document.getElementById('unavailable-panel').hidden = true;
+    // A rescan keeps the old films without an offer too, or the watchlist total drops until (or, on an error, after) it ends.
+    if (!scanState.rescanInProgress) { state.unavailable = []; document.getElementById('unavailable-panel').hidden = true; }
     const upload = document.getElementById('csv-upload').files[0];
     const country = document.getElementById('country-select').value;
     const body = new FormData();
@@ -243,7 +256,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (country !== document.getElementById('country-select').value) return;
     if (!response?.ok || !data.job_id) {
       scanState.rescanInProgress = false;
-      showScanError(data.error || 'Could not reach the app. Check that it is running, then try again.', 'Scan could not be started.');
+      showScanError(data.error || 'Could not reach the app. Check that it is running, then try again.');
       return;
     }
     scanState.currentJob = data.job_id;

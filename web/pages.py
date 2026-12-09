@@ -14,7 +14,15 @@ from watchlist_app.settings import SCAN_INTERVALS_HOURS, AppSettings
 from watchlist_app.store import Store
 from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
 from watchlist_app.trends import monthly_trends
-from web.common import SORTS, active_profile_id, active_settings, page, provider_logos, status_overview
+from web.common import (
+    SORTS,
+    active_profile_id,
+    active_settings,
+    page,
+    provider_logos,
+    status_overview,
+    to_check_count,
+)
 
 
 def _git_commit() -> str:
@@ -198,7 +206,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         country = s.country
         scan = store.latest_scan(country, profile_id=pid)
         own = s.subscriptions(country)
-        counts = base.base_counts(scan)
+        counts = base.base_counts(scan, to_check_count(store, scan))
         return page(
             "subscriptions.html",
             country=country,
@@ -212,7 +220,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 frozenset(favorite["key"] for favorite in store.list_favorites(profile_id=pid)),
                 weekly_hours=s.weekly_hours,
             ),
-            coming_soon=counts["coming_soon"],
+            base=counts,
             weekly_hours=s.weekly_hours,
             history=store.service_history(country, profile_id=pid),
             own=own,

@@ -85,3 +85,34 @@ def test_keyboard_ticks_cards(app_server, page):
     expect(second).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#select-count")).to_have_text("1 selected")
     expect(page.locator("#film-details-modal")).to_be_hidden()
+
+
+def test_select_all_shown_and_the_bar_fits_a_small_phone(app_server, page):
+    expect = playwright_api.expect
+    open_watchlist(app_server, page)  # ticks the services in the wide filter bar first
+    page.set_viewport_size({"width": 360, "height": 780})
+    page.evaluate("document.documentElement.style.fontSize = '130%'")
+    # The tab row (count above, tabs, Select, view switch) never runs past the screen.
+    toggle = page.locator("#select-toggle")
+    expect(toggle).to_contain_text("Select")
+    expect(page.locator("#result-meta")).to_contain_text("films")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for selector in (".tabs-row", "#result-meta", "#tabs-view-slot"):
+        right = page.evaluate(f"document.querySelector('{selector}').getBoundingClientRect().right")
+        assert right <= 360, selector
+    toggle.click()
+    page.locator("#select-all").click()
+    total = page.locator("article.film").count()
+    expect(page.locator("article.film.is-picked")).to_have_count(total)
+    expect(page.locator("#select-count")).to_have_text(f"{total} selected")
+    # Every control of the bar is on screen, the exit first; nothing is scrolled away.
+    boxes = page.evaluate(
+        "[...document.querySelectorAll('#select-bar > *')]"
+        ".map(el => [el.id || el.textContent,"
+        " el.getBoundingClientRect().left, el.getBoundingClientRect().right])"
+    )
+    assert boxes[0][0] == "select-cancel"
+    assert all(left >= 0 and right <= 360 for _, left, right in boxes), boxes
+    page.get_by_role("button", name="Cancel selection").click()
+    expect(page.locator("#select-bar")).to_be_hidden()
+    expect(toggle).to_be_focused()

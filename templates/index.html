@@ -21,7 +21,7 @@
   <main>
   {% include "partials/header.html" %}
   <h1 class="visually-hidden">{{ "Tonight" if view == "tonight" else "Watchlist" }}</h1>
-    <div class="state-banner" id="state-banner" role="alert" hidden><p id="state-text"></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">Try again</button><a class="film-link" id="state-link" href="/settings/data" hidden></a></div></div>
+    <div class="state-banner" id="state-banner" role="status" hidden><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long"></span><span class="state-short" id="state-short"></span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">Scan again</button><a class="film-link" id="state-link" href="/settings/data" hidden></a><button class="banner-close" id="state-dismiss" type="button" aria-label="Dismiss" title="Dismiss for this session"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
     <div class="workspace">
       <section>
         {% if view == 'tonight' %}{% include "partials/tonight.html" %}{% endif %}
@@ -35,7 +35,7 @@
         {% include "partials/results.html" %}
         {# Select mode (bulk-select.js moves the button beside the view switch). #}
         <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="Select several films to hide, set aside or favorite"><i class="ti ti-checkbox" aria-hidden="true"></i><span class="select-label"> Select</span></button>
-        <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="Selected films" hidden><span id="select-count" aria-live="polite">0 selected</span><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">Hide</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">Not now</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">Favorite</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="compare" title="Compare 2 to 4 films">Compare</button><button class="btn btn-sm btn-ghost" id="select-cancel" type="button">Cancel</button></div>
+        <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="Selected films" hidden><button class="btn btn-ghost btn-icon" id="select-cancel" type="button" aria-label="Cancel selection" title="Cancel selection"><i class="ti ti-x" aria-hidden="true"></i></button><span id="select-count" aria-live="polite">0 selected</span><button class="btn btn-sm btn-outline-secondary" id="select-all" type="button">Select all shown</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">Hide</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">Not now</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">Favorite</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="compare" title="Compare 2 to 4 films">Compare</button></div>
         {% include "partials/statistics.html" %}
         </div>
       </section>

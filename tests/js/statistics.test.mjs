@@ -120,3 +120,10 @@ test('serviceGroup: plans of one provider are one service, stores and tiers stay
   assert.equal(serviceGroup('Magenta TV+'), 'Magenta TV+');
   assert.equal(serviceGroup('Amazon Prime Video Free with Ads'), 'Amazon Prime Video Free with Ads');
 });
+
+test('coming soon counts only films without an offer, as base.py', () => {
+  const rental = {key: '9', title: 'Fresh', providers: {'Apple TV': ['rent']}, home_date: '2027-03-01'};
+  const {overview} = watchlistStats({...scan, results: [...scan.results, rental]}, {now: NOW});
+  assert.equal(overview.comingSoon, 1);
+  assert.equal(overview.total - overview.comingSoon, 5);
+});
