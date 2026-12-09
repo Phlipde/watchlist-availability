@@ -29,7 +29,7 @@ export function writeLink(link, searchParams) {
 // [{key, text}] for the chips.
 export function linkChips(link) {
   return [
-    ...(link.availability.length ? [{key: 'availability', text: `Best way: ${link.availability.map(kind => AVAILABILITY_LABEL[kind]).join(' or ')}`}] : []),
+    ...(link.availability.length ? [{key: 'availability', text: `Best way: ${link.availability.length === AVAILABILITY.length ? 'any' : link.availability.map(kind => AVAILABILITY_LABEL[kind]).join(' or ')}`}] : []),
     ...(link.person ? [{key: 'person', text: `Person: ${link.person}`}] : []),
     ...(link.collection ? [{key: 'collection', text: `Series: ${link.collection}`}] : []),
     ...(link.runtimeMin ? [{key: 'runtimeMin', text: `Runtime: ${link.runtimeMin} min and longer`}] : []),

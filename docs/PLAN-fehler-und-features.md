@@ -174,5 +174,5 @@ Aus dem Verbesserungs-Auftrag (P0 bis P2):
 - [x] (Browser-Test `test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff`) Tonight zeigt abends Endzeiten; „Fits tonight“ filtert korrekt.
 - [x] (`tests/browser/test_search.py`, `searchPeople` in `tests/js/search-match.test.mjs`) Globale Suche findet Watchlist-Filme, andere Filme und Personen.
 - [x] (`tests/test_notifications.py`: einmal am Tag, nie nachts; Tippen öffnet Watchlist bzw. Abos-Seite) Benachrichtigungen höchstens 1× täglich und führen direkt zum Ziel.
-- [ ] Jede Kennzahl auf der Stats-Seite hat eine Aktion.
+- [x] (Sprache/Land-Namen und die Monate von „Seen“ haben jetzt Links; Genre-, Jahrzehnt-, Laufzeit-, Bewertungs-, Altersfreigabe-, Stichwort-, Personen- und Serien-Links zeigen alle Filme, nicht nur die auf den eigenen Diensten. Ohne Aktion bleiben: Stunden, Sterne, Wachstum pro Monat, Regisseure unter „Seen“, die Kachel „nichts zu ergänzen“) Jede Kennzahl auf der Stats-Seite hat eine Aktion.
 - [x] Nirgends Loggen/Seen/Bewerten in der App, nirgends Filmpreise.

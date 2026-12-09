@@ -200,13 +200,22 @@ def test_seen_stats_count_hours_stars_months_and_directors():
     details = {949: {"runtime": 180, "director": "Michael Mann"}, 2: {"director": "Michael Mann"}}
     stats = seen_stats(entries, details, datetime.date(2027, 1, 20))
     assert (stats["viewings"], stats["films"], stats["hours"], stats["stars"]) == (4, 3, 5, 3.5)
-    assert stats["months"][0] == ("Feb 2026", 1) and stats["months"][-1] == ("Jan 2027", 1)
+    assert stats["months"][0] == ("Feb 2026", 1, "2026-02") and stats["months"][-1] == (
+        "Jan 2027",
+        1,
+        "2027-01",
+    )
     assert len(stats["months"]) == 12 and stats["busiest"] == 1
     assert stats["directors"] == [("Michael Mann", 2)]
 
 
 def test_the_stats_page_shows_what_was_seen(client, store):
+    import datetime
+
     assert "What have I seen?" not in client.get("/stats").get_data(as_text=True)
-    store.add_seen(_seen(seen_on="2027-01-14", rating=4.5), profile_id=1)
+    this_month = datetime.date.today().replace(day=14)  # inside the last twelve months
+    store.add_seen(_seen(seen_on=this_month.isoformat(), rating=4.5), profile_id=1)
     html = client.get("/stats").get_data(as_text=True)
     assert "What have I seen?" in html and "4.5" in html
+    assert f'<a href="/seen#seen-{this_month:%Y-%m}">' in html  # a month with viewings jumps to it on /seen
+    assert f'id="seen-{this_month:%Y-%m}"' in client.get("/seen").get_data(as_text=True)

@@ -88,3 +88,36 @@ def test_stats_trends_link_to_the_watchlist(app_server, page):
     page.go_back()
     page.locator("#trends").get_by_role("link", name="Plan a Netflix month").click()
     expect(page).to_have_url(re.compile(r"/watchlist\?.*providers=Netflix"))
+
+
+def test_language_and_country_names_open_the_watchlist_with_the_counted_films(app_server, page, monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+
+    from tests.browser.conftest import BUNDLES
+
+    expect = playwright_api.expect
+    for tmdb_id, bundle in BUNDLES.items():
+        monkeypatch.setitem(bundle["details"], "original_language", "fr" if tmdb_id % 2 else "en")
+        monkeypatch.setitem(bundle["details"], "origin_countries", ["FR"] if tmdb_id % 2 else ["US"])
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.goto(app_server["url"] + "/stats")
+    expect(page.locator("#stats-root")).to_have_attribute("aria-busy", "false")
+    for param, field in (("lang", "original_language"), ("origin", "origin_countries")):
+        link = (
+            page.locator(".stats-card", has_text="Language and country").locator(f"a[href*='{param}=']").first
+        )
+        code = parse_qs(urlparse(link.get_attribute("href")).query)[param][0]
+        counted = page.evaluate(
+            """async ([field, code]) => {
+              const scan = await (await fetch('/api/latest?country=' + window.STATS_PAGE.country)).json();
+              return scan.results.filter(film => [].concat(film[field] || []).includes(code)).length;
+            }""",
+            [field, code],
+        )
+        assert counted
+        link.click()
+        expect(page.locator("#results article").first).to_be_visible()
+        expect(page.locator("#results article")).to_have_count(counted)
+        page.go_back()
+        expect(page.locator("#stats-root")).to_have_attribute("aria-busy", "false")
