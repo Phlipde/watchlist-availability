@@ -84,7 +84,7 @@ def test_evening_cards_say_when_the_film_ends_and_the_chip_uses_the_cutoff(app_s
     page.clock.set_fixed_time("2026-11-29T20:00:00")  # local time; Heat runs 120 minutes
     page.goto(app_server["url"])
     year = page.locator(".film-row .year")
-    expect(year).to_have_text(re.compile(r"^1995 · ★ TMDB.* 8\.0 · ends 22:00$"), timeout=15000)
+    expect(year).to_have_text(re.compile(r"^1995 · ★ 8\.0 TMDB.*8\.0 · ends 22:00$"), timeout=15000)
     expect(year).to_contain_text("TMDB rating")  # the source, read out by screen readers
     page.locator('.quick-chip[data-chip="fits"]').click()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])

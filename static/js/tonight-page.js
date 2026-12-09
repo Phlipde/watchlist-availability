@@ -1,12 +1,14 @@
 // Tonight (the start page): rows of films, a context line, quick chips, "Pick for me" and the films that just left.
 import {local} from './profile-storage.js';
-import {ago, escapeHtml, numberText} from './ui.js';
+import {ago, escapeHtml, initials, numberText} from './ui.js';
 import {showDeadlines} from './deadlines.js';
 import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, splitRows, togetherRows, tonightRows} from './events.js';
 import {ownerText, ownersOf, whose} from './owners.js';
 import {filmCard, filmHref} from './rendering.js';
 import {filmKey, sortFilms} from './filtering.js';
-import {pruneSkipped} from './pick.js';
+import {pickNotes, pruneSkipped} from './pick.js';
+import {runtimeText} from './endtime.js';
+import {ratingText, ratingsOf} from './rating.js';
 import {decideCandidates, decidePicks, rentOn} from './decide.js';
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
@@ -63,7 +65,9 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     note.textContent = on ? missing.map(member => `${member.name} has no recent scan for ${country} — their list may be out of date.`).join(' ') : '';
     note.hidden = !note.textContent;
   }
-  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.films.length}</span></h2>${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">See all</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="Scroll ${escapeHtml(row.title)} back" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="Scroll ${escapeHtml(row.title)} on" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
+  // Favorites come first in every row (sortFilms 'priority'); say so when the row has one.
+  const favoritesFirst = row => (row.films.some(film => state.favorites.has(filmKey(film))) ? '<span class="row-hint">Favorites first</span>' : '');
+  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.films.length}</span></h2>${favoritesFirst(row)}${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">See all</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="Scroll ${escapeHtml(row.title)} back" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="Scroll ${escapeHtml(row.title)} on" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
   // Together replaces the rows with "On both lists" and "One of you, unseen"; abroad and "Recently gone" are yours alone.
   function renderTogether(context) {
     const box = document.getElementById('tonight-rows');
@@ -107,7 +111,11 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     }
     document.getElementById('context-text').innerHTML = `${available.length} films available on <a href="/subscriptions">${state.selected.size} services</a>${state.lastScan ? ` · synced ${ago(state.lastScan)}` : ''}`;
     const section = (row, film) => (row.id === 'free' || (row.id === 'new' && !Object.values(film.providers || {}).flat().includes('flatrate')) ? 'Free' : 'Paid');
-    const draw = list => list.map(row => rowHtml(row, film => filmCard(film, section(row, film), context))).join('');
+    // A service row only shows the news of its own service: "On Netflix" says nothing about Sky Go.
+    const draw = list => list.map(row => {
+      const rowContext = row.service ? {...context, badgeServices: new Set([row.service])} : context;
+      return rowHtml(row, film => filmCard(film, section(row, film), rowContext));
+    }).join('');
     // Top picks and two more rows; the rest waits behind one button, so a phone is not a wall of posters.
     const [first, more] = splitRows(rows);
     document.getElementById('tonight-rows').innerHTML = draw(first)
@@ -214,12 +222,21 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       ? `${films.length === 1 ? 'The one film' : `${films.length} of ${candidates.length} films`} that fit${films.length === 1 ? 's' : ''} your answers:`
       : 'No film fits these answers. Change an answer, for example the time or the mood.';
     document.getElementById('decide-films').innerHTML = films.map(film => {
+      // The same on every row: runtime and rating, the service as logos, then what sets the film apart.
       const included = includedOn(film, services);
-      const where = included ? `on ${included}` : `to rent on ${rentOn(film, services).slice(0, 2).join(', ')}`;
+      const names = (included ? included.split(', ') : rentOn(film, services)).slice(0, 3);
+      const logos = window.WATCHLIST_CONFIG.providerLogos || {};
+      const logo = name => (logos[name]
+        ? `<img class="logo-sm" src="${escapeHtml(window.WATCHLIST_CONFIG.logoBaseUrl + logos[name])}" alt="" loading="lazy">`
+        : `<span class="logo-sm logo-fallback" aria-hidden="true">${escapeHtml(initials(name))}</span>`);
+      const tip = `${included ? 'On' : 'To rent on'} ${names.join(', ')}`;
+      const where = names.length ? `<span class="decide-where" role="img" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}">${names.map(logo).join('')}${included ? '' : '<span>Rent</span>'}</span>` : '';
+      const facts = [runtimeText(film.runtime), ratingText(ratingsOf(film)[0])].filter(Boolean).map(escapeHtml).join(' · ');
+      const notes = pickNotes(film, members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites}).join(' · ');
       const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
       // The same small poster as in the search list.
       const thumb = film.poster_path ? `<img class="search-thumb" src="${escapeHtml(imageBaseUrl.replace('/w500', '/w92') + film.poster_path)}" alt="" loading="lazy">` : '<span class="search-thumb is-empty" aria-hidden="true"><i class="ti ti-movie"></i></span>';
-      return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}">${thumb}<span class="decide-text"><span class="decide-title">${title}</span><span class="decide-reason">${escapeHtml(pickReason(film, where))}</span></span></button></li>`;
+      return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}">${thumb}<span class="decide-text"><span class="decide-title">${title}</span><span class="decide-meta">${facts}${where}</span>${notes ? `<span class="decide-reason">${escapeHtml(notes)}</span>` : ''}</span></button></li>`;
     }).join('');
     (document.querySelector('#decide-films .decide-film') || document.getElementById('decide-back')).focus();
   }

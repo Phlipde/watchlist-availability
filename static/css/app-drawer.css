@@ -159,3 +159,28 @@ summary.offer-heading { cursor: pointer; }
 .film-history { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .film-history-title { margin: 0 0 6px; color: var(--muted); font: 600 var(--fs-small) system-ui, sans-serif; }
 .film-history-list { margin: 0; padding: 0; list-style: none; color: var(--ink); font: var(--fs-body)/1.6 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Phone critique F16-F19 */
+.film-modal-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.drawer-more { position: relative; }
+.drawer-more > summary { list-style: none; width: 100%; }
+.drawer-more > summary::-webkit-details-marker { display: none; }
+.drawer-more[open] > summary { background: rgb(255 255 255 / .07); color: var(--ink); }
+.drawer-more-items.filter-menu { left: auto; right: 0; top: calc(100% + 4px); min-width: 210px; padding: 6px; }
+.drawer-more-items .menu-item[aria-pressed=true] { color: var(--accent); }
+.drawer-more-items .menu-item[aria-pressed=true] i { color: inherit; }
+.film-modal-links .link-chip.is-external { min-height: 0; padding: 3px 2px; border: 0; border-radius: 0; background: none; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .25em; }
+.film-modal-links .link-chip.is-external:hover, .film-modal-links .link-chip.is-external:focus-visible { background: none; color: var(--ink); text-decoration-color: currentColor; }
+.film-modal-links .link-chip.is-external i { font-size: 14px; }
+@media (pointer: coarse) {
+  .film-modal-links .link-chip.is-external { min-height: 44px; padding: 0 8px; }
+  .person-link { display: inline-block; line-height: 44px; }
+}
+/* On a phone the main button stays in reach: the lower 20 % of the sheet is off screen until it is pulled up. */
+@media (max-width: 800px) {
+  .film-modal-body { display: flex; flex-direction: column; }  /* sticky needs a flex or block parent, not a grid area */
+  .film-modal-primary { position: sticky; bottom: calc(20dvh + 8px); z-index: 2; box-shadow: 0 0 0 6px var(--surface-raised); }
+  .film-modal-primary:not(.btn-accent) { background-color: var(--surface-raised); }
+  #film-details-modal.is-full .film-modal-primary { bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+.film-hero-title { padding-bottom: 0; border-bottom: 0; }  /* the global h2 rule is no rule under a film title */

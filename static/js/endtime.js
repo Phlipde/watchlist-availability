@@ -32,3 +32,12 @@ export function endsBefore(runtime, now, cutoff = DEFAULT_TONIGHT_END) {
   }
   return start + minutes <= limit;
 }
+
+// The one runtime format everywhere: 154 -> "2h 34m", 58 -> "58m", 120 -> "2h"; '' without a runtime.
+export function runtimeText(minutes) {
+  const total = Math.round(Number(minutes));
+  if (!Number.isFinite(total) || total <= 0) return '';
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return [hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ');
+}

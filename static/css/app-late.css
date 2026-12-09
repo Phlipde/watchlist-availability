@@ -482,3 +482,13 @@ p, .hint, .meta, li { text-wrap: pretty; }
   .app-header .brand-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 0; font-weight: 600; }
   .app-header .brand-rest { display: none; }
 }
+
+/* Phone critique F13, F21-F23 */
+.decide-head h2 { padding: 0; border: 0; }  /* no rule under the title (the global h2 rule) */
+.decide-question .chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.decide-question .chip-grid .decide-option span { width: 100%; justify-content: center; padding-inline: 4px; text-align: center; }
+.decide-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--muted); font-size: var(--fs-small); }
+.decide-where { display: inline-flex; align-items: center; gap: 4px; }
+.decide-where .logo-sm { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
+.decide-where .logo-fallback { display: inline-grid; place-items: center; font-size: 9px; background: var(--surface-2); }
+.row-hint { margin-right: auto; color: var(--muted); font: var(--fs-small) system-ui, sans-serif; }
