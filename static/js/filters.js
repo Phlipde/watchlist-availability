@@ -1,7 +1,8 @@
 // Every filter control and the label of its chip, in the order of the chips.
 // Genres and services are not single controls; the filter bar makes their chips (filterbar.js).
 export const FILTER_CONTROLS = [
-  ['film-search', 'Search'], ['cost-filter', 'Cost'], ['runtime-filter', 'Runtime'], ['lb-filter', 'Letterboxd'], ['tmdb-filter', 'TMDB'],
+  ['film-search', 'Search'], ['cost-filter', 'Cost'], ['runtime-min', 'Runtime from'], ['runtime-filter', 'Runtime'], ['lb-filter', 'Letterboxd'], ['tmdb-filter', 'TMDB'],
+  ['only-rated', 'Only rated films'],
   ['year-from', 'From'], ['year-to', 'To'], ['min-votes', 'TMDB votes'], ['max-votes', 'TMDB votes up to'], ['keyword-filter', 'Keyword'],
   ['media-filter', 'Trailer'], ['change-filter', 'Changes'], ['provider-count-filter', 'Services'],
   ['age-filter', 'Age rating'],
@@ -12,8 +13,8 @@ export const FILTER_CONTROLS = [
 // The filters with one control cleared, for "Without X: n" in an empty list.
 // Controls that only add films (show-unavailable, show-hidden, show-seen) have no entry.
 export const WITHOUT = {
-  'film-search': {query: ''}, 'cost-filter': {availability: 'available', kind: 'all'}, 'runtime-filter': {maxRuntime: 0},
-  'lb-filter': {minLetterboxd: 0}, 'tmdb-filter': {minRating: 0}, 'year-from': {yearFrom: 0}, 'year-to': {yearTo: 9999},
+  'film-search': {query: ''}, 'cost-filter': {availability: 'available', kind: 'all'}, 'runtime-filter': {maxRuntime: 0}, 'runtime-min': {minRuntime: 0},
+  'lb-filter': {minLetterboxd: 0}, 'tmdb-filter': {minRating: 0}, 'only-rated': {onlyRated: false}, 'year-from': {yearFrom: 0}, 'year-to': {yearTo: 9999},
   'min-votes': {minVotes: 0}, 'max-votes': {maxVotes: 0}, 'keyword-filter': {keyword: 'all'}, 'media-filter': {media: 'all'}, 'change-filter': {change: 'all'},
   'provider-count-filter': {minimumProviders: 0, exclusive: false}, 'age-filter': {age: 'all'}, 'language-filter': {language: 'all'},
   'origin-filter': {origin: 'all'}, 'favorite-status-filter': {favoriteStatus: 'all'}, 'where-filter': {where: 'all'},
@@ -75,6 +76,24 @@ export function durationText(minutes) {
 
 export const COST = {all: ['available', 'all'], free: ['Free', 'all'], subscription: ['Paid', 'flatrate'], rent: ['Paid', 'rent']};
 
+// Runtime presets in minutes ([min, max], 0 = open); a film on a boundary (exactly 120) counts for both.
+export const RUNTIME_PRESETS = [[0, 90, 'Up to 90 min'], [90, 120, '90–120 min'], [120, 150, '120–150 min'], [150, 0, '150 min and longer']];
+export const RUNTIME_SPAN = 240;  // the slider's end; a typed value can go past it
+// The presets a film of `minutes` falls in, as "min-max" keys (for facetCounts).
+export const runtimePresetsOf = minutes => (minutes > 0
+  ? RUNTIME_PRESETS.filter(([min, max]) => minutes >= min && (!max || minutes <= max)).map(([min, max]) => `${min}-${max}`) : []);
+
+// Decades as [from, to, label] (0 = open); the last one runs to now.
+export const DECADES = [[0, 1979, 'Before 1980'], [1980, 1989, '1980s'], [1990, 1999, '1990s'], [2000, 2009, '2000s'], [2010, 2019, '2010s'], [2020, 0, '2020s']];
+export const decadesOf = year => (year > 0 ? DECADES.filter(([from, to]) => year >= from && (!to || year <= to)).map(([from, to]) => `${from}-${to}`) : []);
+
+// Two typed bounds made sane: whole numbers inside [floor, ceiling], low <= high; 0 (or empty) stays "open".
+export function cleanRange(low, high, floor, ceiling) {
+  const fit = value => (Number(value) > 0 ? Math.min(ceiling, Math.max(floor, Math.round(Number(value)))) : 0);
+  const [a, b] = [fit(low), fit(high)];
+  return a && b && a > b ? [b, a] : [a, b];
+}
+
 // ?lb=3.5&tmdb=7; the old ?rating=lb:3.8 (one source) becomes the matching new value.
 export function ratingFromParams(params) {
   const number = text => (/^\d+(\.\d+)?$/.test(text || '') ? text : '');
@@ -109,13 +128,16 @@ export function readFilters(doc, favoritesOnly, genres = {include: [], exclude: 
     minRating: Number(value('tmdb-filter')) || 0,
     minVotes: Number(value('min-votes')) || 0,
     maxVotes: Number(value('max-votes')) || 0,
-    genres,
+    // "Any of" or "All of" the included genres (#genre-mode).
+    genres: {...genres, mode: value('genre-mode') === 'all' ? 'all' : 'any'},
+    onlyRated: Boolean(doc.getElementById('only-rated')?.checked),
     keyword: value('keyword-filter') || 'all',
     age: doc.getElementById('age-filter')?.value ?? 'all',
     language: doc.getElementById('language-filter')?.value ?? 'all',
     origin: doc.getElementById('origin-filter')?.value ?? 'all',
     minLetterboxd: Number(value('lb-filter')) || 0,
     maxRuntime: Number(value('runtime-filter')) || 0,
+    minRuntime: Number(value('runtime-min')) || 0,
     mode: value('match-mode') || 'any',
     yearFrom: years[0],
     yearTo: years[1],

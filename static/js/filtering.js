@@ -48,19 +48,23 @@ export function votesMatch(maximum, votes) {
   return !maximum || (votes > 0 && votes <= maximum);
 }
 
-// Runtime limit in minutes (0 = any); films without a runtime drop out once a limit is set.
-function runtimeMatches(maximum, minutes) {
-  return !maximum || (minutes > 0 && minutes <= maximum);
+// Runtime limits in minutes (0 = open); films without a runtime drop out once a limit is set.
+export function runtimeMatches(maximum, minutes, minimum = 0) {
+  return (!maximum || (minutes > 0 && minutes <= maximum)) && (!minimum || minutes >= minimum);
 }
+
+// "Only rated films": a Letterboxd or a TMDB rating.
+const isRated = film => film.letterboxd_rating != null || Number(film.rating) > 0;
 
 // Films that drop out of the grid and Tonight: "Not now" until its date, and the films seen (seen.js keys).
 export function hiddenFlagKeys(flags, nowSeconds, seenKeys = []) {
   return new Set([...[...flags].filter(([, entry]) => entry.flag === 'not_now' && entry.until > nowSeconds).map(([key]) => key), ...seenKeys]);
 }
 
-// Genres: any of the included ones, none of the excluded ones.
-function genresMatch(genres, filmGenres = []) {
-  return (!genres.include.length || genres.include.some(genre => filmGenres.includes(genre)))
+// Genres: any (or, with mode "all", every one) of the included ones, none of the excluded ones.
+export function genresMatch(genres, filmGenres = []) {
+  const has = genre => filmGenres.includes(genre);
+  return (!genres.include.length || (genres.mode === 'all' ? genres.include.every(has) : genres.include.some(has)))
     && !genres.exclude.some(genre => filmGenres.includes(genre));
 }
 
@@ -87,7 +91,8 @@ function commonMatches(film, filters, context) {
     && (!filters.origin || filters.origin === 'all' || (film.origin_countries || []).includes(filters.origin))
     // The server decides this with the rule of the costs page (watchlist_app/costs.py).
     && (!filters.exclusive || film.only_on_my_services === true)
-    && runtimeMatches(filters.maxRuntime, Number(film.runtime) || 0)
+    && runtimeMatches(filters.maxRuntime, Number(film.runtime) || 0, filters.minRuntime)
+    && (!filters.onlyRated || isRated(film))
     && (filters.media === 'all' || (filters.media === 'trailer' && Boolean(film.trailer_url)))
     && (filters.change === 'all' || changeTypes(film, context.selected).includes(filters.change))
     && Object.keys(film.providers || {}).filter(provider => context.selected.has(provider)).length >= filters.minimumProviders
