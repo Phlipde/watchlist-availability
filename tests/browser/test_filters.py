@@ -331,3 +331,34 @@ def test_no_results_explain_and_offer_edit_on_a_phone(app_server, page):
     expect(page.locator("#cost-options")).to_be_visible()
     page.locator("#filter-sheet-close").click()
     expect(page.locator(".active-filters #filter-chips")).to_have_count(1)  # back under the tabs
+
+
+def test_touch_rows_are_48px_and_the_cost_tiles_do_not_overlap(app_server, browser):
+    expect = playwright_api.expect
+    context = browser.new_context(
+        service_workers="block", has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}
+    )
+    page = context.new_page()
+    try:
+        page.goto(app_server["url"] + "/watchlist")
+        expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+        page.locator("#tools-toggle").tap()
+        expect(page.locator("#filter-sheet-close")).to_be_focused()  # no keyboard popping up on a phone
+        page.wait_for_timeout(450)  # it slides up first
+        heights = page.locator("#film-filters > details.filter-pop:not([hidden]) > summary").evaluate_all(
+            "items => items.map(item => item.getBoundingClientRect().height)"
+        )
+        assert heights and min(heights) >= 48
+        tiles = page.locator("#cost-options label").evaluate_all(
+            "items => items.map(item => item.getBoundingClientRect()).map(r => [r.top, r.bottom])"
+        )
+        assert tiles[2][0] >= tiles[0][1] and tiles[3][0] >= tiles[1][1]  # second row under the first
+        page.locator("#services-button").tap()
+        row = page.locator(".service-option").first.bounding_box()
+        toggle = page.locator("[data-group-toggle]").first.bounding_box()
+        assert row["height"] >= 48 and toggle["width"] >= 48 and toggle["height"] >= 48
+        page.locator("#services-button").tap()
+        page.locator("#more-filters > summary").tap()
+        assert page.locator(".filter-group > summary").first.bounding_box()["height"] >= 48
+    finally:
+        context.close()

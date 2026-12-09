@@ -64,20 +64,25 @@ export function createServicePicker({state, config, mySubscriptions, freeService
     updateTicked();
   }
   // Opening copies the selection; closing without Apply puts the list back as it was.
+  // The toggle event comes late: a tick right after opening makes the draft itself.
+  const ensureDraft = () => {
+    if (!draft && pop.open) draft = {selected: new Set(state.selected), matchMode: state.matchMode || 'any'};
+    return draft;
+  };
   pop.addEventListener('toggle', () => {
-    if (pop.open && !draft) draft = {selected: new Set(state.selected), matchMode: state.matchMode || 'any'};
+    ensureDraft();
     if (!pop.open && draft) { draft = null; build(); }
   });
   $('services-search').addEventListener('input', applyView);
   $('services-only-mine').addEventListener('change', applyView);
   $('services-menu').addEventListener('change', event => {
-    if (!draft || !event.target.closest('#services-list')) return;  // the search and the switch are no services
+    if (!ensureDraft() || !event.target.closest('#services-list')) return;  // the search and the switch are no services
     if (event.target.id === 'match-mode') { draft.matchMode = event.target.value; return; }
     if (event.target.type === 'checkbox') tick([event.target], event.target.checked);
   });
   const visibleBoxes = root => [...root.querySelectorAll('.service-option:not([hidden]) input')].filter(box => !box.closest('[hidden]'));
   $('services-menu').addEventListener('click', event => {
-    if (!draft) return;
+    if (!ensureDraft()) return;
     if (event.target.closest('#tick-providers')) { tick(visibleBoxes($('services-list')), true); return; }
     if (event.target.closest('#clear-providers')) { tick([...$('services-list').querySelectorAll('input[type=checkbox]')], false); return; }
     if (event.target.closest('#services-cancel')) { close(); return; }

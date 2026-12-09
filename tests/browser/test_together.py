@@ -135,7 +135,9 @@ def test_the_grid_in_together_shows_both_lists_and_goes_back_to_mine(app_server,
     up = page.locator('#results article.film[data-key="14160"]')
     expect(up.locator(".way-badge-owner")).to_have_text("A")
     expect(page.locator('#results article.film[data-key="949"] .way-badge-owner')).to_have_text("M")
-    assert "MUBI" in page.url  # Anna's service is ticked too
+    # Anna's service is ticked too; everybody's services are the default here, so not in the address.
+    expect(page.locator("#services-button")).to_have_attribute("aria-label", "Services: 2 ticked")
+    assert "providers" not in page.url
 
     page.get_by_role("link", name="Back to my list").click()
     expect(page.locator('#results article.film[data-key="949"]')).to_have_count(1, timeout=15000)
