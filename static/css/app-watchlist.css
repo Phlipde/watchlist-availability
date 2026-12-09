@@ -273,3 +273,7 @@ body.tools-open .segmented .option-count { margin-left: 0; }
 @media (max-width: 800px) {
   .film .year { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+/* Poster actions stay out of the accessibility tree until shown (hover, focus inside the card, tapped); the title link comes first in the DOM, so a keyboard user focuses it and the buttons appear. */
+.poster-actions { visibility: hidden; transition: opacity .15s ease, visibility 0s .15s; }
+.film.show-actions .poster-actions { visibility: visible; transition-delay: 0s; }
+@media (hover: hover) { .film:hover .poster-actions, .film:focus-within .poster-actions { visibility: visible; transition-delay: 0s; } }

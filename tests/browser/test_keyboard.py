@@ -173,3 +173,33 @@ def test_arrow_keys_move_through_the_tonight_rows(app_server, page):
         assert first_row.nth(1).locator(".film-open").evaluate("el => el === document.activeElement")
         page.keyboard.press("Home")
         assert first_row.nth(0).locator(".film-open").evaluate("el => el === document.activeElement")
+
+
+def test_poster_actions_are_hidden_until_the_card_is_focused(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.mouse.move(0, 0)
+    actions = page.locator('article.film[data-key="949"] .poster-actions button').first
+    expect(actions).to_be_hidden()  # not in the accessibility tree while nobody looks at the card
+    page.locator('article.film[data-key="949"] .film-open').focus()
+    for _ in range(8):  # roving tabindex keeps this card's controls in the tab order
+        page.keyboard.press("Tab")
+        if actions.evaluate("el => el === document.activeElement"):
+            break
+    expect(actions).to_be_visible()
+    expect(actions).to_be_focused()
+
+
+def test_document_title_returns_after_the_drawer_closes(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    assert page.title() == "Watchlist · Watchlist Availability"
+    page.locator('article.film[data-key="949"] .film-open').click()
+    expect(page.locator("#film-details-modal")).to_be_visible()
+    assert "Watchlist Availability" in page.title() and page.title() != "Watchlist · Watchlist Availability"
+    page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
+    page.keyboard.press("Escape")
+    expect(page.locator("#film-details-modal")).to_be_hidden()
+    page.wait_for_function("document.title === 'Watchlist · Watchlist Availability'")

@@ -172,3 +172,38 @@ def test_on_a_phone_a_tap_on_the_cut_off_description_opens_it(app_server, page):
     box.locator(".film-modal-overview").click()
     expect(box).not_to_have_class(re.compile("clamped"))
     expect(box.locator(".overview-more")).to_have_text("less")
+
+
+def test_phone_header_shows_the_brand_without_overflow(app_server, browser):
+    expect = playwright_api.expect
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True
+    )
+    page = context.new_page()
+    page.goto(f"{app_server['url']}/watchlist")
+    page.add_style_tag(content="html { font-size: 130%; }")
+    assert page.locator(".app-header .brand-name").inner_text() == "Watchlist"
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.evaluate(
+        "(() => { const b = document.querySelector('.brand-name').getBoundingClientRect();"
+        " const t = document.querySelector('.header-tools').getBoundingClientRect();"
+        " return b.right <= t.left + 1; })()"
+    )
+    # Phones have no Table view, even when one was saved earlier.
+    expect(page.locator("#view-switch label:has(input[value=table])")).to_be_hidden()
+    context.close()
+
+
+def test_phone_saved_table_view_falls_back_to_grid(app_server, browser):
+    expect = playwright_api.expect
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True
+    )
+    page = context.new_page()
+    page.goto(f"{app_server['url']}/watchlist")
+    page.evaluate("localStorage.setItem('p1:viewMode', 'table')")
+    page.reload()
+    expect(page.locator("#results article.film").first).to_be_visible(timeout=15000)
+    assert page.locator("#results table").count() == 0
+    context.close()
