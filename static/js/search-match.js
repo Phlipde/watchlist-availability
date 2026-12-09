@@ -1,6 +1,9 @@
 // The matching of the search dialog (search.js): pure, so node can test it.
 // Case and accents do not count ("amelie" finds "Amélie"); a query of 5 letters or more may have one typo.
 import {filmKey} from './filtering.js';
+import {AVAILABILITY} from './statistics.js';
+import {ratingText, ratingsOf} from './rating.js';
+import {numberText as year} from './ui.js';
 
 export function fold(text) {
   return String(text || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -47,20 +50,71 @@ export function searchFilms(films, query, limit = 8) {
     .map(({film, key}) => ({film, key}));
 }
 
-// Directors and cast of the watchlist whose name matches: [{name, count}], most films first.
+// Directors and cast of the watchlist whose name matches: [{name, count, roles}], most films first.
+// roles: ['Director'], ['Cast'] or both, in that order.
 export function searchPeople(films, query, limit = 5) {
   const people = new Map();
   for (const film of films) {
-    for (const name of new Set([film.director, ...(film.cast || [])].filter(Boolean))) {
+    const directed = film.director ? [film.director] : [];
+    const acted = film.cast || [];
+    for (const name of new Set([...directed, ...acted].filter(Boolean))) {
       const score = matchScore(name, query);
       if (!score) continue;
-      const entry = people.get(name) || {name, count: 0, score};
+      const entry = people.get(name) || {name, count: 0, score, director: false, cast: false};
       entry.count += 1;
+      entry.director ||= directed.includes(name);
+      entry.cast ||= acted.includes(name);
       people.set(name, entry);
     }
   }
   return [...people.values()]
     .sort((a, b) => b.score - a.score || b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, limit)
+    .map(({name, count, director, cast}) => ({name, count, roles: [...(director ? ['Director'] : []), ...(cast ? ['Cast'] : [])]}));
+}
+
+// Names (a collection, a keyword) that `namesOf(film)` gives and that match, with the number of films: [{name, count}].
+function searchNames(films, query, namesOf, limit) {
+  const found = new Map();
+  const counted = new Set();
+  for (const film of films) {
+    const key = filmKey(film);
+    for (const name of new Set(namesOf(film).filter(Boolean))) {
+      const score = matchScore(name, query);
+      if (!score || counted.has(`${key}\n${name}`)) continue;
+      counted.add(`${key}\n${name}`);
+      const entry = found.get(name) || {name, count: 0, score};
+      entry.count += 1;
+      found.set(name, entry);
+    }
+  }
+  return [...found.values()]
+    .sort((a, b) => b.score - a.score || b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, limit)
     .map(({name, count}) => ({name, count}));
 }
+
+// Film series (TMDB collections) of the watchlist whose name matches: [{name, count}].
+export const searchCollections = (films, query, limit = 3) => searchNames(films, query, film => [film.collection], limit);
+
+// TMDB keywords of the watchlist films that match: [{name, count}].
+export const searchKeywords = (films, query, limit = 3) => searchNames(films, query, film => film.keywords || [], limit);
+
+// The watchlist filtered to one collection or keyword. Every best way is allowed, so the grid shows as many films
+// as the search counted (like the stats page's links).
+export const collectionHref = name => `/watchlist?${new URLSearchParams({collection: name, availability: AVAILABILITY.join(',')})}`;
+export const keywordHref = word => `/watchlist?${new URLSearchParams({keyword: word, availability: AVAILABILITY.join(',')})}`;
+
+// Second lines of the results. Watchlist film: "1979 · ★ 4.2 LB"; other film: "1979 · Horror · ★ 7.2 TMDB";
+// a person: "Director · 2 films in your watchlist". Only values that exist are shown.
+const films = count => `${count} film${count === 1 ? '' : 's'}`;
+export const watchlistLine = film => [year(film.year), ratingText(ratingsOf(film)[0])].filter(Boolean).join(' · ');
+export const otherFilmLine = film => [year(film.year), (film.genres || [])[0] || '', ratingText(ratingsOf({rating: film.rating})[0])].filter(Boolean).join(' · ');
+export const personLine = person => [person.roles.join(', '), `${films(person.count)} in your watchlist`].filter(Boolean).join(' · ');
+export const countLine = count => `${films(count)} in your watchlist`;
+
+// S6: the empty state names the query and gives a hint.
+export const emptyState = query => ({title: `No results for "${query}"`, hint: 'Check the spelling, try fewer words, or search for a director or actor.'});
+
+// S5: a recent search taken out of the list (the list holds texts).
+export const withoutSearch = (list, text) => list.filter(item => item !== text);

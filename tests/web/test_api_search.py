@@ -25,6 +25,8 @@ FOUND = [
         "year": 2026,
         "poster_path": "/p.jpg",
         "overview": "",
+        "genres": ["Crime", "Drama"],
+        "rating": 7.2,
     },
 ]
 BUNDLE = {
@@ -88,11 +90,20 @@ def test_search_leaves_out_watchlist_films_and_caches(client, store, calls):
                 "original_title": "Heat 2",
                 "year": 2026,
                 "poster_path": "/p.jpg",
+                "rating": 7.2,
+                "genres": ["Crime", "Drama"],
             }
         ]
     }
     client.get("/api/search?q=HEAT")
     assert calls == [("search", "heat")]  # the second search came from the cache
+
+
+def test_search_without_genres_or_rating_sends_none_of_them(client, monkeypatch):
+    bare = {"tmdb_id": 5, "title": "Bare", "original_title": "Bare", "year": None, "poster_path": None}
+    monkeypatch.setattr(tmdb, "search_movies", lambda *args, **kwargs: [bare])
+    [film] = client.get("/api/search?q=bare").get_json()["films"]
+    assert film["genres"] == [] and film["rating"] is None
 
 
 @pytest.mark.parametrize("query", ["", "a", " b ", "x" * 101])

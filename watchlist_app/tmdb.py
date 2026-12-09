@@ -212,13 +212,45 @@ def _request_json(path: str, params: dict) -> dict | None:
     raise TmdbError("TMDB rate limit reached.")
 
 
+# TMDB's fixed movie genre list (/genre/movie/list, English): a search hit only carries the ids.
+MOVIE_GENRES = {
+    28: "Action",
+    12: "Adventure",
+    16: "Animation",
+    35: "Comedy",
+    80: "Crime",
+    99: "Documentary",
+    18: "Drama",
+    10751: "Family",
+    14: "Fantasy",
+    36: "History",
+    27: "Horror",
+    10402: "Music",
+    9648: "Mystery",
+    10749: "Romance",
+    878: "Science Fiction",
+    10770: "TV Movie",
+    53: "Thriller",
+    10752: "War",
+    37: "Western",
+}
+
+
+def _search_rating(value) -> float | None:
+    """A search hit's vote average; 0 (no votes) and anything that is not a number are no rating."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) and 0 < value <= 10 else None
+
+
 def search_movies(
     title: str,
     year: int | str | float | None = None,
     api_key: str | None = None,
     limit: int = 10,
 ) -> list[dict]:
-    """TMDB title search: [{"tmdb_id", "title", "original_title", "year", "poster_path", "overview"}]."""
+    """TMDB title search: [{"tmdb_id", "title", "original_title", "year", "poster_path", "overview",
+    "genres", "rating"}]; genres are names, rating is TMDB's average or None (0.0 means no votes yet)."""
     params: dict = {"api_key": api_key, "query": title}
     normalized_year = clean_year(year)
     if normalized_year is not None:
@@ -232,6 +264,12 @@ def search_movies(
             "year": clean_year((result.get("release_date") or "")[:4] or None),
             "poster_path": result.get("poster_path"),
             "overview": result.get("overview") or "",
+            "genres": [
+                MOVIE_GENRES[genre]
+                for genre in result.get("genre_ids") or []
+                if isinstance(genre, int) and genre in MOVIE_GENRES
+            ],
+            "rating": _search_rating(result.get("vote_average")),
         }
         for result in data.get("results", [])[:limit]
         if result.get("id") is not None

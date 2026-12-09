@@ -1,9 +1,13 @@
 // The search dialog of every page (partials/header.html): "/" or the magnifier in the header opens it.
-// Groups: films of the watchlist, people of the watchlist (they filter the watchlist) and other films from TMDB.
+// Groups: films of the watchlist, its people, collections and keywords (these three filter the watchlist) and
+// other films from TMDB.
 // app.js passes the details drawer in; on the other pages (header.js) a watchlist film opens on /watchlist and
 // an other film in a small panel inside the dialog. The app never writes to Letterboxd: "Add on Letterboxd" is a link.
 import {escapeHtml, numberText} from './ui.js';
-import {searchFilms, searchPeople} from './search-match.js';
+import {
+  countLine, emptyState, otherFilmLine, personLine, searchCollections, searchFilms, searchKeywords, searchPeople,
+  collectionHref, keywordHref, watchlistLine, withoutSearch,
+} from './search-match.js';
 import {wayItems} from './rendering.js';
 import {wayText} from './bestway.js';
 import {outsideNote, watchUrl} from './drawer.js';
@@ -77,9 +81,11 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     return `<span class="search-way${way.muted ? ' is-muted' : ''}">${logo ? `<img class="search-logo" src="${escapeHtml(logo)}" alt="">` : ''}<span>${escapeHtml(wayText(way))}</span></span>`;
   }
   let optionId = 0;
-  const option = (attrs, picture, title, sub, extra = '') => `<div class="search-option" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span></span>${extra}</div>`;
-  const group = (id, heading, options) => `<div role="group" aria-labelledby="search-group-${id}"><div class="search-heading" id="search-group-${id}" role="presentation">${heading}</div>${options.join('')}</div>`;
+  const option = (attrs, picture, title, sub, extra = '', kind = '') => `<div class="search-option${kind ? ` is-${kind}` : ''}" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span></span>${extra}</div>`;
+  // S1: a heading with the number of results on the right; a quiet line above every group but the first.
+  const group = (id, heading, options, tool = '') => `<div class="search-group" role="group" aria-labelledby="search-group-${id}"><div class="search-heading" role="presentation"><span id="search-group-${id}">${heading}</span><span class="search-count" aria-hidden="true">${options.length}</span>${tool}</div>${options.join('')}</div>`;
   const yearText = year => (year ? numberText(year) : '');
+  const icon = name => `<span class="search-thumb is-icon" aria-hidden="true"><i class="ti ti-${name}"></i></span>`;
 
   async function render() {
     const query = input.value.trim();
@@ -88,25 +94,35 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     const short = query.length < MIN_QUERY;
     const hits = short ? [] : searchFilms(all, query);
     const people = short ? [] : searchPeople(all, query);
+    const collections = short ? [] : searchCollections(all, query);
+    const keywords = short ? [] : searchKeywords(all, query);
     const others = other.query === query && other.state === 'done' ? other.films : [];
     const groups = [];
-    if (hits.length) groups.push(group('watchlist', 'In your watchlist', hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, yearText(film.year), wayHtml(film, mine, logos)))));
-    if (people.length) groups.push(group('people', 'People', people.map(person => option(`data-person="${escapeHtml(person.name)}"`, '<span class="search-thumb is-person" aria-hidden="true"><i class="ti ti-user"></i></span>', person.name, `${person.count} film${person.count === 1 ? '' : 's'} in your watchlist`))));
-    if (others.length) groups.push(group('other', 'Other films', others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, [yearText(film.year), film.original_title && film.original_title !== film.title ? escapeHtml(film.original_title) : ''].filter(Boolean).join(' · ')))));
+    if (hits.length) groups.push(group('watchlist', 'In your watchlist', hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, escapeHtml(watchlistLine(film)), wayHtml(film, mine, logos)))));
+    if (people.length) groups.push(group('people', 'People', people.map(person => option(`data-person="${escapeHtml(person.name)}"`, icon('user'), person.name, escapeHtml(personLine(person)), '', 'compact'))));
+    if (collections.length) groups.push(group('collections', 'Collections', collections.map(item => option(`data-collection="${escapeHtml(item.name)}"`, icon('stack-2'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
+    if (keywords.length) groups.push(group('keywords', 'Keywords', keywords.map(item => option(`data-keyword="${escapeHtml(item.name)}"`, icon('tag'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
+    if (others.length) groups.push(group('other', 'Other films', others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, escapeHtml(otherFilmLine(film))))));
     if (!query) {
       const viewed = readRecent('viewed');
       const searched = readRecent('searches');
-      const clear = kind => `<button class="search-clear" type="button" data-clear="${kind}">Clear</button>`;
-      if (viewed.length) groups.push(group('viewed', `Recently viewed${clear('viewed')}`, viewed.map(film => option(`data-key="${escapeHtml(film.key)}"`, thumb(film.poster_path), film.title, yearText(film.year)))));
-      if (searched.length) groups.push(group('searches', `Recent searches${clear('searches')}`, searched.map(text => option(`data-search="${escapeHtml(text)}"`, '<span class="search-thumb is-person" aria-hidden="true"><i class="ti ti-history"></i></span>', text, ''))));
+      const clear = (kind, what) => `<button class="search-clear" type="button" data-clear="${kind}" aria-label="Clear ${what}">Clear</button>`;
+      // S5: each recent search has its own remove button (Tab reaches it; Delete removes the highlighted one).
+      const remove = text => `<button class="search-remove" type="button" data-remove="${escapeHtml(text)}" aria-label="Remove &quot;${escapeHtml(text)}&quot; from recent searches"><i class="ti ti-x" aria-hidden="true"></i></button>`;
+      if (viewed.length) groups.push(group('viewed', 'Recently viewed', viewed.map(film => option(`data-key="${escapeHtml(film.key)}"`, thumb(film.poster_path), film.title, yearText(film.year))), clear('viewed', 'recently viewed')));
+      if (searched.length) groups.push(group('searches', 'Recent searches', searched.map(text => option(`data-search="${escapeHtml(text)}"`, icon('history'), text, '', remove(text), 'compact')), clear('searches', 'recent searches')));
     }
     list.innerHTML = groups.join('');
     input.setAttribute('aria-expanded', String(groups.length > 0));
     input.removeAttribute('aria-activedescendant');
     const loading = !short && other.query === query && other.state === 'loading';
     const error = other.query === query && other.state === 'error' ? other.message : '';
-    const empty = !short && !groups.length && !loading;
-    status.innerHTML = [loading ? '<span class="search-loading">Searching other films on TMDB…</span>' : '', empty ? 'No films or people match' : '', error ? `<span class="search-error">${escapeHtml(error)}</span>` : ''].filter(Boolean).join('<br>');
+    const empty = !short && !groups.length && !loading ? emptyState(query) : null;
+    status.innerHTML = [
+      loading ? '<span class="search-loading">Searching other films on TMDB…</span>' : '',
+      empty ? `<span class="search-empty"><span class="search-empty-title">${escapeHtml(empty.title)}</span><span class="search-empty-hint">${escapeHtml(empty.hint)}</span></span>` : '',
+      error ? `<span class="search-error">${escapeHtml(error)}</span>` : '',
+    ].filter(Boolean).join('');
     status.hidden = !status.innerHTML;
   }
 
@@ -154,14 +170,32 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive(current < 0 ? (step > 0 ? 0 : all.length - 1) : (current + step + all.length) % all.length);
+    } else if (event.key === 'Delete' && all[current]?.dataset.search !== undefined && !input.value) {
+      // The field is empty while the recent searches show, so Delete has nothing else to do there.
+      event.preventDefault();
+      forgetSearch(all[current].dataset.search, current);
     } else if (event.key === 'Enter' && all.length && (current >= 0 || input.value.trim())) {
       event.preventDefault();
       choose(all[Math.max(current, 0)]);
     }
   });
+  // S5: take one recent search out. From the keyboard (`active`, the highlighted row's index) the highlight stays
+  // on the row that moves up; from a remove button the focus goes to the next remove button, else to the field.
+  async function forgetSearch(text, active = -1) {
+    const fromButton = active < 0;
+    const index = [...list.querySelectorAll('[data-remove]')].findIndex(button => button.dataset.remove === text);
+    try { local.setItem(RECENT.searches.name, JSON.stringify(withoutSearch(readRecent('searches'), text))); } catch { /* storage blocked */ }
+    await render();
+    const buttons = [...list.querySelectorAll('[data-remove]')];
+    if (fromButton && buttons.length) buttons[Math.min(index, buttons.length - 1)].focus();
+    else input.focus();
+    if (!fromButton && options().length) setActive(Math.min(active, options().length - 1));
+  }
   list.addEventListener('click', event => {
     const clear = event.target.closest('[data-clear]');
     if (clear) { local.removeItem(RECENT[clear.dataset.clear].name); render(); input.focus(); return; }
+    const remove = event.target.closest('[data-remove]');
+    if (remove) { forgetSearch(remove.dataset.remove); return; }
     const item = event.target.closest('[role="option"]');
     if (item) choose(item);
   });
@@ -178,6 +212,10 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       if (openFilm) { close(); openFilm(item.dataset.key, opener); } else location.href = `/watchlist?film=${encodeURIComponent(item.dataset.key)}`;
     } else if (item.dataset.person) {
       location.href = `/watchlist?q=${encodeURIComponent(item.dataset.person)}`;
+    } else if (item.dataset.collection) {
+      location.href = collectionHref(item.dataset.collection);
+    } else if (item.dataset.keyword) {
+      location.href = keywordHref(item.dataset.keyword);
     } else if (item.dataset.tmdb) {
       const film = await outsideFilm(item);
       if (!film) return;
