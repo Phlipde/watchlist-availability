@@ -1,6 +1,8 @@
 // The sections of the stats page, one function each. They only draw what computeStats returned; nothing is calculated here.
 import {escapeHtml as esc} from './ui.js';
 import {baseExtra} from './filtering.js';
+import {runtimeText} from './endtime.js';
+import {ratingText, ratingsOf} from './rating.js';
 import {AVAILABILITY, AVAILABILITY_LABEL} from './statistics.js';
 
 const number = value => Number(value).toLocaleString('en');
@@ -55,7 +57,7 @@ function filmRows(films, noteOf, base) {
   if (!films.length) return '<p class="empty">Nothing yet.</p>';
   return `<ol class="film-rows">${films.slice(0, 8).map(film => `<li><a href="/watchlist?film=${encodeURIComponent(film.key)}">${posterOf(base, film.poster_path)}<span class="film-row-text"><span class="film-row-title">${esc(film.title)}${film.year ? ` <span class="muted">(${esc(String(film.year))})</span>` : ''}</span><span class="muted">${esc(noteOf(film))}</span></span></a></li>`).join('')}</ol>`;
 }
-const ratingNote = film => [film.letterboxd_rating ? `★ ${Number(film.letterboxd_rating).toFixed(1)}` : '', film.runtime ? `${Math.floor(film.runtime / 60)} h ${String(film.runtime % 60).padStart(2, '0')}` : ''].filter(Boolean).join(' · ');
+const ratingNote = film => [ratingText(ratingsOf(film).find(part => part.short === 'LB')), runtimeText(film.runtime)].filter(Boolean).join(' · ');
 
 export function nextUp(stats, {imageBaseUrl}) {
   const series = stats.collectionsPlanner.slice(0, 8).map(item => `<li><a href="${esc(anyService({collection: item.name}))}"><span class="film-row-text"><span class="film-row-title">${esc(item.name)}</span><span class="muted">${item.films} films · ~${number(item.hours)} h · ${item.inOwn === item.films ? 'all' : `${item.inOwn} of ${item.films}`} on your subscriptions</span></span></a></li>`).join('');
@@ -107,14 +109,14 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
   const card = (title, body, note = '') => `<div class="stats-card"><h3>${esc(title)}</h3>${note ? `<p class="hint">${note}</p>` : ''}${body}</div>`;
   const decadeNote = o.unknownYears ? `${plural(o.unknownYears, 'film')} without a confirmed release year are left out.` : '';
   const keywords = stats.keywords.slice(0, 15);
-  const gaps = list => list.map(item => `<li><a href="/watchlist?film=${encodeURIComponent(item.film.key)}">${esc(item.film.title)}</a> <span class="muted">★ ${Number(item.film.letterboxd_rating).toFixed(1)} · TMDB ${Number(item.film.rating).toFixed(1)}</span></li>`).join('');
+  const gaps = list => list.map(item => `<li><a href="/watchlist?film=${encodeURIComponent(item.film.key)}">${esc(item.film.title)}</a> <span class="muted">${ratingsOf(item.film).map(ratingText).join(' · ')}</span></li>`).join('');
   // The tiles count the watchlist (released films); these charts add the films coming soon.
   const base = `${number(o.total - o.comingSoon)} films on the watchlist${o.comingSoon ? ` and the +${number(o.comingSoon)} coming soon` : ''}. Select a bar to open those films.`;
   return section('What does my list look like?', base,
     `<div class="stats-grid">
       ${card('Genres', bars(stats.genres.map(genre => [genre.name, genre.total]), o.total, {hrefOf: name => anyService({genre: name})}), 'A film can have several genres.')}
       ${card('Decades', bars(stats.decades, o.total, {limit: 20, hrefOf: name => anyService({from: String(name).slice(0, 4), to: Number(String(name).slice(0, 4)) + 9})}), decadeNote)}
-      ${card('Runtime', histogram(stats.runtimeHistogram, {unit: value => `${Math.round(value)} min`, hrefOf: bin => anyService({...(bin.from ? {runtimeMin: bin.from} : {}), ...(Number.isFinite(bin.to) ? {max: bin.to - 1} : {})})}))}
+      ${card('Runtime', histogram(stats.runtimeHistogram, {unit: value => `${Math.round(value)} min`, hrefOf: bin => anyService({...(bin.from ? {min: bin.from} : {}), ...(Number.isFinite(bin.to) ? {max: bin.to - 1} : {})})}))}
       ${card('Letterboxd rating', histogram(stats.ratingHistogram, {unit: value => value.toFixed(2), hrefOf: bin => anyService({rating: `lb:${bin.from}`})}), stats.withoutRating ? `${plural(stats.withoutRating, 'film')} without a rating are not counted.` : '')}
       ${card('Age rating', bars(stats.ageRatings, o.total, {hrefOf: name => anyService({ages: name})}), ageNote)}
       ${card('Language and country', `${sentence(stats.languages, o.total, nameOfLanguage, code => anyService({lang: code}))}${sentence(stats.countries, o.total, nameOfCountry, code => anyService({origin: code}))}`)}

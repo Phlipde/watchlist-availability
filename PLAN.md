@@ -837,7 +837,7 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 Vorgabe mit zehn Wireframes in `docs/PLAN-filter-ui.md`. Keine Funktion darf verloren gehen.
 - [x] G1 (P1) Hauptansicht (W1), Dienstwahl als eigene Ansicht mit Apply/Cancel (W2), Kosten als 2×2-Raster (W3), aktive Filter als Chips, fester Fuß, klare Suchfelder.
 - [x] G2 (P2) (Abweichungen: Kosten bleibt Einfachwahl, nur die Dienstwahl hat Apply/Cancel, „Content & origin“ ist die erste Gruppe unter More filters; eigene Dienste stehen nicht mehr in der Adresse, geteilte Links folgen den Diensten des Öffnenden) Genre (W4), Laufzeit mit Vorgaben und Slider (W5), Jahrzehnte (W6), Bewertung (W7), „More“ gruppiert (W8), keine Treffer (W10).
-- [ ] G3 (P3) Fertige Kombinationen, Zufallsfilm mit allen Filtern, Dienst-Priorität als Sortierung, „Newly added“, Filterverlauf, Sortierungen nach Abschnitt 7.
+- [x] G3 (P3) (gebaut: Sortierungen Popularity, A–Z, Most of your services, „Newly added“ nach Datum; Ansichten Free to watch, Movie night, Short film; „Recent“ mit den letzten 5 Kombinationen; Pick for me hält alle Filter ein. Ausgelassen: Ansicht „Tonight“, die Startseite ist es schon) Fertige Kombinationen, Zufallsfilm mit allen Filtern, Dienst-Priorität als Sortierung, „Newly added“, Filterverlauf, Sortierungen nach Abschnitt 7.
 
 ## Nicht im Plan (frühere Ideen)
 

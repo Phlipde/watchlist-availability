@@ -241,7 +241,8 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
   function readUrl(params) {
     setCost(params.get('cost') || 'all', false);
     if (params.get('unavailable') === '1') $('show-unavailable').checked = true;
-    panels.setRuntime(params.get('min') || 0, params.get('max') || 0, false);
+    // ?runtimeMin= is the old name of ?min= (stats links before 2026-12).
+    panels.setRuntime(params.get('min') || params.get('runtimeMin') || 0, params.get('max') || 0, false);
     const maxVotes = /^\d+$/.test(params.get('maxvotes') || '') ? params.get('maxvotes') : '0';
     $('max-votes').value = maxVotes;
     $('max-votes').dataset.text = maxVotes === '0' ? '' : Number(maxVotes).toLocaleString('en');
@@ -267,6 +268,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     set('rated', $('only-rated').checked ? '1' : '');
     set('maxvotes', $('max-votes').value === '0' ? '' : $('max-votes').value);
     url.searchParams.delete('rating');
+    url.searchParams.delete('runtimeMin');
     set('genre', [...state.genres.include].join(','));
     set('nogenre', [...state.genres.exclude].join(','));
     set('genremode', $('genre-mode').value === 'all' && state.genres.include.size > 1 ? 'all' : '');

@@ -115,5 +115,5 @@ def test_one_control_per_range(app_server, page):
     # A link can still carry any value; it shows as a chip and in the summary.
     page.goto(app_server["url"] + "/watchlist?max=100&tmdb=6.5")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
-    expect(page.locator("#runtime-summary")).to_have_text("≤ 100 min")
+    expect(page.locator("#runtime-summary")).to_have_text("≤ 1h 40m")
     expect(page.locator("#rating-summary")).to_have_text("TMDB 6.5+")

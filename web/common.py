@@ -15,11 +15,14 @@ SORTS = [
     ("priority", "Priority", "Best rated", "Favorites first, then the Letterboxd rating."),
     ("letterboxd", "Letterboxd rating", "Best rated", "Highest average rating on Letterboxd first."),
     ("rating", "TMDB rating", "Best rated", "Highest TMDB score first."),
+    ("popularity", "Popularity", "By film", "Most popular on TMDB first."),
     ("runtime", "Shortest first", "By film", "Shortest runtime first."),
     ("year-desc", "Newest first", "By film", "Latest release year first."),
+    ("title", "A–Z", "By film", "Alphabetical by title."),
     ("recent", "Recently added", "By availability", "Last added to your Letterboxd watchlist first."),
     ("oldest", "Longest on the list", "By availability", "First added to your Letterboxd watchlist first."),
-    ("new", "New", "By availability", "Most recently added by a service first."),
+    ("new", "Newly added", "By availability", "Newest on one of your services first."),
+    ("services", "Most of your services", "By availability", "Films on more of your ticked services first."),
     ("random", "Random", "Other", "Shuffled; the order stays while you browse."),
 ]
 
