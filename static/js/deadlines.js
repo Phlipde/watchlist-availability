@@ -1,11 +1,12 @@
 // The banner for a renewal or cancellation date that is at most a week away (dates the user entered).
 // "Remind me tomorrow" and "Dismiss" are remembered in this browser only.
+import {locale} from './i18n.js';
 import {local} from './profile-storage.js';
 const KEY = 'deadlineSnooze';
 const read = () => { try { return JSON.parse(local.getItem(KEY) || '{}'); } catch { return {}; } };
 
 export function dayText(iso) {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'});
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), {dateStyle: 'medium'});
 }
 
 export function whenText(days) {

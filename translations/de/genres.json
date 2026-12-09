@@ -1,0 +1,21 @@
+{
+  "Action": "Action",
+  "Adventure": "Abenteuer",
+  "Animation": "Animation",
+  "Comedy": "Komödie",
+  "Crime": "Krimi",
+  "Documentary": "Dokumentarfilm",
+  "Drama": "Drama",
+  "Family": "Familie",
+  "Fantasy": "Fantasy",
+  "History": "Historie",
+  "Horror": "Horror",
+  "Music": "Musik",
+  "Mystery": "Mystery",
+  "Romance": "Liebesfilm",
+  "Science Fiction": "Science-Fiction",
+  "TV Movie": "TV-Film",
+  "Thriller": "Thriller",
+  "War": "Kriegsfilm",
+  "Western": "Western"
+}

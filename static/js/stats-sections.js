@@ -1,11 +1,12 @@
 // The sections of the stats page, one function each. They only draw what computeStats returned; nothing is calculated here.
+import {locale} from './i18n.js';
 import {escapeHtml as esc} from './ui.js';
 import {baseExtra} from './filtering.js';
 import {runtimeText} from './endtime.js';
 import {ratingText, ratingsOf} from './rating.js';
 import {AVAILABILITY, AVAILABILITY_LABEL} from './statistics.js';
 
-const number = value => Number(value).toLocaleString('en');
+const number = value => Number(value).toLocaleString(locale());
 const percent = (part, whole) => (whole ? Math.round(part / whole * 100) : 0);
 const CHANGE_WORDS = {added: 'new on', removed: 'gone from', now_free: 'now free on', now_paid: 'no longer free on'};
 const plural = (count, word) => `${number(count)} ${word}${count === 1 ? '' : 's'}`;
@@ -177,7 +178,7 @@ export function wirePeople(stats, root) {
 
 export function changes(stats, now) {
   const c = stats.changes;
-  const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'});
+  const day = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'});
   if (!c.added30 && !c.removed30 && !c.weeks.some(week => week.added || week.removed) && !stats.recentChanges.length) {
     return section('What has changed?', '', '<p class="empty">No changes recorded yet. After the next scans you will see here which films are new on your services or gone from them. A film counts as gone only after two scans in a row without it.</p>');
   }

@@ -3,7 +3,7 @@
 import json
 import re
 
-from . import config, costs, providers, validation
+from . import config, costs, i18n, providers, validation
 from .store import REGIONS_SETTING, Store
 from .store_schema import is_profile_setting
 
@@ -117,6 +117,12 @@ class AppSettings:
         return self._get("together_visible") == "1"
 
     @property
+    def language(self) -> str:
+        """The language the profile chose ("en", "de", "pl"), or "" to follow the browser."""
+        stored = self._get("language") or ""
+        return stored if i18n.valid_language(stored) else ""
+
+    @property
     def notify_events(self) -> dict[str, bool]:
         try:
             stored = json.loads(self._get("notify_events") or "{}")
@@ -192,6 +198,7 @@ class AppSettings:
             "notify_token_set": bool(self.notify_token),
             "notify_events": self.notify_events,
             "together_visible": self.together_visible,
+            "language": self.language,
             "subscriptions": self.subscriptions(),
             "tmdb_api_key_set": bool(self.tmdb_api_key),
         }
@@ -216,6 +223,7 @@ class AppSettings:
                     "notify_kind",
                     "notify_url",
                     "notify_events",
+                    "language",
                 }:
                     self.update({key: value})
                 elif key == "together_visible":  # stored as "1" or ""; anything else means no consent
@@ -313,6 +321,11 @@ class AppSettings:
             if not isinstance(changes["together_visible"], bool):
                 raise ValueError("Showing your watchlist in Together must be true or false.")
             validated["together_visible"] = "1" if changes["together_visible"] else ""
+        if "language" in changes:
+            language = changes["language"] or ""
+            if language and not i18n.valid_language(language):
+                raise ValueError("Unsupported language.")
+            validated["language"] = language
         if "weekly_hours" in changes:
             try:
                 hours = float(changes["weekly_hours"])

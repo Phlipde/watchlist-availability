@@ -37,6 +37,7 @@ PROFILE_SETTING_KEYS = frozenset(
         "notify_events",
         "notify_state",
         "together_visible",  # "1": friends may merge this profile's list in Together (plan F5)
+        "language",  # en/de/pl; empty: the browser's Accept-Language decides (docs/PLAN-sprachen.md)
     }
 )
 PROFILE_SETTING_PREFIXES = ("subscriptions:", "subscription_costs:")

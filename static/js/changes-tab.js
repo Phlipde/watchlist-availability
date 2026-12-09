@@ -1,4 +1,5 @@
 // The Changes tab of the watchlist (every stored change, newest first, filterable) and the Films | Changes tabs.
+import {locale} from './i18n.js';
 import {escapeHtml, numberText} from './ui.js';
 import {filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
@@ -28,7 +29,7 @@ export function createChangesTab({state}) {
       const title = escapeHtml(change.title) + (change.year ? ` (${numberText(change.year)})` : '');
       const film = known.has(change.film_key) ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, change.film_key))}" data-key="${escapeHtml(change.film_key)}">${title}</a>` : title;
       const event = CHANGE_PILLS[change.change] || '';
-      return `<tr><td>${new Date(change.created * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'})}</td><td>${film}</td><td>${escapeHtml(change.provider)}</td><td>${event}</td></tr>`;
+      return `<tr><td>${new Date(change.created * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'})}</td><td>${film}</td><td>${escapeHtml(change.provider)}</td><td>${event}</td></tr>`;
     }).join('') || `<tr><td colspan="4" class="empty">${query ? 'No change matches the search.' : 'No changes in the last 30 days.'}</td></tr>`;
     document.getElementById('tab-changes-count').textContent = rows.length;
   }

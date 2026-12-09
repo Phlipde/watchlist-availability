@@ -1,4 +1,5 @@
 // Films seen: one entry per viewing (/api/seen). The page keys them by the film key, which is the TMDB id.
+import {locale} from './i18n.js';
 import {send} from './own-list.js';
 
 // Today in the local time zone, as YYYY-MM-DD (the date field's format).
@@ -15,7 +16,7 @@ export function stars(rating) {
 // "Watched 14 Jan 2027 · ★★★★" or "Watched some day".
 export function viewingText(entry) {
   const day = entry.seen_on
-    ? new Date(`${entry.seen_on}T12:00:00`).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})
+    ? new Date(`${entry.seen_on}T12:00:00`).toLocaleDateString(locale(), {day: 'numeric', month: 'short', year: 'numeric'})
     : 'some day';
   return [`Watched ${day}`, stars(entry.rating)].filter(Boolean).join(' · ');
 }

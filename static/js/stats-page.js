@@ -1,3 +1,4 @@
+import {lang, locale} from './i18n.js';
 import {computeStats} from './stats-compute.js';
 import {toCheckCount} from './filtering.js';
 import {mountServiceTable} from './service-table-view.js';
@@ -5,13 +6,13 @@ import {changes, distribution, head, nextUp, people, subscriptions, wirePeople} 
 
 const config = window.STATS_PAGE;
 const root = document.getElementById('stats-root');
-const languageName = new Intl.DisplayNames(['en'], {type: 'language'});
-const countryName = new Intl.DisplayNames(['en'], {type: 'region'});
+const languageName = new Intl.DisplayNames([lang()], {type: 'language'});
+const countryName = new Intl.DisplayNames([lang()], {type: 'region'});
 const named = (names, code) => { try { return names.of(code) || code; } catch { return code; } };
 const WEEK = 7 * 24 * 3600;
 
 function render(stats, scan) {
-  const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'});
+  const day = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'});
   document.getElementById('stats-meta').textContent = `Watchlist scan of ${day(scan.created)} · ${config.country}`;
   const old = Date.now() / 1000 - scan.created > WEEK
     ? `<p class="state-note">The data is from ${day(scan.created)}. Open the <a href="/watchlist">Watchlist</a> to scan again.</p>` : '';
