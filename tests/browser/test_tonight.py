@@ -105,4 +105,4 @@ def test_chips_saved_before_they_moved_into_the_dialog_filter_nothing(app_server
     page.evaluate("localStorage.setItem('p1:tonightChips', JSON.stringify(['mood-light', 'week']))")
     page.reload()
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"], timeout=15000)
-    expect(page.locator("#more-rows")).to_have_count(0)  # one row: no "More rows" button
+    expect(page.locator("#rows-sentinel")).to_have_count(0)  # one row: nothing more to load

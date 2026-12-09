@@ -135,7 +135,7 @@ export function filmCard(film, section, context) {
   const bar = `<div class="poster-actions" role="group" aria-label="Actions: ${title}">${act(`data-compare="${escapeHtml(key)}"`, 'ti-layout-columns', context.compareKeys.has(key) ? 'Remove from comparison' : 'Add to comparison')}${act(`data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', hidden ? 'Bring back' : 'Not now: off Tonight and suggestions for 30 days')}${act(`data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', watched ? 'Unhide' : 'Hide: stays hidden until you unhide it')}</div>`;
   // The title comes first in the source (and for the keyboard); the CSS draws the poster on top. The title link covers
   // the whole card (see .film-open::after); the heart, the bar and the line sit above it.
-  return `<article class="film${grey}${watched ? ' is-watched' : ''}" data-key="${escapeHtml(key)}" data-section="${section}"><div class="film-info"><h3 class="film-title">${filmLink(film, key, pageHref)}</h3><p class="year">${meta}</p>${reasonLine(film, context)}<div class="card-foot">${wayLine(film, key, context)}</div>${favoriteControls}</div><div class="poster"><label class="comparison-toggle"><input class="comparison-check" type="checkbox" aria-label="Compare ${title}" ${compareChecked}><span aria-hidden="true">Compare</span></label>${badge}${favoriteButton}${poster}${bar}</div></article>`;
+  return `<article class="film${grey}${watched ? ' is-watched' : ''}" data-key="${escapeHtml(key)}" data-section="${section}"><div class="film-info"><h3 class="film-title">${filmLink(film, key, pageHref)}</h3><p class="year">${meta}</p>${reasonLine(film, context)}${noteLine(film, context)}<div class="card-foot">${wayLine(film, key, context)}</div>${favoriteControls}</div><div class="poster"><label class="comparison-toggle"><input class="comparison-check" type="checkbox" aria-label="Compare ${title}" ${compareChecked}><span aria-hidden="true">Compare</span></label>${badge}${favoriteButton}${poster}${bar}</div></article>`;
 }
 
 export function unavailableCard(film, selected, pageHref = 'http://localhost/') {
@@ -148,6 +148,12 @@ export function unavailableCard(film, selected, pageHref = 'http://localhost/') 
 const reasonLine = (film, context) => {
   const reason = searchReason(film, context.query || '');
   return reason ? `<p class="search-reason">${escapeHtml(reason)}</p>` : '';
+};
+
+// Tonight's Top picks say why the film is there (context.cardNote, from pickReason); one muted line, nothing when empty.
+const noteLine = (film, context) => {
+  const note = context.cardNote ? context.cardNote(film) : '';
+  return note ? `<p class="film-note">${escapeHtml(note)}</p>` : '';
 };
 
 // The table view: one row per film, the title is the link to the details.
