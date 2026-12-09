@@ -191,14 +191,17 @@ function shuffleRank(key, seed) {
   return hash >>> 0;
 }
 
-// The nine sorts of the filter bar (names in web/routes.py SORTS). context: favorites (Map, for
-// "priority") and seed (number, for "random").
+// The sorts of the filter bar (names in web/common.py SORTS). context: favorites (Map, for "priority"),
+// selected (Set, for "new" and "services") and seed (number, for "random").
 export function sortFilms(films, order, context = {}) {
   const byTitle = (a, b) => String(a.title).toLowerCase().localeCompare(String(b.title).toLowerCase());
   const letterboxd = (a, b) => last(numberOrNull(b.letterboxd_rating)) - last(numberOrNull(a.letterboxd_rating));
   const tmdb = (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0);
   const favorite = film => Number(Boolean(context.favorites?.has(filmKey(film))));
-  const added = film => Number((film.provider_changes?.added || []).length > 0);
+  // When a ticked service last added the film (0 for none). shortcut: `since` is the newest added or removed change
+  // of the film, so a film that also left another service later sorts by that date; the server keeps no date per offer.
+  const addedAt = film => (selectedChanges(film, context.selected || new Set()).added.length ? Number(film.provider_changes.since) || 0 : 0);
+  const onServices = film => Object.keys(film.providers || {}).filter(provider => context.selected?.has(provider)).length;
   const compare = {
     // Favorites first, then the community's rating, then TMDB's.
     priority: (a, b) => favorite(b) - favorite(a) || letterboxd(a, b) || tmdb(a, b),
@@ -210,7 +213,10 @@ export function sortFilms(films, order, context = {}) {
     recent: (a, b) => (numberOrNull(a.watchlist_position) ?? Infinity) - (numberOrNull(b.watchlist_position) ?? Infinity),
     // The film that has waited longest (highest position) first.
     oldest: (a, b) => (numberOrNull(b.watchlist_position) ?? -Infinity) - (numberOrNull(a.watchlist_position) ?? -Infinity),
-    new: (a, b) => added(b) - added(a) || letterboxd(a, b),
+    new: (a, b) => addedAt(b) - addedAt(a) || letterboxd(a, b),
+    services: (a, b) => onServices(b) - onServices(a) || letterboxd(a, b),
+    popularity: (a, b) => last(numberOrNull(b.popularity)) - last(numberOrNull(a.popularity)),
+    title: () => 0,
     random: (a, b) => shuffleRank(filmKey(a), context.seed || 0) - shuffleRank(filmKey(b), context.seed || 0),
   }[order] || (() => 0);
   return [...films].sort((a, b) => compare(a, b) || byTitle(a, b));

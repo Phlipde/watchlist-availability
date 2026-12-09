@@ -7,7 +7,7 @@ import {filmHref, renderResults, runtimeText} from './rendering.js';
 import './register-sw.js';
 import './icons.js';
 import './profile-switch.js';
-import {renderViews, wireViews} from './saved-views.js';
+import {noteFilters, renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
 import {baseCounts, baseExtra, comingSoon, commonKeywords, hiddenFlagKeys, relaxationCounts, elsewhereOnServices, filmKey, filterFilms, sortRatings, toCheckCount} from './filtering.js';
@@ -377,6 +377,7 @@ const state = createAppState();
       });
       filterBar.writeUrl(url);
       history.replaceState({}, '', url);
+      noteFilters(url.search, () => filterBar.activeChips().map(chip => chip.text).join(' · '));  // "Recent" in Views
     }
     // Only 'input': a 'change' event also fires when a text field loses focus, and redrawing the
     // cards at that moment (on mousedown) swallowed the first click on a card or a star.

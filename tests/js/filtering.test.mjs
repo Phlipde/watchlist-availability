@@ -143,6 +143,22 @@ test('the eight sorts: priority, runtime, recently added, newly available, rando
   assert.deepEqual(titles(sortFilms(list, 'random', {seed: 7})), titles(sortFilms([...list].reverse(), 'random', {seed: 7})));
 });
 
+test('newly added, most of your services, popularity and A-Z', () => {
+  const list = [
+    {key: '1', title: 'beta', letterboxd_rating: 3, popularity: 5, providers: {Netflix: ['flatrate'], Arte: ['free'], Mubi: ['flatrate']}},
+    {key: '2', title: 'Alpha', letterboxd_rating: 4, popularity: 50, providers: {Netflix: ['flatrate']}, provider_changes: {added: ['Netflix'], removed: [], since: 100}},
+    {key: '3', title: 'Gamma', letterboxd_rating: 2, providers: {Netflix: ['flatrate'], Arte: ['free']}, provider_changes: {added: ['Netflix'], removed: [], since: 300}},
+    // Added by a service that is not ticked, or only removed from one: not "newly added" for you.
+    {key: '4', title: 'Delta', letterboxd_rating: 5, popularity: 20, providers: {Sky: ['flatrate']}, provider_changes: {added: ['Sky'], removed: [], since: 900}},
+    {key: '5', title: 'Epsilon', letterboxd_rating: 1, popularity: 1, providers: {}, provider_changes: {added: [], removed: ['Netflix'], since: 999}},
+  ];
+  const selected = new Set(['Netflix', 'Arte', 'Mubi']);
+  assert.deepEqual(titles(sortFilms(list, 'new', {selected})), ['Gamma', 'Alpha', 'Delta', 'beta', 'Epsilon']);
+  assert.deepEqual(titles(sortFilms(list, 'services', {selected})), ['beta', 'Gamma', 'Alpha', 'Delta', 'Epsilon']);
+  assert.deepEqual(titles(sortFilms(list, 'popularity')), ['Alpha', 'Delta', 'beta', 'Epsilon', 'Gamma']);  // no value: last
+  assert.deepEqual(titles(sortFilms(list, 'title')), ['Alpha', 'beta', 'Delta', 'Epsilon', 'Gamma']);
+});
+
 test('counts per option leave their own filter out; the best way out of an empty result', () => {
   const ctx = context(['Netflix', 'Arte', 'Apple TV Store']);
   const filters = {...baseFilters, genres: {include: ['Comedy'], exclude: []}, maxRuntime: 90};

@@ -58,15 +58,25 @@ def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
-    page.goto(app_server["url"] + "/watchlist?availability=rent_buy&runtimeMin=60&sort=oldest")
+    page.goto(app_server["url"] + "/watchlist?availability=rent_buy&min=60&sort=oldest")
     chip = page.locator("#filter-chips .filter-chip", has_text="Best way: Rent or buy only")
     expect(chip).to_be_visible()
-    expect(page.locator("#filter-chips .filter-chip", has_text="Runtime: 60 min and longer")).to_be_visible()
+    expect(page.locator("#filter-chips .filter-chip", has_text="Runtime from: 60 min")).to_be_visible()
     assert "availability=rent_buy" in page.url
     chip.locator(".chip-remove").click()
     expect(chip).to_have_count(0)
     assert "availability=" not in page.url
     page.get_by_role("button", name="Remove all").click()
+    expect(page).not_to_have_url(re.compile(r"min=60"))
+
+
+def test_old_runtime_min_links_become_the_runtime_filter(app_server, page):
+    expect = playwright_api.expect
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.goto(app_server["url"] + "/watchlist?runtimeMin=60")
+    expect(page.locator("#filter-chips .filter-chip", has_text="Runtime from: 60 min")).to_have_count(1)
+    expect(page).to_have_url(re.compile(r"[?&]min=60"))
     assert "runtimeMin" not in page.url
 
 

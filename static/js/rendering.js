@@ -3,7 +3,7 @@ import {SECTION_KINDS, filmKey, searchReason, sectionProviders, selectedChanges}
 import {TYPE_ICON, bestWay, catalogues, wayText} from './bestway.js';
 import {logoStackHtml} from './logo-stack.js';
 import {endTime, runtimeText} from './endtime.js';
-import {ratingHtml, ratingsOf} from './rating.js';
+import {ratingHtml, ratingText, ratingsOf} from './rating.js';
 
 export {runtimeText};
 
@@ -153,7 +153,7 @@ export function filmTable(films, context) {
   const pageHref = context.pageHref || 'http://localhost/';
   const rows = films.map(film => {
     const key = filmKey(film);
-    const rating = numberText(film.letterboxd_rating) ? `★ ${Number(film.letterboxd_rating).toFixed(1)}` : numberText(film.rating) ? `TMDB ${Number(film.rating).toFixed(1)}` : '';
+    const rating = ratingText(ratingsOf(film)[0]);
     // The same logos as on the card (your services, free elsewhere, abroad); with none, the way in words.
     const {way, items} = wayItems(film, context);
     const services = items.length ? logoStackHtml(items, {key}) : `<span class="muted">${escapeHtml(wayText(way))}</span>`;

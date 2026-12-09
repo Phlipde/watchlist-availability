@@ -1,11 +1,19 @@
 // Saved views ("Movie night with Lea"): a name and the filters of the watchlist address, kept in this browser.
 import {local, storageFor} from './profile-storage.js';
+import {pushRecent} from './recent.js';
 const KEY = 'savedViews';
+const RECENT_KEY = 'recentFilters';
+export const RECENT_CAP = 5;
+export const RECENT_DELAY = 2500;  // ms without a change before a combination counts (not every slider step)
 const escape = text => String(text).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 
 // Ready-made views: plain filter addresses, never stored or deleted. "Highly rated" is TMDB 7.5+ (the chip's
-// threshold); "hidden gem" means at most 2,000 TMDB votes; "short" is the 90 minute runtime option.
+// threshold); "hidden gem" means at most 2,000 TMDB votes; "short" is the 90 minute runtime option. Without
+// providers= a link means your own services, and seen films stay out unless asked for.
 export const BUILTIN_VIEWS = [
+  {name: 'Free to watch', search: '?cost=free'},
+  {name: 'Movie night', search: '?tmdb=7.5'},
+  {name: 'Short film', search: '?max=100'},
   {name: 'Hidden gems', search: '?tmdb=7.5&maxvotes=2000'},
   {name: 'Short but highly rated', search: '?max=90&tmdb=7.5'},
   {name: 'Only on one of my services', search: '?minproviders=only1'},
@@ -42,6 +50,47 @@ export function saveView(name, search, views = loadViews(), storage = local) {
   storage.setItem(KEY, JSON.stringify(next));
   return next;
 }
+
+// The same filters in any order: "?b=2&a=1" and "?a=1&b=2" are one combination.
+export function sameSearch(a, b) {
+  const norm = search => { const params = new URLSearchParams(viewSearch(search)); params.sort(); return params.toString(); };
+  return norm(a) === norm(b);
+}
+
+// Filter history: the last RECENT_CAP combinations [{search, label}], newest first, kept per profile.
+export function loadRecent(storage = local) {
+  try {
+    const list = JSON.parse(storage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(item => typeof item?.search === 'string' && typeof item?.label === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+// label: the active chips in words ("Cost: Free · TMDB: 7.5+"); an address without filters is not stored.
+export function pushRecentFilters(search, label, storage = local) {
+  const clean = viewSearch(search);
+  const list = loadRecent(storage);
+  if (!clean || !label) return list;
+  const next = pushRecent(list, {search: clean, label: label.slice(0, 80)}, RECENT_CAP, (a, b) => sameSearch(a.search, b.search));
+  storage.setItem(RECENT_KEY, JSON.stringify(next));
+  return next;
+}
+
+// The recent combinations that are not a saved or ready-made view already.
+export const recentToShow = (recent, views) => recent.filter(item => ![...BUILTIN_VIEWS, ...views].some(view => sameSearch(view.search, item.search)));
+
+let recentTimer;
+// Called on every filter change; stores the combination once it has stayed put for RECENT_DELAY.
+export function noteFilters(search, labelOf) {
+  clearTimeout(recentTimer);
+  recentTimer = setTimeout(() => pushRecentFilters(search, labelOf()), RECENT_DELAY);
+}
+
+const recentHtml = (recent, views) => {
+  const rows = recentToShow(recent, views).map(item => `<div class="menu-row"><a class="menu-item" href="/watchlist${escape(item.search)}" data-recent-view>${escape(item.label)}</a></div>`).join('');
+  return rows ? `<div class="menu-group">Recent</div>${rows}` : '';
+};
 
 // "Copy to profile …": the view joins the other profile's views on this device (same name: replaced).
 export function copyView(view, storage) {
@@ -86,7 +135,7 @@ export function renderViews(container, {canSave = false, search = ''} = {}) {
     const pop = document.getElementById('views-pop');
     if (pop) {
       const own = viewsMenuHtml(views, otherProfiles());
-      document.getElementById('views-menu').innerHTML = builtinViewsHtml() + (own ? `<div class="menu-group">Your views</div>${own}` : '');
+      document.getElementById('views-menu').innerHTML = builtinViewsHtml() + (own ? `<div class="menu-group">Your views</div>${own}` : '') + recentHtml(loadRecent(), views);
       pop.hidden = false;
     }
     return;

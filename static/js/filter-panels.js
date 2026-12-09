@@ -1,8 +1,9 @@
 // The panels of the filter bar for genre, runtime, year and rating (split out of filterbar.js).
 // Hidden inputs hold the values (FILTER_CONTROLS); these panels show and set them. Counts use facetCounts.
 import {escapeHtml} from './ui.js';
-import {DECADES, RUNTIME_PRESETS, RUNTIME_SPAN, cleanRange, decadesOf, durationText, ratingSummary, runtimePresetsOf} from './filters.js';
+import {DECADES, RUNTIME_PRESETS, RUNTIME_SPAN, cleanRange, decadesOf, ratingSummary, runtimePresetsOf} from './filters.js';
 import {facetCounts} from './filtering.js';
+import {runtimeText} from './endtime.js';
 
 const YEAR_MIN = 1920;
 const RUNTIME_CEILING = 600;
@@ -21,13 +22,13 @@ export function createFilterPanels({state, onChange}) {
   $('decade-chips').innerHTML = DECADES.map(([from, to, label]) => chip('decade', range(from, to), label)).join('');
 
   // ---- runtime: #runtime-min and #runtime-filter (the maximum, ?max=) ----------------------------------------
-  const runtimeText = (min, max) => (min && max ? `${min}–${max} min` : max ? `Up to ${durationText(max)}` : min ? `${min} min and longer` : '');
+  const rangeText = (min, max) => (min && max ? `${min}–${max} min` : max ? `Up to ${runtimeText(max)}` : min ? `${min} min and longer` : '');
   function setRuntime(min, max, notify = true) {
     const [low, high] = cleanRange(min, max, 1, RUNTIME_CEILING);
     $('runtime-min').value = String(low);
     $('runtime-min').dataset.text = low ? `${low} min` : '';
     $('runtime-filter').value = String(high);
-    $('runtime-filter').dataset.text = high ? `Up to ${durationText(high)}` : 'Any length';
+    $('runtime-filter').dataset.text = high ? `Up to ${runtimeText(high)}` : 'Any length';
     if (notify) onChange();
   }
   $('runtime-presets').addEventListener('click', event => {
@@ -176,7 +177,7 @@ export function createFilterPanels({state, onChange}) {
     $('runtime-high-field').value = max || '';
     $('runtime-low').value = String(Math.min(min, RUNTIME_SPAN));
     $('runtime-high').value = String(max ? Math.min(max, RUNTIME_SPAN) : RUNTIME_SPAN);
-    $('runtime-summary').textContent = runtimeText(min, max).replace(/^Up to /, '≤ ');
+    $('runtime-summary').textContent = rangeText(min, max).replace(/^Up to /, '≤ ');
     $('runtime-reset').hidden = !min && !max;
     const from = Number($('year-from').value) || 0;
     const to = Number($('year-to').value) || 0;
