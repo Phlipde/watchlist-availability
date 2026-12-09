@@ -66,7 +66,7 @@ def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips
     chip.locator(".chip-remove").click()
     expect(chip).to_have_count(0)
     assert "availability=" not in page.url
-    page.get_by_role("button", name="Clear filters").click()
+    page.get_by_role("button", name="Remove all").click()
     assert "runtimeMin" not in page.url
 
 
@@ -87,7 +87,9 @@ def test_stats_trends_link_to_the_watchlist(app_server, page):
     expect(page.locator("#results article").first).to_be_visible()
     page.go_back()
     page.locator("#trends").get_by_role("link", name="Plan a Netflix month").click()
-    expect(page).to_have_url(re.compile(r"/watchlist\?.*providers=Netflix"))
+    # Netflix is the profile's own service: ticked, and left out of the address (short links).
+    expect(page.locator("#services-button")).to_have_attribute("aria-label", "Services: 1 ticked")
+    expect(page).to_have_url(re.compile(r"/watchlist"))
 
 
 def test_language_and_country_names_open_the_watchlist_with_the_counted_films(app_server, page, monkeypatch):

@@ -93,6 +93,10 @@ def test_phone_filter_sheet_stays_open_while_choosing(app_server, page):
     for name, checked in (("Arte", True), ("Netflix", False), ("Netflix", True)):
         page.locator(f'#services-menu input[value="{name}"]').set_checked(checked)
         expect(page.locator("body")).to_have_class(re.compile("tools-open"))
+    # The services are a view of their own with their own foot; Apply takes the ticks and goes back.
+    expect(page.locator("#services-ticked")).to_have_text("2 services ticked")
+    expect(page.locator("#filter-sheet-done")).to_be_hidden()
+    page.locator("#services-apply").click()
     expect(page.locator("#filter-sheet-done")).to_have_text("Show 2 films")
     page.locator("#filter-sheet-done").click()
     expect(page.locator("body")).not_to_have_class(re.compile("tools-open"))
