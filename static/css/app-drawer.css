@@ -174,7 +174,8 @@ summary.offer-heading { cursor: pointer; }
 .film-modal-links .link-chip.is-external i { font-size: 14px; }
 @media (pointer: coarse) {
   .film-modal-links .link-chip.is-external { min-height: 44px; padding: 0 8px; }
-  .person-link { display: inline-block; line-height: 44px; }
+  /* 44px rows without inline-block: a name box broke "Cast: Al Pacino" / ", Robert De Niro" (the comma led the next line). */
+  .film-modal-credits { line-height: 44px; }
 }
 /* On a phone the main button stays in reach: the lower 20 % of the sheet is off screen until it is pulled up. */
 @media (max-width: 800px) {
