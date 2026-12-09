@@ -1,4 +1,5 @@
 // Pure facts about a film for the details drawer (no HTML, no DOM): times, ratings, offers, links.
+import {locale, genreLabel} from './i18n.js';
 import {numberText} from './ui.js';
 import {selectedChanges} from './filtering.js';
 import {catalogName, serviceGroup} from './catalog.js';
@@ -24,7 +25,7 @@ export function certificationText(certification, country) {
 
 export function metaLine(film, country, now) {
   const ends = now && endTime(film.runtime, now);
-  return [numberText(film.year, ''), [runtimeText(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).join(', ')]
+  return [numberText(film.year, ''), [runtimeText(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).map(genreLabel).join(', ')]
     .filter(Boolean).join(' · ');
 }
 
@@ -118,7 +119,7 @@ export function alternatives(film, own, primaryService) {
 }
 
 // "12 Nov" from epoch seconds (the app's dates are English everywhere: "27 Nov 2026").
-const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {day: 'numeric', month: 'short'});
 
 // "New on Netflix · noticed 12 Nov" / "Gone from Prime Video · noticed 14 Nov", only for the services that count.
 // The app only knows the scan that noticed a change, not when it happened: "noticed", never "since".

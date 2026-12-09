@@ -1,4 +1,5 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
+import {locale} from './i18n.js';
 import {showDeadlines} from './deadlines.js';
 import {bookingSheetHtml, onYoursLine, posterLinks} from './booking-sheet.js';
 const page = document.getElementById('subscriptions-page');
@@ -6,7 +7,7 @@ const country = page.dataset.country;
 const table = document.getElementById('subscriptions-table');
 const state = document.getElementById('save-state');
 const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', {dateStyle: 'medium'}) : 'Set date');
+const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), {dateStyle: 'medium'}) : 'Set date');
 const number = text => Number(String(text).replace(',', '.'));
 const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="Estimate. ${window.EST[key]}">~</span>`;
 let timer;

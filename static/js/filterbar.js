@@ -1,5 +1,6 @@
 // The filter bar of the watchlist page: cost, sort, age rating, "More filters", chips, counts and the address.
 // Pure counting lives in filtering.js; the services menu in service-picker.js, genre/runtime/year/rating in filter-panels.js.
+import {locale, genreLabel} from './i18n.js';
 import {local} from './profile-storage.js';
 import {escapeHtml} from './ui.js';
 import {COST, WITHOUT, activeFilters, clearFilter, ratingFromParams, resetFilters} from './filters.js';
@@ -125,8 +126,8 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     return [
       ...(ownSelection ? [] : [{attrs: 'data-services', text: serviceText, panel: 'services-pop', remove: () => services.setServices(mySubscriptions()), without: (f, c) => [f, {...c, selected: new Set(mySubscriptions())}]}]),
       ...(state.favoritesOnly ? [{attrs: 'data-favorites', text: 'Only favorites', panel: 'favorites-view', remove: () => setFavoritesOnly(false), without: (f, c) => [{...f, favoritesOnly: false}, c]}] : []),
-      ...[...state.genres.include].map(name => genre('include', name, name)),
-      ...[...state.genres.exclude].map(name => genre('exclude', name, `No ${name}`)),
+      ...[...state.genres.include].map(name => genre('include', name, genreLabel(name))),
+      ...[...state.genres.exclude].map(name => genre('exclude', name, `No ${genreLabel(name)}`)),
       ...activeFilters(document).map(({id, label, text}) => ({
         attrs: `data-filter-id="${id}"`, text: text ? `${label}: ${text}` : label, panel: PANELS[id] || 'more-filters', remove: () => removeControl(id),
         // "Here and abroad" only adds films, so leaving it out brings none back.
@@ -245,7 +246,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     panels.setRuntime(params.get('min') || params.get('runtimeMin') || 0, params.get('max') || 0, false);
     const maxVotes = /^\d+$/.test(params.get('maxvotes') || '') ? params.get('maxvotes') : '0';
     $('max-votes').value = maxVotes;
-    $('max-votes').dataset.text = maxVotes === '0' ? '' : Number(maxVotes).toLocaleString('en');
+    $('max-votes').dataset.text = maxVotes === '0' ? '' : Number(maxVotes).toLocaleString(locale());
     const {lb, tmdb} = ratingFromParams(params);
     panels.setRating('lb', lb, false);
     panels.setRating('tmdb', tmdb, false);

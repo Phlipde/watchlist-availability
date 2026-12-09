@@ -1,4 +1,5 @@
 // Tonight (the start page): rows of films, a context line, quick chips, "Pick for me" and the films that just left.
+import {locale} from './i18n.js';
 import {local} from './profile-storage.js';
 import {ago, escapeHtml, initials, numberText} from './ui.js';
 import {showDeadlines} from './deadlines.js';
@@ -129,7 +130,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     document.getElementById('tonight-gone-list').innerHTML = gone.map(entry => {
       const title = escapeHtml(entry.title) + (entry.year ? ` (${numberText(entry.year)})` : '');
       const name = entry.film ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, entry.key))}" data-key="${escapeHtml(entry.key)}">${title}</a>` : title;
-      return `<li>${name} · Gone from ${escapeHtml(entry.providers.join(', '))} ${new Date(entry.created * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'})} · ${escapeHtml(nowOnText(entry))}</li>`;
+      return `<li>${name} · Gone from ${escapeHtml(entry.providers.join(', '))} ${new Date(entry.created * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'})} · ${escapeHtml(nowOnText(entry))}</li>`;
     }).join('');
   }
   document.querySelector('.tonight-filters')?.addEventListener('click', event => {

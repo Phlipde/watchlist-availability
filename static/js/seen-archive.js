@@ -1,5 +1,6 @@
 // The Seen archive (/seen), pure: one entry per film from the viewings, the figures on top, sort, filters,
 // groups and the texts of a row. seen-page.js draws it; node tests it (tests/js/seen-archive.test.mjs).
+import {lang, locale} from './i18n.js';
 import {fold} from './search-match.js';
 
 export const SORTS = [
@@ -126,7 +127,7 @@ export function toggleFilter(filters, kind, value) {
   return {...filters, [kind]: list.includes(value) ? list.filter(item => item !== value) : [...list, value]};
 }
 
-const byTitle = (a, b) => a.title.localeCompare(b.title, 'en', {sensitivity: 'base', numeric: true});
+const byTitle = (a, b) => a.title.localeCompare(b.title, lang(), {sensitivity: 'base', numeric: true});
 // Films without the value go last in either direction.
 const missingLast = (a, b, pick, desc) => {
   const x = pick(a), y = pick(b);
@@ -151,7 +152,7 @@ export function sortFilms(films, sort) {
   return [...films].sort((a, b) => compare(a, b) || byTitle(a, b) || a.key.localeCompare(b.key));
 }
 
-const MONTH = new Intl.DateTimeFormat('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+const MONTH = new Intl.DateTimeFormat(locale(), {month: 'long', year: 'numeric', timeZone: 'UTC'});
 export const monthLabel = month => MONTH.format(new Date(`${month}-01T12:00:00Z`));
 
 // Groups by the newest day watched ("Day unknown" last); newest first, oldest first when sorted by oldest.
@@ -190,7 +191,7 @@ export function hoursText(minutes) {
 }
 export const groupText = group => [`${group.films.length} film${group.films.length === 1 ? '' : 's'}`, hoursText(group.minutes)].filter(Boolean).join(' · ');
 
-const DAY = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+const DAY = new Intl.DateTimeFormat(locale(), {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 export const dayText = day => (day ? DAY.format(new Date(`${day}T12:00:00Z`)) : 'Day unknown');
 
 // "1995 · Crime · 2h 50m": only the parts that are known.

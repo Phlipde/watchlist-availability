@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import requests  # noqa: F401
 from flask import Flask, g, jsonify, request
 
-from watchlist_app import config, costs, matches, notifications, tmdb  # noqa: F401
+from watchlist_app import config, costs, i18n, matches, notifications, tmdb  # noqa: F401
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -18,11 +18,14 @@ from web import api_data, api_scan, api_search, auth, feeds, pages
 from web.common import (  # noqa: F401
     PROFILE_COOKIE,
     SORTS,
+    active_language,
     active_settings,
     ago_text,
     page,
     status_overview,
     sync_status,
+    template_plural,
+    template_t,
     together_partners,
 )
 
@@ -244,7 +247,13 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time())
         # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
         seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
+        lang = active_language(settings)
         return {
+            "lang": lang,
+            "languages": i18n.LANGUAGES,
+            "i18n_catalog": i18n.catalog(lang),  # embedded in the page for static/js/i18n.js
+            "t": template_t(lang),
+            "plural": template_plural(lang),
             "header_country": s.country,
             "currency": costs.currency(s.country),  # "" outside the eurozone
             "small_image_base": tmdb._TMDB_LOGO_BASE_URL,  # thumbnails and logos in the search dialog
