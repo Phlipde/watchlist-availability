@@ -12,6 +12,7 @@ test('weights multiply: favorite x3, left recently x2, highly rated x1.5, skippe
   assert.equal(pickWeight({key: '2', rating: 7.5}), 1.5);
   assert.equal(pickWeight({key: '3', letterboxd_rating: 3.7, rating: 9}), 1);  // Letterboxd wins over TMDB
   assert.equal(pickWeight({key: '1'}, {favorites, skipped: {1: NOW}}), 3 * 0.2);
+  assert.equal(pickWeight({key: 'constructor'}, {skipped: {}}), 1);  // an object's own keys only
 });
 
 test('the choice follows the weights, with an injectable random', () => {

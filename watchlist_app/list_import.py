@@ -14,9 +14,19 @@ MAX_ROWS = 5000
 _IMDB_ID = re.compile(r"tt\d{1,10}")
 
 
+def _readable(text: str) -> None:
+    """A csv.Error (a field over 128 KB, a NUL byte) is a bad file for the person, not a server error."""
+    try:
+        for _ in csv.reader(io.StringIO(text)):
+            pass
+    except csv.Error as error:
+        raise ValueError("This file cannot be read as CSV.") from error
+
+
 def parse_list_csv(text: str) -> list[dict]:
     """Rows of a Letterboxd export (Name, Year) or an IMDb list (Const, Title, Year), newest first."""
     text = text.lstrip("﻿")
+    _readable(text)
     columns = next(csv.reader(io.StringIO(text)), [])
     if "Const" in columns:
         rows = list(csv.DictReader(io.StringIO(text)))
@@ -58,6 +68,7 @@ def parse_seen_csv(text: str) -> list[dict]:
     Each row: title, year, imdb_id, seen_on (None when the file has no watch date) and rating (0.5-5 or None).
     """
     text = text.lstrip("﻿")
+    _readable(text)
     columns = next(csv.reader(io.StringIO(text)), [])
     rows = list(csv.DictReader(io.StringIO(text)))
     if "Your Rating" in columns:  # IMDb: 1-10, halved to stars; the day it was rated stands for the viewing

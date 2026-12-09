@@ -125,9 +125,12 @@ class TestMigrationTo7:
         orphan = "INSERT INTO favorites (profile_id, movie_key, title) VALUES (7, 'lb:x', 'X')"
         _v6_database(path, monkeypatch, extra=[orphan])
         before = _dump(path)
+        older_copy = tmp_path / "old.sqlite3.pre-v7"  # e.g. layout 4, kept from the first refused start
+        older_copy.write_bytes(b"layout 4")
         with pytest.raises(RuntimeError, match=r"favorites\.profile_id -> profiles\.id': 1"):
             Store(path)
         assert _dump(path) == before
+        assert older_copy.read_bytes() == b"layout 4"  # not replaced by the half-way layout 6
         connection = sqlite3.connect(path)
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
         connection.close()
@@ -158,6 +161,14 @@ def test_the_orphan_check_counts_and_names_examples(tmp_path):
     connection.close()
     assert found["jobs.scan_id -> scans.id"] == (1, ["j"])
     assert sum(count for count, _ in found.values()) == 1
+
+
+def test_the_orphan_check_skips_relations_older_than_the_layout(tmp_path):
+    path = tmp_path / "layout1.sqlite3"
+    connection = sqlite3.connect(path)  # layout 1: favorites without profiles
+    connection.execute("CREATE TABLE favorites (movie_key TEXT, profile_id INTEGER)")
+    connection.close()
+    assert integrity.main(str(path)) == 0
 
 
 def test_a_new_database_is_layout_7_with_foreign_keys_on(tmp_path):
@@ -273,5 +284,8 @@ def test_purged_films_take_their_offers_along(store):
     store.save_bundle(949, {"details": {}, "providers": {"DE": {}, "FR": {}}}, fetched_at=1.0)
     store._write("DELETE FROM films WHERE tmdb_id = 949")
     assert store._read("SELECT count(*) FROM offers") == [(0,)]
+    before = store.matches_signature()
+    store.purge_old_films(before=10.0)
+    assert store.matches_signature() != before  # the status page shows film data: its cache must go
     with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
         store._write("INSERT INTO offers VALUES (1, 'DE', '{}')")

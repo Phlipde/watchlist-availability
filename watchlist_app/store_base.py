@@ -57,9 +57,11 @@ class StoreBase:
             self._db.executescript(f"BEGIN;\n{_SCHEMA}\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
             return
         version = max(version, 1)  # tables without a version: the baseline layout 1
-        if version < SCHEMA_VERSION and self.path != ":memory:":
+        copy_path = Path(f"{self.path}.pre-v{SCHEMA_VERSION}")
+        # An existing copy is kept: a refused upgrade leaves a half-way layout that must not replace it.
+        if version < SCHEMA_VERSION and self.path != ":memory:" and not copy_path.exists():
             # A migration cannot be undone: keep a copy of the old layout next to the database first.
-            with sqlite3.connect(f"{self.path}.pre-v{SCHEMA_VERSION}") as copy:
+            with sqlite3.connect(copy_path) as copy:
                 self._db.backup(copy)
             copy.close()
         for step in range(version + 1, SCHEMA_VERSION + 1):

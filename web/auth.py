@@ -156,7 +156,9 @@ def feed_owner(store: Store, profiles: list[dict], token: str | None) -> dict | 
         return None
     for profile in profiles:
         known = store.get_profile_setting(FEED_TOKEN_SETTING, profile_id=profile["id"])
-        if known and hmac.compare_digest(known, token):
+        if known and hmac.compare_digest(
+            known.encode(), token.encode()
+        ):  # bytes: a str compare refuses non-ASCII
             return profile
     return None
 

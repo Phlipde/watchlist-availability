@@ -89,7 +89,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         # TMDB and JustWatch give no end dates, so "leaving soon" cannot be known: this lists the
         # watchlist and favorite films that LEFT one of the own services in the last 7 days.
         wanted = {f["key"] for f in store.list_favorites(profile_id=pid)} | {
-            r["key"] for r in (scan["results"] if scan else [])
+            r["key"]
+            for r in (scan["results"] + scan["unavailable"] if scan else [])  # gone from all services
         }
         left = sorted(
             {

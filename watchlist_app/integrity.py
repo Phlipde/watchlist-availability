@@ -41,8 +41,8 @@ def orphans(db: sqlite3.Connection, examples: int = 5) -> dict[str, tuple[int, l
     tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     found = {}
     for name, table, id_column, condition in RELATIONS:
-        if table not in tables:
-            continue
+        if table not in tables or name.split("-> ")[1].split(".")[0] not in tables:
+            continue  # a layout older than the relation (no profiles table before layout 2)
         count = db.execute(f"SELECT count(*) FROM {table} t WHERE {condition}").fetchone()[0]
         ids = db.execute(
             f"SELECT DISTINCT t.{id_column} FROM {table} t WHERE {condition} LIMIT ?", (examples,)

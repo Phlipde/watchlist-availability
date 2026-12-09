@@ -119,7 +119,7 @@ def test_layout_5_moves_its_seen_marks_over(tmp_path):
         "INSERT INTO film_ids (film_key, tmdb_id, title, year) VALUES ('lb:heat', 949, 'Heat', 1995);"
         "INSERT INTO films (tmdb_id, poster_path) VALUES (949, '/heat.jpg');"
         "INSERT INTO flags (profile_id, movie_key, flag) VALUES (1, '949', 'seen'), (1, '348', 'seen'),"
-        " (1, '11', 'not_now');"
+        " (1, 'lb:gone', 'seen'), (1, '11', 'not_now');"  # lb:gone: no TMDB id, the mark is dropped
     )
     old.close()
     store = Store(path)
@@ -157,6 +157,13 @@ def test_letterboxd_and_imdb_exports_become_viewings():
     ]
     with pytest.raises(ValueError):
         parse_seen_csv("a,b\n1,2\n")
+    # A field over the csv module's limit is a bad file (400), not a csv.Error (500).
+    from watchlist_app.list_import import parse_list_csv
+
+    huge = 'Name,Year\nX,"' + "a" * 140_000 + '"\n'
+    for parse in (parse_seen_csv, parse_list_csv):
+        with pytest.raises(ValueError):
+            parse(huge)
 
 
 def test_an_import_fills_in_the_day_and_skips_what_is_there(store):
