@@ -1,5 +1,6 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
 import {showDeadlines} from './deadlines.js';
+import {bookingSheetHtml, onYoursLine, posterLinks} from './booking-sheet.js';
 const page = document.getElementById('subscriptions-page');
 const country = page.dataset.country;
 const table = document.getElementById('subscriptions-table');
@@ -194,9 +195,28 @@ function openDrawer(name, opener) {
     </div>
     ${detail.cancel_url ? `<p><a class="film-link" href="${escape(detail.cancel_url)}" target="_blank" rel="noreferrer noopener">Open the cancellation page</a></p>` : ''}`;
   drawer.dataset.service = name;
+  delete drawer.dataset.book;
   drawer.opener = opener;
   drawer.showModal();
 }
+// A service you do not have ("Worth a month?"): the same sheet, answering what booking it would add.
+const books = new Map([...document.querySelectorAll('tr[data-book]')].map(row => [row.dataset.worth, JSON.parse(row.dataset.book || '{}')]));
+function openBookingSheet(name, opener) {
+  const item = books.get(name);
+  if (!item || !drawer) return;
+  document.getElementById('service-drawer-title').textContent = name;
+  document.getElementById('service-drawer-body').innerHTML = bookingSheetHtml(item, {
+    imageBase: window.IMAGE_BASE_URL || '', weeklyHours: window.WEEKLY_HOURS, currency: document.body.dataset.currency || '', est, money,
+  });
+  drawer.dataset.service = name;
+  drawer.dataset.book = '1';
+  drawer.opener = opener;
+  drawer.showModal();
+}
+document.querySelector('.worth-table')?.addEventListener('click', event => {
+  const button = event.target.closest('.worth-open');
+  if (button) openBookingSheet(button.dataset.service, button);
+});
 const openFrom = event => {
   const button = event.target.closest('.service-open');
   if (button) openDrawer(button.dataset.service, button);
@@ -206,6 +226,12 @@ document.getElementById('service-drawer-close')?.addEventListener('click', () =>
 drawer?.addEventListener('click', event => { if (event.target === drawer) drawer.close(); });  // a click on the dimmed page closes it
 drawer?.addEventListener('close', () => drawer.opener?.focus());
 drawer?.addEventListener('click', event => {
+  const all = event.target.closest('#on-yours-all');
+  if (!all) return;
+  document.getElementById('on-yours-list').innerHTML = posterLinks(books.get(drawer.dataset.service).on_yours, window.IMAGE_BASE_URL || '', onYoursLine);
+  all.remove();
+});
+drawer?.addEventListener('click', event => {
   const all = event.target.closest('#elsewhere-all');
   if (!all) return;
   document.getElementById('elsewhere-list').innerHTML = filmLinks(details.get(drawer.dataset.service).elsewhere);
@@ -214,7 +240,7 @@ drawer?.addEventListener('click', event => {
 drawer?.addEventListener('change', event => {
   const name = drawer.dataset.service;
   const detail = details.get(name);
-  if (!detail || !event.target.name) return;
+  if (!detail || drawer.dataset.book || !event.target.name) return;
   const value = event.target.value.trim();
   if (event.target.name === 'shared') detail.shared = value ? Number(value) : 1;
   else if (event.target.name === 'notice_days') detail.notice_days = value === '' ? null : Number(value);

@@ -158,11 +158,11 @@
     {% if costs.book %}
     <section class="worth" aria-labelledby="worth-heading">
       <h2 class="h4" id="worth-heading">Worth a month?</h2>
-      <p class="hint">Services you do not have, by the watchlist films none of your services has.</p>
+      <p class="hint">Services you do not have, by the watchlist films none of your services has. Open a service to see what it would add.</p>
       {% set any_fav = costs.book|selectattr('favorites')|list|length > 0 %}
       <div class="table-scroll"><table class="status-table worth-table">
         <thead><tr><th scope="col">Service</th><th scope="col" class="num">Films</th>{% if any_fav %}<th scope="col" class="num">Favorites</th>{% endif %}<th scope="col" class="num">Hours</th><th scope="col"></th></tr></thead>
-        <tbody>{% for item in costs.book %}<tr data-worth="{{ item.name }}"{% if loop.index > 5 %} hidden{% endif %}><td>{{ item.name }}</td><td class="num">{{ item.films }}</td>{% if any_fav %}<td class="num">{% if item.favorites %}<i class="ti ti-heart-filled fav-count" aria-hidden="true"></i> {{ item.favorites }}{% else %}–{% endif %}</td>{% endif %}<td class="num">{{ item.hours }} h</td><td class="num worth-actions"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">Show films</a> <button class="btn btn-sm btn-outline-secondary try-it" type="button" data-service="{{ item.name }}">Try it</button></td></tr>{% endfor %}</tbody>
+        <tbody>{% for item in costs.book %}<tr data-worth="{{ item.name }}" data-book="{{ item|tojson|forceescape }}"{% if loop.index > 5 %} hidden{% endif %}><td class="service-name"><button class="service-open worth-open" type="button" data-service="{{ item.name }}" aria-haspopup="dialog">{% if logos.get(item.name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[item.name] }}" alt="" loading="lazy">{% endif %}<span>{{ item.name }}</span></button></td><td class="num">{{ item.films }}</td>{% if any_fav %}<td class="num">{% if item.favorites %}<i class="ti ti-heart-filled fav-count" aria-hidden="true"></i> {{ item.favorites }}{% else %}–{% endif %}</td>{% endif %}<td class="num">{{ item.hours }} h</td><td class="num worth-actions"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">Show films</a> <button class="btn btn-sm btn-outline-secondary try-it" type="button" data-service="{{ item.name }}">Try it</button></td></tr>{% endfor %}</tbody>
       </table></div>
     </section>
     {% endif %}
