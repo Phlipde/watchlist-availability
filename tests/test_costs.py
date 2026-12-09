@@ -170,8 +170,11 @@ class TestOverview:
     def test_tonight_names_the_cancel_tip_in_one_line(self):
         cancel = {"type": "cancel", "name": "Prime Video", "films": 54, "price": 8.99, "loses_nothing": False}
         assert costs.cancel_hint([cancel]) == "54 films only on Prime Video · cancelling saves €8.99/month"
-        nothing = {**cancel, "films": 0, "loses_nothing": True, "price": None}
-        assert costs.cancel_hint([nothing]) == "Nothing on Prime Video is only there"
+        nothing = {**cancel, "films": 0, "loses_nothing": True, "price": None, "elsewhere": 3}
+        assert costs.cancel_hint([nothing]) == "All your films on Prime Video are also on other services"
+        empty = {**nothing, "elsewhere": 0, "price": 4.99}
+        expected = "None of your films is on Prime Video · cancelling saves €4.99/month"
+        assert costs.cancel_hint([empty]) == expected
         assert costs.cancel_hint([{"type": "keep", "name": ""}]) is None
         assert costs.cancel_hint([]) is None
 

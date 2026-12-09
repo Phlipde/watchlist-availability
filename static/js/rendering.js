@@ -109,7 +109,9 @@ export function filmCard(film, section, context) {
   const rating = top ? ratingHtml(top) : '';
   // Only the essentials on the card; runtime, director and genres are in the details (Tonight adds "ends 22:41" in the evening).
   const ends = context.endsFrom ? endTime(film.runtime, context.endsFrom) : '';
-  const meta = [numberText(film.year, 'Year unknown'), rating, ends && `ends ${ends}`].filter(Boolean).join(' · ');
+  // The end time gets its own line: in a narrow row card the ellipsis used to cut it off ("ends 2…").
+  const meta = [numberText(film.year, 'Year unknown'), rating].filter(Boolean).join(' · ')
+    + (ends ? `<span class="film-ends">Ends ${ends}</span>` : '');
   const favorite = context.favorites.has(key);
   const savedFavorite = context.favorites.get(key) || {};
   const title = escapeHtml(film.title);

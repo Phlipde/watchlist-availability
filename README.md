@@ -22,10 +22,12 @@
 
 It reads your **public Letterboxd watchlist**, asks the **TMDB API** (data by JustWatch) where each film streams in your country, and shows you the result in a fast, self-hosted web app — or on the command line.
 
-- **Tonight** — rows of films on *your* services: new this week, free, one row per subscription, and a "Pick for me" button.
+- **Tonight** — top picks that end before your bedtime, new and free films, one row per subscription, and *Help me decide*.
+- **Watch together** — several profiles in one app: merge watchlists, drop what anyone has seen, see whose service it is on.
 - **Watchlist** — every film with one filter bar, three views, saved views and a change history.
 - **Know what to cancel** — which subscription holds films that are nowhere else, with prices and renewal dates you enter.
 - **Abroad** — films your services have in *other* countries (needs a VPN), nearest and same-language countries first.
+- **Seen** — every viewing you log, with stars and a note; several viewings per film.
 - **Yours** — one SQLite file, no account, no tracking, no CDN. Installable as an app, works offline.
 
 The app only **reads** from Letterboxd. Log or rate a film on Letterboxd; after the next sync it leaves the watchlist.
@@ -59,15 +61,28 @@ The app only **reads** from Letterboxd. Log or rate a film on Letterboxd; after 
 | **More filters** | Age rating (FSK), original language, country, keyword, trailer, number of services, availability changes, films not available or set aside, and — when the bar is too narrow for one row — year, runtime and rating. Each dropdown has its own ×, the panel has *Reset*. |
 | **Views** | Grid, compact and table (with a *Services* column of small logos). Sorts include priority, rating, runtime and year. |
 | **Saved views** | *Save view* appears once filters are active; saved views live in a *Views* menu and as chips on Tonight. The link icon copies the current view, filters included. |
-| **Keyboard** | Arrow keys move through films (grid, compact, table, Tonight rows) with one tab stop; `/` search, `f` favorite, `n` not now, `s` grey out, `l` Letterboxd, `c` compare, `r` pick on Tonight, `g t` / `g w` / `g s` to jump, `?` for the full list. |
+| **Search** | `/` or the magnifier on every page: your watchlist films first, then people of your watchlist (director, cast), then other films from TMDB that you can open and add. Accents and one typo do not matter; recent searches and recently viewed films show when the field is empty. |
+| **Keyboard** | Arrow keys move through films (grid, compact, table, Tonight rows) with one tab stop; `/` search, `f` favorite, `n` not now, `s` hide, `l` Letterboxd, `c` compare, `r` pick on Tonight, `g t` / `g w` / `g s` to jump, `?` for the full list. |
 
 ### The film card
 
-One row of logo tiles for **your own services**; a small **€** marks a shop that only rents or sells. The words ("Netflix · Subscription") appear on hover, focus or a first tap on a phone. A film that none of your services has shows its one best way instead. Hover or long-press the poster for *Compare*, *Not now* (30 days) and *Grey out*. **No prices** are shown anywhere — the data source has none.
+One row of logo tiles for **your own services**; a small **€** marks a shop that only rents or sells. The words ("Netflix · Subscription") appear on hover, focus or a first tap on a phone. A film that none of your services has shows its one best way instead. Hover or long-press the poster for *Compare*, *Not now* (30 days) and *Hide*. **No prices** are shown anywhere — the data source has none.
 
 ### The details drawer
 
-A side drawer (a bottom sheet on phones): the best way to watch as the one main button, other services grouped by offer, abroad countries with flags, the collection ("Start with …"), similar films, cast, trailer and links — **Letterboxd first**, then TMDB, JustWatch and more. `←` `→` move to the neighbouring film.
+A side drawer (a bottom sheet on phones): the best way to watch as the one main button, other services grouped by offer (free, subscription, rent, buy), abroad countries with flags, "New on …" / "Gone from …" and the film's availability history, the collection ("Start with …"), similar films, cast, trailer and links — **Letterboxd first**, then TMDB, JustWatch and more. Favorite, *Watched* (with day, stars and note) and *Hide* sit on one action bar. `←` `→` move to the neighbouring film.
+
+### Tonight
+
+The start page answers "what can I watch tonight?": *Top picks for tonight* (well rated and finished before the time set in Settings, "Ends 22:30" on each card), *New on your services*, *Free*, one row per subscription, and the films that recently left your services. *Fits tonight* keeps only films that end in time. *Help me decide* asks for time, mood and where, then shows three films or picks one; on a phone it floats above the tab bar and folds to a dice while you scroll. A line on top names a subscription worth cancelling when one is.
+
+### Profiles and Watch together
+
+No login: each profile has its own Letterboxd name, services, favorites, marks and saved views; switch in the profile menu. Behind Cloudflare Access a profile can be tied to the signed-in e-mail. *Watch together* on Tonight merges the watchlists of the chosen profiles ("On both lists", "One of you, unseen"), drops films anyone has seen on Letterboxd or hidden, and marks whose service a film is on. `/watchlist?together=2` shows the same as a grid.
+
+### Seen
+
+`/seen` lists your logged viewings by month, newest first, with a title search. A film can have several viewings, each with a day, stars and a note; the app never writes to Letterboxd, so the drawer links to *Log on Letterboxd*.
 
 ### Abroad
 
@@ -84,7 +99,7 @@ The **Abroad** chip adds films that your ticked services carry in another countr
 ### Your data
 
 - **Settings (`/settings`):** Letterboxd name, country, scan interval, backup download and restore. *My services* (`/settings/services`) is the list of services you use; ticking saves at once, with Undo.
-- **Settings → Data (`/settings/data`):** last and next scan, recent runs; **export** films or favorites as CSV or JSON; **import** favorites with a preview ("12 found · 3 already set · 9 new"); the list of **greyed-out films** with a reset.
+- **Settings → Data (`/settings/data`):** last and next scan, recent runs; **export** films or favorites as CSV or JSON; **import** favorites with a preview ("12 found · 3 already set · 9 new"); the list of **hidden films** with *Unhide*.
 - **Settings → Unmatched films (`/settings/matches`):** films matched by a title search, not found, or with a year more than one apart. Search TMDB or paste a TMDB link to correct a match; corrections are kept and are part of the backup.
 - **Provider list from TMDB:** once a week the scan loads every service TMDB knows in your country, so new services appear without a code change.
 
@@ -265,7 +280,9 @@ mypy
 
 All network calls in the tests are mocked; the browser tests start the app on a free port with an empty database and fixed answers for Letterboxd and TMDB. GitHub Actions runs everything on every push.
 
-No build step: the frontend is plain ES modules under `static/js/`. After a CSS or JS change, bump the `v=` in `templates/*.html` so browsers fetch the new files.
+No build step: the frontend is plain ES modules under `static/js/`. Asset versions are automatic (`url_for` adds a content hash), so nothing needs bumping after a CSS or JS change.
+
+Plans and design decisions (German) live in `PLAN.md` and `docs/PLAN-*.md`; `docs/PLAN-ux-konzepte.md` holds the UI/UX concepts for the details drawer, search, Tonight, Seen and the services sheet, with what is built, what exists and what the data cannot support.
 
 ### Project structure
 
@@ -278,14 +295,15 @@ watchlist-availability/
 │   ├── letterboxd.py           #   scraping, CSV and ZIP
 │   ├── tmdb.py, lookup.py      #   TMDB access, cached film lookup
 │   ├── results.py, providers.py, costs.py, history.py, matches.py
-│   ├── store.py                #   the SQLite database
+│   ├── together.py             #   merged watchlists of several profiles
+│   ├── store.py                #   the SQLite database (split into store_*.py)
 │   ├── feed.py                 #   RSS, tile, calendar
 │   └── settings.py, validation.py, scheduler.py, config.py
-├── web/routes.py               # pages and API
+├── web/                        # pages and API (routes.py, pages, api_*, feeds)
 ├── templates/                  # Jinja2 templates and partials
 ├── static/
 │   ├── js/                     #   filtering, filterbar, bestway (card + drawer), drawer, abroad, gridnav …
-│   ├── css/, fonts/, flags/    #   one stylesheet, bundled Tabler, country flags
+│   ├── css/, fonts/, flags/    #   six app*.css files in cascade order, bundled Tabler, country flags
 │   └── sw.js                   #   service worker
 ├── docs/screenshots/           # the pictures above
 ├── platforms.toml, run.sh, run_web.sh, Dockerfile, docker-compose.yml

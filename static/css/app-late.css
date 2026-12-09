@@ -492,3 +492,18 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .decide-where .logo-sm { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
 .decide-where .logo-fallback { display: inline-grid; place-items: center; font-size: 9px; background: var(--surface-2); }
 .row-hint { margin-right: auto; color: var(--muted); font: var(--fs-small) system-ui, sans-serif; }
+
+/* Tonight cards: "Ends 22:30" on a line of its own under year and rating (never cut off by the ellipsis). */
+.film .year .film-ends { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: the header names the page ("Tonight"), not the cut-down brand ("Watchlist" read like the wrong tab).
+   aria-hidden: the bottom bar's aria-current already tells screen readers where they are. */
+.header-page { display: none; }
+@media (max-width: 800px) {
+  .app-header .brand:has(.header-page) .brand-name { display: none; }
+  .app-header .header-page { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-text)/1.2 system-ui, sans-serif; color: var(--ink); }
+}
+/* Phones: "Help me decide" folds to a round dice button while scrolling down (tonight-page.js), so it covers less. */
+@media (max-width: 800px) {
+  .view-tonight .decide-actions.is-compact .fab-label { display: none; }
+  .view-tonight .decide-actions.is-compact .btn { width: 44px; padding-inline: 0; justify-content: center; }
+}
