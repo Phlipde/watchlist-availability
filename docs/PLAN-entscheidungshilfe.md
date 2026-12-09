@@ -86,7 +86,7 @@ Jede Welle läuft parallel, jede Aufgabe in einer eigenen Arbeitskopie mit eigen
 
 - [ ] „Free becomes paid“-Benachrichtigung: der Vergleich zweier Scans kennt nur „Dienst dazu / Dienst weg“, nicht den Wechsel der Angebotsart. Braucht neue Vergleichslogik (M).
 - [ ] Swipe-Abstimmung zu zweit (B4).
-- [ ] A7: Abroad als Dropdown; Watchlist-Suche zeigt auch Filme ohne deine Dienste.
+- [x] (erledigt, siehe `PLAN-fehler-und-features.md` A7) A7: Abroad als Dropdown; Watchlist-Suche zeigt auch Filme ohne deine Dienste.
 
 ## 3. Offene Entscheidung
 
