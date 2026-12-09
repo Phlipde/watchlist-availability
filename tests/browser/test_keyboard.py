@@ -40,6 +40,8 @@ def test_skip_link_and_three_stops_per_card(app_server, page):
         "Complete", timeout=15000
     )  # a redraw after the scan would drop the focus
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    # Late fetches (flags, favorites) redraw the grid and drop the focus; wait until they are done.
+    page.wait_for_load_state("networkidle")
     # The first Tab reaches the skip link; it jumps past header and services to the films.
     page.keyboard.press("Tab")
     expect(page.locator(".skip-link")).to_be_focused()
@@ -55,7 +57,8 @@ def test_skip_link_and_three_stops_per_card(app_server, page):
         if not inside:
             break
         stops.append(page.evaluate("document.activeElement.className.split(' ')[0]"))
-    assert stops[0] == "film-open"
+    where = page.evaluate("document.activeElement.outerHTML.slice(0, 120)")
+    assert stops and stops[0] == "film-open", f"first Tab after the skip link landed on {where}"
     assert "favorite" in stops and stops.count("card-action") == 3
     assert "lstack-toggle" in stops or "lstack-item" in stops
     # After the skip link, closing the details returns the focus to the title (no #results to go back to).
