@@ -813,22 +813,22 @@ Kritik der Handy-Ansichten (390×844, alle Seiten); voller Bericht in `.impeccab
 **Subscriptions**
 - [x] F33 (P1) Kalender-Link mit Token im Klartext: maskiert mit „Copy calendar link“; die Feeds unter Settings → Data genauso.
 - [x] F34 (P1) × an Gratis-Diensten 18 px: 44 px Trefferfläche (Undo gab es schon).
-- [ ] F35 (P2) „What if“: 16 Zeilen à 17 px: 44 px, Top 5 plus „Show all“.
-- [ ] F36 (P2) Acht Label/Wert-Zeilen je Dienst, Seite 5,5 Bildschirme lang: kompakte Karte.
-- [ ] F37 (P2) „Value“, „Your pace“, „€ / film“ unerklärt; leere Summe.
-- [ ] F38 (P3) Einrückung und Linkstile im Kopf ungleich.
-- [ ] F39 (P3) „Only to rent“ nutzt einen anderen Kachelstil.
+- [x] F35 (P2) „What if“: 16 Zeilen à 17 px: 44 px, Top 5 plus „Show all“.
+- [x] F36 (P2) Acht Label/Wert-Zeilen je Dienst, Seite 5,5 Bildschirme lang: kompakte Karte.
+- [x] F37 (P2) „Value“, „Your pace“, „€ / film“ unerklärt; leere Summe.
+- [x] F38 (P3) Einrückung und Linkstile im Kopf ungleich.
+- [x] F39 (P3) „Only to rent“ nutzt einen anderen Kachelstil.
 
 **Seen, Stats, Settings, Navigation**
-- [ ] F40 (P2) Leere Seen-Seite nennt eine Taste statt eines Knopfs.
+- [x] F40 (P2) Leere Seen-Seite nennt eine Taste statt eines Knopfs.
 - [x] F41 (P2) Untere Leiste am Handy: Tonight · Watchlist · Search · Subscriptions · Seen; Stats und Settings im Profilmenü (Entscheidung des Nutzers).
-- [ ] F42 (P2) Stats nutzt Gold für Daten statt nur für Bedienelemente.
-- [ ] F43 (P2) Zweite Liste unter „What is worth watching next?“ rechts abgeschnitten: stapeln.
+- [x] F42 (P2) Stats nutzt Gold für Daten statt nur für Bedienelemente.
+- [x] F43 (P2) Zweite Liste unter „What is worth watching next?“ rechts abgeschnitten: stapeln.
 - [ ] F44 (P3) „Click a bar“ statt „Tap“.
-- [ ] F45 (P3) Stats-Kacheln erst als Skelett, dann springt das Layout.
-- [ ] F46 (P2) Sechs Settings-Tabs brechen in zwei Reihen.
-- [ ] F47 (P2) Entwicklerwörter (`TMDB_API_KEY`, Kommandozeile) in General: unter „Advanced“.
-- [ ] F48 (P3) Leerer Letterboxd-Name in Settings, aber ein Name im Watchlist-Kopf: Herkunft zeigen.
+- [x] F45 (P3) Stats-Kacheln erst als Skelett, dann springt das Layout.
+- [x] F46 (P2) Sechs Settings-Tabs brechen in zwei Reihen.
+- [x] F47 (P2) Entwicklerwörter (`TMDB_API_KEY`, Kommandozeile) in General: unter „Advanced“.
+- [x] F48 (P3) Leerer Letterboxd-Name in Settings, aber ein Name im Watchlist-Kopf: Herkunft zeigen.
 - [ ] F49 (P3) Kopfzeile scrollt am Handy weg (`position: static`): Absicht klären.
 - [ ] F50 (P3) Unsichtbare Karten-Knöpfe bleiben im Accessibility-Baum (~450 auf Tonight).
 

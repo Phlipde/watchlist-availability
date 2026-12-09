@@ -17,7 +17,7 @@
   <main class="page">
     <h1 class="page-title">Settings</h1>
     {% include "partials/settings-nav.html" %}
-    {% if not settings.tmdb_api_key_set %}<p class="error">The TMDB API key is missing. Set <code>TMDB_API_KEY</code> in the environment (or <code>.env</code>) and restart the app.</p>{% endif %}
+    {% if not settings.tmdb_api_key_set %}<p class="error">The TMDB key is missing, so films cannot be looked up. How to add it is under <a href="#tmdb">Advanced</a> below.</p>{% endif %}
 
     <form id="settings-form" class="settings-form">
       <p class="hint">Changes save on their own. <span class="feedback" id="settings-message" role="status"></span></p>
@@ -25,16 +25,11 @@
         <h2 class="h4">Watchlist</h2>
         <label class="form-label" for="letterboxd-username">Letterboxd username</label>
         <input class="form-control" id="letterboxd-username" name="letterboxd_username" value="{{ settings.letterboxd_username }}" placeholder="your_username" autocomplete="off">
+        {% if username_note %}<p class="hint" id="letterboxd-source">{{ username_note }}</p>{% endif %}
         <p class="hint">Optional; the watchlist must be public. Films you add here count too: {{ own_films }} so far. Add more with the search (<kbd>/</kbd>) or <a href="/settings/data#add-watchlist">import a CSV from Letterboxd or IMDb</a>.{% if active_profile.id == 1 %} Without a name, an exported <code>watchlist*.csv</code> in the downloads folder is read too.{% endif %}</p>
         <p class="form-label mb-1" id="country-label">Country</p>
         <div class="settings-country" role="group" aria-labelledby="country-label">{% with picker_id="settings", current=settings.country, codes=header_countries %}{% include "partials/country-picker.html" %}{% endwith %}</div>
-        <p class="hint">Used for the page, the automatic scan and the command line. A new country starts a scan and opens the watchlist.</p>
-      </section>
-
-      <section class="settings-section">
-        <h2 class="h4" id="tmdb">TMDB</h2>
-        <p class="hint">Film data and where to watch come from TMDB. The key is read from <code>TMDB_API_KEY</code> and never stored here.</p>
-        <div class="toolbar"><button class="btn btn-sm btn-outline-secondary" id="tmdb-test" type="button">Check the TMDB key</button><span class="feedback" id="tmdb-message" role="status"></span></div>
+        <p class="hint">Used for the page and the automatic scan. A new country starts a scan and opens the watchlist.</p>
       </section>
 
       <section class="settings-section">
@@ -86,6 +81,13 @@
         <p class="hint" id="scan-hint-never"{% if settings.scan_interval_hours %} hidden{% endif %}>No scan runs by itself: a page starts one when you open it and the data is a day old.</p>
       </section>
 
+      <details class="settings-section settings-advanced" id="advanced"{% if not settings.tmdb_api_key_set %} open{% endif %}>
+        <summary class="h4">Advanced</summary>
+        <h3 class="h5" id="tmdb">TMDB</h3>
+        <p class="hint">Film data and where to watch come from TMDB. The key is set on the server as <code>TMDB_API_KEY</code> (in the environment or the <code>.env</code> file), never here and never in a backup.</p>
+        <div class="toolbar"><button class="btn btn-sm btn-outline-secondary" id="tmdb-test" type="button">Check the TMDB key</button><span class="feedback" id="tmdb-message" role="status"></span></div>
+        <p class="hint">The command-line report uses the same country and services.</p>
+      </details>
     </form>
 
     <section class="settings-section">
