@@ -82,3 +82,8 @@ body.select-mode .comparison-toggle, body.select-mode .poster-actions, body.sele
 #select-count { white-space: nowrap; }
 @media (max-width: 800px) { body.select-mode { padding-bottom: calc(64px + 56px + env(safe-area-inset-bottom)); } }
 /* The Select button keeps its word on phones too: as an icon alone it read as a fourth view. */
+/* Phones have no Table view (cells too wide for a touch screen); app.js falls back to the grid for a saved "table". */
+@media (pointer: coarse) and (max-width: 800px) { #view-switch label:has(input[value="table"]) { display: none; } }
+/* Select ring: bottom left, away from the heart and the New/Seen badges; a solid dark disc with a light ring and a dark outer ring reads on light and dark posters. */
+.film .pick-mark { top: auto; left: 8px; bottom: 8px; background: oklch(20% 0.010 255); border: 2px solid oklch(98% 0.005 255); box-shadow: 0 0 0 2px oklch(20% 0.010 255 / 0.85); }
+.film.is-picked .pick-mark { background: var(--accent); border-color: oklch(98% 0.005 255); color: var(--on-accent); }

@@ -107,13 +107,22 @@ def test_details_actions_sit_in_one_row_with_a_clear_main_button(app_server, pag
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
-    toolbar = page.locator("#film-details-content .film-modal-toolbar .tool")
-    expect(toolbar).to_have_count(6)
+    toolbar = page.locator(
+        "#film-details-content .film-modal-toolbar > .tool, .film-modal-toolbar > details > summary"
+    )
+    expect(toolbar).to_have_count(4)  # three actions and "More"
     tops = toolbar.evaluate_all("buttons => buttons.map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(set(tops)) == 1  # one row, nothing wraps
     expect(
         page.get_by_role("button", name="Hide this film: stays hidden until you unhide it")
     ).to_be_visible()
+    # The rest sits under "More" (one menu); picking an entry closes it.
+    menu = page.locator("#film-details-content .drawer-more-items")
+    expect(menu).to_be_hidden()
+    page.get_by_label("More actions").click()
+    expect(menu.locator("button")).to_have_text(["Compare", "Not now", "Share"])
+    menu.get_by_role("button", name="Add to comparison").click()
+    expect(menu).to_be_hidden()
 
 
 def test_details_title_sits_in_the_hero_and_the_button_always_says_what_to_do(app_server, page):
@@ -169,3 +178,14 @@ def test_a_long_poster_row_does_not_widen_the_details(app_server, page):
         " return [...document.querySelectorAll('.film-modal-body > *, .film-modal-about > *')]"
         ".every(el => el.getBoundingClientRect().right <= edge); }"
     )
+
+
+def test_on_a_phone_the_main_button_stays_in_the_sheet_while_it_scrolls(app_server, page):
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.goto(app_server["url"] + "/watchlist?film=949")
+    button = page.locator("#film-details-content .film-modal-primary")
+    expect(button).to_be_visible(timeout=15000)
+    page.locator("#film-details-content").evaluate("el => { el.scrollTop = el.scrollHeight; }")
+    box = button.bounding_box()
+    assert box and 0 < box["y"] < 800 * 0.8  # inside the visible 80 % of the sheet

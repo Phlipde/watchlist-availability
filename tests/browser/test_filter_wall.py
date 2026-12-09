@@ -87,8 +87,8 @@ def test_more_filters_groups_fold_and_count(app_server, page):
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     page.locator("#more-filters > summary").click()
     groups = page.locator(".filter-group")
-    expect(groups).to_have_count(3)
-    for index in range(3):  # nothing set: all folded
+    expect(groups).to_have_count(4)
+    for index in range(4):  # nothing set: all folded
         expect(groups.nth(index)).not_to_have_attribute("open", "")
     page.locator("#more-filters > summary").click()
     page.locator("#more-filters > summary").click()  # reopen to be sure it stays folded
@@ -107,10 +107,11 @@ def test_one_control_per_range(app_server, page):
     expect = playwright_api.expect
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
-    # Runtime and the ratings: chips only. Year: the slider only (chips cannot say 1995 to 2005).
-    sliders = "#runtime-slider, #rating-slider-lb, #rating-slider-tmdb, #year-chips"
-    expect(page.locator(sliders)).to_have_count(0)
-    expect(page.locator("#year-min, #year-max")).to_have_count(2)
+    # Runtime and year: presets or decades, two fields and a slider with two handles; the ratings: chips only.
+    expect(page.locator("#runtime-presets [data-runtime]")).to_have_count(4)
+    expect(page.locator("#decade-chips [data-decade]")).to_have_count(6)
+    expect(page.locator("#runtime-low, #runtime-high, #year-min, #year-max")).to_have_count(4)
+    expect(page.locator("#rating-slider-lb, #rating-slider-tmdb")).to_have_count(0)
     # A link can still carry any value; it shows as a chip and in the summary.
     page.goto(app_server["url"] + "/watchlist?max=100&tmdb=6.5")
     expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)

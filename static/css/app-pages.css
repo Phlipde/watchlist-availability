@@ -187,8 +187,8 @@ kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px
 .rent-head { display: flex; align-items: baseline; justify-content: space-between; }
 .rent-track { display: flex; gap: 12px; margin: 8px 0 0; padding: 0 0 8px; overflow-x: auto; list-style: none; scroll-snap-type: x proximity; mask: linear-gradient(90deg, transparent, black 2% 96%, transparent); }
 .rent-track li { flex: 0 0 96px; scroll-snap-align: start; }
-.rent-track a { display: grid; gap: 4px; color: var(--ink); text-decoration: none; }
-.rent-track img, .rent-track .no-poster { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .375rem; background: var(--panel); }
+.rent-track a { display: grid; gap: 4px; color: var(--ink); text-decoration: none; font-size: var(--fs-small); }
+.rent-track img, .rent-track .no-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .375rem; background: var(--panel); }
 .rent-title { color: var(--muted); font: var(--fs-small) system-ui, sans-serif; overflow-wrap: anywhere; }
 .rent-track a:hover .rent-title, .rent-track a:focus-visible .rent-title { color: var(--ink); }
 .rent-track a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -356,3 +356,44 @@ dialog.side-drawer[open] { animation: drawer-in .22s ease; }
 
 /* W7 views */
 #views-menu .menu-group { display: block; padding: 6px 10px 2px; }
+
+/* Phone pass (F35-F48): subscription cards, what-if rows, terms, seen empty state, settings tabs. */
+.row-more { display: none; }
+.terms { margin: 12px 0 0; font: var(--fs-body) system-ui, sans-serif; }
+.terms > summary { cursor: pointer; color: var(--muted); }
+.terms dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 8px 0 0; color: var(--muted); }
+.terms dt { color: var(--ink); font-weight: 600; }
+.terms dd { margin: 0; }
+.whatif .check-field[hidden] { display: none; }
+.seen-empty { display: grid; justify-items: start; gap: 12px; padding: 0; text-align: left; }
+.seen-empty p { margin: 0; }
+.settings-advanced > summary { cursor: pointer; font-weight: 600; }
+.settings-advanced h3 { margin: 14px 0 4px; }
+@media (max-width: 640px), (pointer: coarse) {
+  .whatif .check-field { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  #whatif-more { min-height: 44px; margin-top: 4px; }
+}
+@media (max-width: 800px) {
+  .settings-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .settings-nav::-webkit-scrollbar { display: none; }
+  main.page .settings-nav a { flex: none; white-space: nowrap; }
+  .settings-nav.fade-end { mask: linear-gradient(90deg, black calc(100% - 32px), transparent); }
+  .settings-nav.fade-start { mask: linear-gradient(90deg, transparent, black 32px); }
+  .settings-nav.fade-start.fade-end { mask: linear-gradient(90deg, transparent, black 32px calc(100% - 32px), transparent); }
+}
+/* One compact card per service: name and price on top, the three main figures in a row, the rest behind "More". */
+@media (max-width: 640px) {
+  .subscriptions-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 12px 0; }
+  .subscriptions-table tbody td { height: auto; min-width: 0; padding: 0; }
+  .subscriptions-table tbody td.service-name, .subscriptions-table tbody td[data-label="Price / month"], .subscriptions-table tbody td[data-label="Renews / cancel by"] { grid-column: 1 / -1; }
+  .subscriptions-table tbody td.num[data-label]:not([data-label="Price / month"], .extra) { display: block; text-align: left; }
+  .subscriptions-table tbody td.num[data-label]:not([data-label="Price / month"])::before { display: block; font-size: var(--fs-small); }
+  .subscriptions-table tbody td.extra { display: none; }
+  .subscriptions-table tbody tr.is-open td.extra { display: block; text-align: left; }
+  .subscriptions-table tbody td:has(details[open]) { grid-column: 1 / -1; }
+  .subscriptions-table .row-more { display: inline-flex; align-items: center; margin-left: auto; padding: 4px 0; border: 0; background: none; color: var(--accent); font: var(--fs-body) system-ui, sans-serif; cursor: pointer; }
+  .subscriptions-table .price-input { margin-left: auto; }
+}
+@media (max-width: 640px) and (pointer: coarse) {
+  .subscriptions-table .row-more { min-height: 44px; min-width: 44px; justify-content: center; }
+}

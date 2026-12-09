@@ -3,6 +3,7 @@
 import datetime
 import json
 import time
+from dataclasses import replace
 
 
 class TestPages:
@@ -329,3 +330,30 @@ def test_sign_out_shows_when_cloudflare_signed_the_visitor_in(client, monkeypatc
     assert "Sign out" not in client.get("/stats").get_data(as_text=True)
     page = client.get("/stats", headers={"Cf-Access-Authenticated-User-Email": "a@example.com"})
     assert "Sign out" in page.get_data(as_text=True)
+
+
+class TestPageTitles:
+    def test_every_page_title_names_the_page(self, client):
+        titles = {
+            "/": "Tonight",
+            "/watchlist": "Watchlist",
+            "/stats": "Stats",
+            "/seen": "Seen",
+            "/subscriptions": "Subscriptions",
+            "/settings": "Settings",
+            "/settings/services": "My services",
+            "/settings/data": "Data",
+            "/settings/matches": "Unmatched films",
+        }
+        for path, name in titles.items():
+            page = client.get(path).get_data(as_text=True)
+            title = page.split("<title>")[1].split("</title>")[0]
+            assert title.startswith(name) and title.endswith("Watchlist Availability"), (path, title)
+
+
+def test_settings_say_where_a_letterboxd_name_comes_from(client, settings):
+    assert "letterboxd-source" not in client.get("/settings").get_data(as_text=True)
+    settings._defaults = replace(settings._defaults, letterboxd_username="from_env")
+    html = client.get("/settings").get_data(as_text=True)
+    assert "letterboxd-source" in html and ".env file" in html
+    assert "TMDB_API_KEY" in html.split('id="advanced"')[1]  # developer words sit under Advanced

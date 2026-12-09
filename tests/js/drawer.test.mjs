@@ -3,20 +3,31 @@ import assert from 'node:assert/strict';
 
 import {
   alternatives, catalogName, catalogRows, certificationText, dedupeKeywords, isReleased, letterboxdUrl, metaLine, primaryAction,
-  runtimeLong, seriesOrder, statusBadges,
+  drawerHtml, seriesOrder, statusBadges,
 } from '../../static/js/drawer.js';
+import {runtimeText} from '../../static/js/endtime.js';
+import {ratingText, ratingsOf} from '../../static/js/rating.js';
 
 const own = names => new Set(names);
 
 test('runtime and age rating read the way people say them', () => {
-  assert.equal(runtimeLong(148), '2 h 28');
-  assert.equal(runtimeLong(121), '2 h 01');
-  assert.equal(runtimeLong(58), '58 min');
-  assert.equal(runtimeLong(0), '');
-  assert.equal(certificationText('12', 'DE'), 'FSK 12');
+  assert.equal(runtimeText(148), '2h 28m');
+  assert.equal(runtimeText(121), '2h 1m');
+  assert.equal(runtimeText(58), '58m');
+  assert.equal(runtimeText(120), '2h');
+  assert.equal(runtimeText(0), '');
+  assert.equal(certificationText('12', 'DE'), 'Age 12+ (FSK)');
+  assert.equal(certificationText('0', 'DE'), 'Age 0+ (FSK)');
+  assert.equal(certificationText('0', 'US'), 'all ages');
   assert.equal(certificationText('PG-13', 'US'), 'rated PG-13');
   assert.equal(certificationText('', 'DE'), '');
-  assert.equal(metaLine({year: 2021, runtime: 148, certification: '16', genres: ['Sci-Fi', 'Action']}, 'DE'), '2021 · 2 h 28 · FSK 16 · Sci-Fi, Action');
+  assert.equal(metaLine({year: 2021, runtime: 148, certification: '16', genres: ['Sci-Fi', 'Action']}, 'DE'), '2021 · 2h 28m · Age 16+ (FSK) · Sci-Fi, Action');
+});
+
+test('a rating is written one way: ★ value source, Letterboxd first', () => {
+  assert.deepEqual(ratingsOf({letterboxd_rating: 4.25, rating: 7.14}).map(ratingText), ['★ 4.3 LB', '★ 7.1 TMDB']);
+  assert.deepEqual(ratingsOf({rating: 0}), []);  // TMDB gives unreleased films 0.0
+  assert.equal(ratingText(undefined), '');
 });
 
 test('keywords: one of each, no countries or places', () => {
@@ -99,4 +110,18 @@ test('a film new on another service than the main button says "Also new on"', as
   assert.equal(statusBadges(film, own, 'Netflix')[0].text, 'Also new on Prime Video');
   assert.equal(statusBadges(film, own, 'Prime Video')[0].text, 'New on Prime Video');
   assert.equal(statusBadges(film, own)[0].text, 'New on Prime Video');
+});
+
+test('the drawer keeps three actions on the bar, the rest under More; outside links get an arrow', () => {
+  const film = {key: '1', title: 'Heat', year: 1995, rating: 8, letterboxd_rating: 4.1, tmdb_id: 949, tmdb_url: 'https://tmdb.example/949', providers: {}};
+  const ctx = {key: '1', own: new Set(), country: 'DE', logos: {}, logoBaseUrl: '', imageBaseUrl: '', series: [], similar: [], watched: new Set(), favoriteFields: '', serviceOf: () => '', keyOf: item => item.key};
+  const html = drawerHtml(film, ctx);
+  const bar = html.slice(html.indexOf('film-modal-toolbar'), html.indexOf('<details class="card-menu'));
+  assert.deepEqual([...bar.matchAll(/class="tool (modal-[a-z]+)/g)].map(match => match[1]), ['modal-favorite', 'modal-seen', 'modal-flag']);
+  const menu = html.slice(html.indexOf('drawer-more-items'), html.indexOf('</details>', html.indexOf('drawer-more-items')));
+  assert.deepEqual([...menu.matchAll(/class="menu-item (modal-[a-z]+)/g)].map(match => match[1]), ['modal-compare', 'modal-flag', 'modal-share']);
+  assert.match(html, /<span aria-hidden="true">★ 4\.1 LB<\/span>/);
+  assert.match(html, /aria-label="TMDB 8\.0"[^>]*>★ 8\.0 TMDB<\/button>/);
+  assert.match(html, /class="link-chip is-external"[^>]*>Letterboxd<i class="ti ti-arrow-up-right"/);
+  assert.ok(!html.includes('class="chip-link is-external"'));
 });

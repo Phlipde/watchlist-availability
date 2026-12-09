@@ -1,5 +1,7 @@
 // "Pick for me": a weighted random film, a memory of skipped ones and the reason line. Pure, no browser needed.
 import {filmKey} from './filtering.js';
+import {runtimeText} from './endtime.js';
+import {ratingText, ratingsOf} from './rating.js';
 
 const DAY = 86400;
 export const WEIGHT_FAVORITE = 3;
@@ -48,16 +50,22 @@ export function pickFilm(candidates, picked, random = Math.random, options = {})
   return pool[pool.length - 1];
 }
 
-// Why this film was picked, from data only: "Favorite · Left Netflix recently · ★ 4.3 on Letterboxd · 1h 47m · on Netflix".
-// `bothText` names the Together row of a film on every list ("On everyone's list" with three or more).
-// options: favorites (Map), gone (Map film key -> services).
-export function pickReason(film, serviceText, bothText = 'On both lists', {favorites = new Map(), gone = new Map()} = {}) {
+// What sets a film apart for this person: "On both lists · Favorite · Left Netflix recently" (empty for a plain film).
+export function pickNotes(film, bothText = 'On both lists', {favorites = new Map(), gone = new Map()} = {}) {
   const key = filmKey(film);
   const parts = film.group === 'both' ? [bothText] : [];
   if (favorites.has(key)) parts.push('Favorite');
   if (gone.has(key)) parts.push(`Left ${gone.get(key).slice(0, 2).join(', ')} recently`);
-  if (isHighlyRated(film)) parts.push(letterboxd(film) ? `★ ${letterboxd(film).toFixed(1)} on Letterboxd` : 'Highly rated');
-  if (Number(film.runtime) > 0) parts.push(`${Math.floor(film.runtime / 60) ? `${Math.floor(film.runtime / 60)}h ` : ''}${film.runtime % 60}m`.trim());
+  return parts;
+}
+
+// Why this film was picked, from data only: "Favorite · Left Netflix recently · ★ 4.3 LB · 1h 47m · on Netflix".
+// `bothText` names the Together row of a film on every list ("On everyone's list" with three or more).
+// options: favorites (Map), gone (Map film key -> services).
+export function pickReason(film, serviceText, bothText = 'On both lists', {favorites = new Map(), gone = new Map()} = {}) {
+  const parts = pickNotes(film, bothText, {favorites, gone});
+  if (isHighlyRated(film)) parts.push(ratingText(ratingsOf(film)[0]) || 'Highly rated');
+  if (runtimeText(film.runtime)) parts.push(runtimeText(film.runtime));
   if (serviceText) parts.push(serviceText);
   return parts.join(' · ');
 }

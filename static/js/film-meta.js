@@ -3,7 +3,7 @@ import {numberText} from './ui.js';
 import {selectedChanges} from './filtering.js';
 import {catalogName, serviceGroup} from './catalog.js';
 import {bestWay} from './bestway.js';
-import {endTime} from './endtime.js';
+import {endTime, runtimeText} from './endtime.js';
 import {PLACE_ALIASES, US_STATES, CITIES, ORIGIN_AMERICAN} from './places.js';
 
 const KIND_ORDER = ['free', 'ads', 'flatrate', 'rent', 'buy'];
@@ -14,23 +14,17 @@ const PAY = ['rent', 'buy'];
 export {catalogName};
 const isChannel = name => catalogName(name) !== name;
 
-// 148 → "2 h 28", 61 → "1 h 01", 58 → "58 min".
-export function runtimeLong(minutes) {
-  const total = Math.round(Number(minutes));
-  if (!Number.isFinite(total) || total <= 0) return '';
-  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`;
-}
-
-// The age rating the way people in that country say it: "FSK 12" in Germany, "rated 12" elsewhere.
+// The age rating in words an English reader knows: "Age 12+ (FSK)" in Germany, "rated PG-13" or "all ages" elsewhere.
 export function certificationText(certification, country) {
   const text = String(certification ?? '').trim();
   if (!text) return '';
-  return country === 'DE' ? `FSK ${text}` : text === '0' ? 'all ages' : `rated ${text}`;
+  if (country === 'DE') return /^\d+$/.test(text) ? `Age ${text}+ (FSK)` : `FSK ${text}`;
+  return text === '0' ? 'all ages' : `rated ${text}`;
 }
 
 export function metaLine(film, country, now) {
   const ends = now && endTime(film.runtime, now);
-  return [numberText(film.year, ''), [runtimeLong(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).join(', ')]
+  return [numberText(film.year, ''), [runtimeText(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).join(', ')]
     .filter(Boolean).join(' · ');
 }
 

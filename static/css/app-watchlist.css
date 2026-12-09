@@ -273,3 +273,85 @@ body.tools-open .segmented .option-count { margin-left: 0; }
 @media (max-width: 800px) {
   .film .year { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+/* Poster actions stay out of the accessibility tree until shown (hover, focus inside the card, tapped); the title link comes first in the DOM, so a keyboard user focuses it and the buttons appear. */
+.poster-actions { visibility: hidden; transition: opacity .15s ease, visibility 0s .15s; }
+.film.show-actions .poster-actions { visibility: visible; transition-delay: 0s; }
+@media (hover: hover) { .film:hover .poster-actions, .film:focus-within .poster-actions { visibility: visible; transition-delay: 0s; } }
+
+/* Phone critique F14: the heart on a card is a 44px target on a touch screen */
+@media (pointer: coarse) { .poster .favorite { width: 44px; height: 44px; } }
+
+/* ===== Filter menu (docs/PLAN-filter-ui.md): the panels on every screen ===== */
+.sheet-chips, .cost-hint, .row-name { display: none; }
+.rating-system { display: grid; gap: 6px; }
+.rating-system[hidden], .segmented.genre-match[hidden], .genre-chosen[hidden] { display: none; }
+.services-bulk { display: flex; gap: 8px; }
+.services-bulk .btn { flex: 1; }
+.services-group-head .film-link { min-width: 32px; text-align: center; }
+/* The services menu's foot: what is ticked, Cancel, Apply; it stays in view while the list scrolls. */
+.pop-foot { position: sticky; bottom: -12px; display: flex; align-items: center; gap: 8px; margin: 12px -12px -12px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface-raised); }
+.pop-foot-text { margin-right: auto; color: var(--text-2); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.range-fields label { display: grid; gap: 4px; color: var(--text-2); font-size: var(--fs-small); }
+.range-fields input { width: 100%; font-variant-numeric: tabular-nums; }
+.genre-menu { display: grid; gap: 8px; }
+.genre-menu > .hint { margin: 0; }
+.segmented.genre-match { display: grid; grid-template-columns: 1fr 1fr; }
+.genre-match label { justify-content: center; min-height: 32px; }
+.genre-chosen .chip .ti { font-size: 12px; }
+.genre-option[hidden] { display: none; }
+@media (pointer: coarse) {
+  /* Touch: every row of a panel is 48px high, the group "All" buttons as wide (F30). */
+  .service-option, .genre-option label, .runtime-menu > label, .sort-option, .filter-menu .check-field, .filter-group > summary { min-height: 48px; }
+  .services-group-head .film-link { min-width: 48px; min-height: 48px; justify-content: center; }
+  .genre-exclude { min-width: 48px; min-height: 40px; }
+  .range-fields input, #genre-search, #services-search { min-height: 44px; }
+}
+
+/* ===== The phone sheet (W1): rows that open their own view; sort first, then view & services, cost, film, more ===== */
+@media (max-width: 800px) {
+  body.tools-open .sheet-head h2 { font-size: 1.5rem; }
+  body.tools-open .filter-bar > * { flex-shrink: 0; }  /* a scrolling column must not squeeze the cost grid */
+  body.tools-open :is(.filter-bar > .sheet-label, .sheet-view > .sheet-label) { margin: 12px 0 -2px; color: var(--text); font: 600 var(--fs-text) system-ui, sans-serif; }
+  body.tools-open .sheet-chips:not([hidden]) { display: grid; gap: 8px; }
+  body.tools-open .sheet-chips > .sheet-label { margin: 0; color: var(--text-2); font: 500 var(--fs-body) system-ui, sans-serif; }
+  body.tools-open #filter-chips { margin: 0; gap: 8px; }
+  body.tools-open .cost-hint { display: block; margin: 0; color: var(--text-2); font-size: var(--fs-small); }
+  body.tools-open .row-name { display: inline; }
+  /* Heart and link say what they do (F29). */
+  body.tools-open .sheet-view { grid-template-columns: 1fr 1fr; }
+  body.tools-open .sheet-view .btn { width: auto; gap: 6px; padding: 0 12px; }
+  body.tools-open #favorites-view::after { content: "Only favorites"; font-size: var(--fs-body); }
+  body.tools-open #share-button::after { content: "Copy link"; font-size: var(--fs-body); }
+  /* W3: cost as a 2x2 grid of tiles, label above, count below. */
+  body.tools-open .segmented.cost-options { grid-template-columns: 1fr 1fr; gap: 8px; border: 0; background: none; overflow: visible; }
+  body.tools-open .cost-options label { min-height: 64px; align-items: stretch; padding: 10px 12px; border: 1px solid var(--line-field); border-radius: var(--radius-card); background: var(--surface); font-size: var(--fs-body); }
+  body.tools-open .cost-options label + label { border-left: 1px solid var(--line-field); }
+  body.tools-open .cost-options label:has(input:checked) { border-color: var(--accent); background: color-mix(in oklch, var(--accent) 14%, var(--surface)); color: var(--text); }
+  body.tools-open .cost-options .seg-text { align-items: flex-start; gap: 2px; text-align: left; }
+  body.tools-open .cost-options .option-count { color: var(--text); font-size: var(--fs-text); font-weight: 600; }
+  body.tools-open .segmented.genre-match { grid-template-columns: 1fr 1fr; }
+  /* Each filter is a row: its name, its value on the right, a chevron. A set one has the amber edge. */
+  body.tools-open .filter-bar > details.filter-pop > .filter-button { justify-content: flex-start; min-height: 48px; padding: 0 14px; border-color: var(--line); border-radius: var(--radius-card); background: var(--surface); }
+  body.tools-open .filter-bar > details.filter-pop > .filter-button::after { margin-left: 8px; transform: rotate(-45deg); }
+  body.tools-open .filter-bar > details.filter-pop[data-active] > .filter-button { border-color: var(--accent); }
+  body.tools-open :is(.filter-value, #services-logos, #more-filters-count, #abroad-count) { margin-left: auto; }
+  body.tools-open #services-logos:empty + #services-label { margin-left: auto; }
+  /* An open row is a view of its own: its summary is the way back, the rest of the sheet steps aside. */
+  body.tools-open .filter-bar:has(> details.filter-pop[open]) > :not(details.filter-pop[open], .sheet-foot) { display: none; }
+  body.tools-open .filter-bar:has(> #services-pop[open]) > .sheet-foot { display: none; }
+  body.tools-open .filter-bar:has(> details.filter-pop[open]) { min-height: 70dvh; }
+  body.tools-open .filter-bar > details.filter-pop[open] .menu-head .menu-group { visibility: hidden; }  /* the head above names it */
+  body.tools-open .filter-group > summary { min-height: 48px; }
+  body.tools-open .filter-group > summary .menu-group { color: var(--text); font: 500 var(--fs-text) system-ui, sans-serif; }
+  body.tools-open .filter-bar > details.filter-pop[open] > .filter-button { position: sticky; top: 0; z-index: 2; display: flex; width: auto; min-height: 56px; margin: 0 -16px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface-raised); font: 600 var(--fs-text) system-ui, sans-serif; }
+  body.tools-open .filter-bar > details.filter-pop[open] > .filter-button::after { order: -1; margin: 0 6px 0 2px; transform: rotate(135deg); }
+  body.tools-open .filter-bar > details.filter-pop[open] > .filter-menu { margin: 0; padding: 12px 0 16px; animation: none; }
+  body.tools-open .services-menu { display: grid; gap: 8px; }
+  body.tools-open .services-head { margin: 0; }
+  body.tools-open .services-menu .pop-foot { bottom: 0; margin: 4px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  body.tools-open .services-menu .pop-foot .btn { min-height: 48px; }
+  body.tools-open .services-menu .pop-foot .btn-accent { flex: 1; }
+  body.tools-open .service-option:has(input:checked) { background: color-mix(in oklch, var(--accent) 10%, transparent); }
+  body.tools-open .sheet-foot .btn { min-height: 48px; }
+}

@@ -151,6 +151,7 @@ export function initPhoneSheet({results, filterBar}) {
   const filterSheet = document.getElementById('film-filters');
   const behindSheet = () => [document.getElementById('app-header'), document.querySelector('.skip-link'), ...document.querySelectorAll('#watchlist-view > :not(.watch-bar), .watch-bar > :not(#film-filters)')].filter(Boolean);
   let sheetTimer = null;
+  let chipsHome = null;
   // Closing on a phone slides the sheet down first (`tools-closing`), then drops `tools-open`.
   function setSheet(open, instant = false) {
     clearTimeout(sheetTimer);
@@ -164,6 +165,13 @@ export function initPhoneSheet({results, filterBar}) {
     filterSheet.setAttribute('role', open ? 'dialog' : 'search');
     if (open) filterSheet.setAttribute('aria-modal', 'true'); else filterSheet.removeAttribute('aria-modal');
     behindSheet().forEach(element => { element.inert = open; });
+    // The active-filter chips move into the sheet while it is open (one element, so its ids stay unique).
+    const chips = document.getElementById('filter-chips');
+    if (open) { chipsHome ??= [chips.parentElement, chips.nextSibling]; document.getElementById('sheet-chips-slot').append(chips); }
+    else if (chipsHome) { chipsHome[0].insertBefore(chips, chipsHome[1]); chipsHome = null; }
+    // A view left open (and an unapplied services draft) must not greet the next opening.
+    if (!open) filterSheet.querySelectorAll(':scope > details.filter-pop[open]').forEach(pop => { pop.open = false; });
+    filterBar.updateChips();
     // On a touch screen the search would raise the keyboard before anything is chosen: focus the close button instead.
     if (open) document.getElementById(matchMedia('(pointer: coarse)').matches ? 'filter-sheet-close' : 'film-search').focus();
     else toolsToggle?.focus();
@@ -199,7 +207,11 @@ export function initPhoneSheet({results, filterBar}) {
   })();
   document.getElementById('filter-sheet-done').addEventListener('click', () => setSheet(false));
   document.getElementById('filter-sheet-close').addEventListener('click', () => setSheet(false));
-  document.getElementById('filter-sheet-reset').addEventListener('click', () => filterBar.resetAll());
+  // The button turns disabled once nothing is set: keep the focus inside the sheet.
+  document.getElementById('filter-sheet-reset').addEventListener('click', () => {
+    filterBar.resetAll();
+    document.getElementById(matchMedia('(pointer: coarse)').matches ? 'filter-sheet-close' : 'film-search').focus();
+  });
   // The dimmed page behind the sheet is the body's ::before: a tap on it closes the sheet.
   document.body.addEventListener('click', event => { if (event.target === document.body && document.body.classList.contains('tools-open')) setSheet(false); });
   document.addEventListener('keydown', event => {

@@ -83,6 +83,7 @@ def test_an_other_film_goes_on_the_watchlist_kept_here_and_comes_off_again(app_s
     content = page.locator("#film-details-content")
     content.get_by_role("button", name="Add to watchlist").click()
     expect(page.locator(".toast, #toast").first).to_contain_text("Added to your watchlist")
+    content.get_by_label("More actions").click()  # Remove sits in the drawer's More menu
     remove = content.get_by_role("button", name="Remove from your watchlist (added here)")
     expect(remove).to_be_visible()  # the drawer now shows it as a film of the list
     latest = (

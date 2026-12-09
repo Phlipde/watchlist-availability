@@ -1,0 +1,72 @@
+"""Browser tests: subscriptions, settings and stats on a 390px phone (F35-F48)."""
+
+import pytest
+
+from tests.browser import conftest
+
+playwright_api = pytest.importorskip("playwright.sync_api")
+
+pytestmark = pytest.mark.browser
+
+
+def scanned(page, url):
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.goto(f"{url}/watchlist")
+    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+
+
+def test_phone_service_card_hides_the_secondary_figures_behind_more(app_server, page):
+    expect = playwright_api.expect
+    scanned(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    row = page.locator('tr[data-service="Netflix"]')
+    expect(row.locator("td.extra").first).to_be_hidden()
+    row.get_by_role("button", name="More").click()
+    expect(row.locator("td.extra")).to_have_count(3)
+    expect(row.locator("td.extra").first).to_be_visible()
+    # An empty total says why instead of showing nothing.
+    expect(page.locator("#total-empty")).to_be_visible()
+    expect(page.locator(".terms")).to_contain_text("Your pace")
+
+
+def test_what_if_shows_the_top_five_and_a_show_all_button(app_server, page, monkeypatch):
+    expect = playwright_api.expect
+    names = [f"Service {n}" for n in range(8)]
+    monkeypatch.setitem(conftest.BUNDLES[949]["providers"], "DE", {name: ["flatrate"] for name in names})
+    scanned(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    fields = page.locator("#whatif .check-field")
+    assert fields.count() >= 8
+    expect(page.locator("#whatif .check-field:visible")).to_have_count(5)
+    height = fields.first.evaluate("el => el.getBoundingClientRect().height")
+    assert height >= 44
+    page.locator("#whatif-more").click()
+    expect(page.locator("#whatif .check-field:visible")).to_have_count(fields.count())
+    expect(page.locator("#whatif-more")).to_be_hidden()
+
+
+def test_settings_tabs_are_one_row_and_developer_words_sit_under_advanced(app_server, page):
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.goto(f"{app_server['url']}/settings")
+    tops = page.locator(".settings-nav a").evaluate_all("els => [...new Set(els.map(el => el.offsetTop))]")
+    assert len(tops) == 1
+    expect(page.locator("#advanced")).not_to_have_attribute("open", "")
+    expect(page.locator("#tmdb-test")).to_be_hidden()
+    page.locator("#advanced > summary").click()
+    expect(page.locator("#tmdb-test")).to_be_visible()
+    expect(page.locator("#letterboxd-source")).to_contain_text(".env")
+    assert "TMDB_API_KEY" not in page.locator("#settings-form > section").first.inner_text()
+
+
+def test_empty_seen_page_names_a_button_and_stats_say_select_a_bar(app_server, page):
+    expect = playwright_api.expect
+    scanned(page, app_server["url"])
+    page.goto(f"{app_server['url']}/seen")
+    expect(page.get_by_role("link", name="Open the watchlist")).to_be_visible()
+    page.goto(f"{app_server['url']}/stats")
+    expect(page.locator("#stats-root")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("body")).to_contain_text("Select a bar to open those films")
+    lists = page.locator(".stats-list")
+    right = lists.last.evaluate("el => el.getBoundingClientRect().right")
+    assert right <= 390

@@ -109,7 +109,7 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
   const keywords = stats.keywords.slice(0, 15);
   const gaps = list => list.map(item => `<li><a href="/watchlist?film=${encodeURIComponent(item.film.key)}">${esc(item.film.title)}</a> <span class="muted">★ ${Number(item.film.letterboxd_rating).toFixed(1)} · TMDB ${Number(item.film.rating).toFixed(1)}</span></li>`).join('');
   // The tiles count the watchlist (released films); these charts add the films coming soon.
-  const base = `${number(o.total - o.comingSoon)} films on the watchlist${o.comingSoon ? ` and the +${number(o.comingSoon)} coming soon` : ''}. Click a bar to open those films.`;
+  const base = `${number(o.total - o.comingSoon)} films on the watchlist${o.comingSoon ? ` and the +${number(o.comingSoon)} coming soon` : ''}. Select a bar to open those films.`;
   return section('What does my list look like?', base,
     `<div class="stats-grid">
       ${card('Genres', bars(stats.genres.map(genre => [genre.name, genre.total]), o.total, {hrefOf: name => anyService({genre: name})}), 'A film can have several genres.')}

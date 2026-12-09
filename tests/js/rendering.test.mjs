@@ -45,7 +45,7 @@ test('the card title is the link to the details; TMDB, trailer and Details butto
   const html = filmCard(film, 'Paid', context);
   assert.match(html, /<a class="film-open" href="\/\?genre=Drama&amp;film=x" data-key="x" title="Film">Film<\/a>/);
   assert.ok(!html.includes('tmdb.example') && !html.includes('trailer') && !html.includes('Details'), html);
-  assert.match(html, /<p class="year">2010 · <span class="rating" data-tip="TMDB rating">.*TMDB rating<\/span> 7\.7<\/span><\/p>/);  // runtime is in the details, not on the card
+  assert.match(html, /<p class="year">2010 · <span class="rating" data-tip="TMDB rating"><span aria-hidden="true">★ 7\.7 TMDB<\/span>.*<\/span><\/p>/);  // runtime is in the details, not on the card
   assert.match(html, /<img src="[^"]*" alt=""|no-poster/);
   assert.ok(!html.includes('/10'));
 });
@@ -53,7 +53,7 @@ test('the card title is the link to the details; TMDB, trailer and Details butto
 test('the card prefers the Letterboxd rating', () => {
   const film = {key: 'x', title: 'Film', year: 2010, rating: 7.7, letterboxd_rating: 3.94, providers: {}};
   const context = {imageBaseUrl: '', selected: new Set(), favorites: new Map(), compareKeys: new Set(), greyKeys: new Set()};
-  assert.match(filmCard(film, 'Paid', context), /data-tip="Letterboxd rating"><span aria-hidden="true">★ LB<\/span><span class="visually-hidden">Letterboxd rating<\/span> 3\.9</);
+  assert.match(filmCard(film, 'Paid', context), /data-tip="Letterboxd rating"><span aria-hidden="true">★ 3\.9 LB<\/span><span class="visually-hidden">Letterboxd rating 3\.9<\/span>/);
 });
 
 test('a new film gets one badge on the poster, a hidden-away favorite says so instead', () => {
@@ -152,6 +152,13 @@ test('the card says if a film is on your services or costs extra, and where the 
   const none = {key: 'c', title: 'C', providers: {}};
   assert.ok(!filmCard(own, 'Paid', context).includes('card-status'));
   assert.match(filmCard(shop, 'Paid', context), /pill-warn card-status">Extra cost</);
-  assert.match(filmCard(shop, 'Paid', context), /TMDB rating<\/span> 7\.7/);
+  assert.match(filmCard(shop, 'Paid', context), /★ 7\.7 TMDB/);
   assert.ok(!filmCard(none, 'Paid', context).includes('card-status'));
+});
+
+test('a row can limit the badge to its own service', () => {
+  const film = {key: 'x', title: 'Film', providers: {Netflix: ['flatrate'], 'Sky Go': ['flatrate']}, provider_changes: {removed: ['Sky Go'], added: []}};
+  const context = {imageBaseUrl: '', selected: new Set(['Netflix', 'Sky Go']), favorites: new Map(), compareKeys: new Set(), greyKeys: new Set()};
+  assert.match(filmCard(film, 'Paid', context), /Gone<span class="visually-hidden"> from Sky Go/);
+  assert.ok(!filmCard(film, 'Paid', {...context, badgeServices: new Set(['Netflix'])}).includes('poster-badge'));
 });

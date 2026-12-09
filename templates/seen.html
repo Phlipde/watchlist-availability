@@ -17,7 +17,7 @@
   <main class="page seen-page">
     <h1 class="page-title">Seen</h1>
     {% if viewings %}
-    <p class="hint" id="seen-count">{{ viewings }} viewing{{ '' if viewings == 1 else 's' }} of {{ films }} film{{ '' if films == 1 else 's' }}. Mark a film with the Watched button in its details, or press <kbd>w</kbd>.</p>
+    <p class="hint" id="seen-count">{{ viewings }} viewing{{ '' if viewings == 1 else 's' }} of {{ films }} film{{ '' if films == 1 else 's' }}. Mark a film with the Watched button in its details.</p>
     <label class="visually-hidden" for="seen-search">Search the films you have seen</label>
     <input class="form-control seen-search" id="seen-search" type="search" placeholder="Search by title" autocomplete="off">
     <p class="hint" id="seen-none" role="status" hidden>No film you have seen matches.</p>
@@ -38,7 +38,7 @@
     </section>
     {% endfor %}
     {% else %}
-    <div class="empty"><span>No film marked as watched yet. Open a film and press Watched, or press <kbd>w</kbd> on a card.</span></div>
+    <div class="empty seen-empty"><p>No film marked as watched yet. Open a film and tap the Watched button in its details.</p><a class="btn btn-sm btn-outline-secondary" href="/watchlist">Open the watchlist</a></div>
     {% endif %}
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>

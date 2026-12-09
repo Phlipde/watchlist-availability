@@ -281,6 +281,8 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     }
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
+    const menuItem = event.target.closest('.drawer-more-items button');
+    if (menuItem) menuItem.closest('details').open = false;  // the action is done: close "More"
     const own = event.target.closest('[data-watchlist-add], .modal-watchlist-remove');
     if (own) changeOwnList(own, own.hasAttribute('data-watchlist-add'));
     const button = event.target.closest('.modal-favorite');
@@ -293,7 +295,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       const key = compareButton.dataset.key;
       setCompared(key, !state.compareKeys.has(key));
       const label = state.compareKeys.has(key) ? 'Remove from comparison' : 'Add to comparison';
-      compareButton.innerHTML = '<i class="ti ti-layout-columns" aria-hidden="true"></i><span class="tool-label">Compare</span>';
+      compareButton.innerHTML = '<i class="ti ti-layout-columns" aria-hidden="true"></i><span class="tool-label">Compare</span>';  // a row of the "More" menu
       compareButton.title = label;
       compareButton.setAttribute('aria-label', label);
       compareButton.setAttribute('aria-pressed', String(state.compareKeys.has(key)));

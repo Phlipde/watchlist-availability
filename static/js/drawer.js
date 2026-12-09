@@ -2,13 +2,14 @@
 // No DOM access here (so node can test it); app.js wires the events.
 import {escapeHtml, initials, numberText} from './ui.js';
 import {stars, viewingText} from './seen.js';
+import {ratingHtml, ratingsOf} from './rating.js';
 import {
   alternatives, catalogRows, dedupeKeywords, isReleased, justWatchSearch, letterboxdUrl, metaLine, primaryAction,
   sourceText, statusBadges, watchUrl,
 } from './film-meta.js';
 export {
   alternatives, catalogName, catalogRows, certificationText, dedupeKeywords, isReleased, letterboxdUrl, metaLine,
-  primaryAction, runtimeLong, seriesOrder, sourceText, statusBadges, watchUrl,
+  primaryAction, seriesOrder, sourceText, statusBadges, watchUrl,
 } from './film-meta.js';
 
 export function linkChips(film, country) {
@@ -18,7 +19,7 @@ export function linkChips(film, country) {
     /^tt\d+$/.test(film.imdb_id || '') ? ['IMDb', `https://www.imdb.com/title/${film.imdb_id}/`] : null,
     ['JustWatch', justWatchSearch(film, country)],
   ].filter(Boolean);
-  return `<p class="film-modal-links">${links.map(([name, href, tip]) => `<a class="link-chip" href="${escapeHtml(href)}" target="_blank" rel="noreferrer"${tip ? ` title="${escapeHtml(tip)}"` : ''}>${name}</a>`).join('')}</p>`;
+  return `<p class="film-modal-links">${links.map(([name, href, tip]) => `<a class="link-chip is-external" href="${escapeHtml(href)}" target="_blank" rel="noreferrer"${tip ? ` title="${escapeHtml(tip)}"` : ''}>${name}<i class="ti ti-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a>`).join('')}</p>`;
 }
 
 // ---- HTML pieces ----
@@ -31,15 +32,15 @@ const logoImg = (ctx, name, className = 'provider-logo') => {
 const logoTile = (ctx, name, className) => logoImg(ctx, name, className)
   || `<span class="${className} logo-fallback" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
 
+// The same "★ 4.2 LB" as on the cards; the TMDB one shows its vote count on tap (a native title does not appear on a phone).
 function ratingsHtml(film) {
-  const lb = Number(film.letterboxd_rating) > 0 ? Number(film.letterboxd_rating).toFixed(1) : '';
-  const tmdb = Number(film.rating) > 0 ? Number(film.rating).toFixed(1) : '';  // TMDB gives unreleased films 0.0
-  if (!lb && !tmdb) return '';
-  // Tap or focus shows the vote count (a native title does not appear on a phone).
+  const parts = ratingsOf(film);
+  if (!parts.length) return '';
   const votes = film.vote_count ? `${Number(film.vote_count).toLocaleString()} votes` : '';
-  const letterboxd = lb ? `<span class="rating"><svg class="rating-logo" viewBox="0 0 30 16" role="img" aria-label="Letterboxd"><circle cx="8" cy="8" r="6" fill="#00e054"/><circle cx="15" cy="8" r="6" fill="#ff8000" fill-opacity=".9"/><circle cx="22" cy="8" r="6" fill="#40bcf4" fill-opacity=".9"/></svg>★ ${lb}</span>` : '';
-  const tmdbHtml = tmdb ? `<button class="rating" type="button" data-tip="${escapeHtml(votes)}" aria-label="TMDB ${tmdb}${votes ? `, ${escapeHtml(votes)}` : ''}"><span class="rating-logo rating-tmdb" aria-hidden="true">TMDB</span>${tmdb}</button>` : '';
-  return `<p class="film-modal-ratings">${letterboxd}${tmdbHtml}</p>`;
+  const one = part => (part.short === 'TMDB'
+    ? ratingHtml(part, {tag: 'button', tip: votes, label: `TMDB ${part.value}${votes ? `, ${votes}` : ''}`})
+    : ratingHtml(part));
+  return `<p class="film-modal-ratings">${parts.map(one).join('')}</p>`;
 }
 
 
@@ -83,8 +84,9 @@ function posterRow(items, ctx, currentKey = '') {
   }).join('')}</ul>`;
 }
 
-function toolButton(className, attrs, icon, label, fullName, pressed = null) {
-  return `<button class="tool ${className}" type="button" ${attrs} title="${escapeHtml(fullName)}" aria-label="${escapeHtml(fullName)}"${pressed === null ? '' : ` aria-pressed="${pressed}"`}><i class="ti ${icon}" aria-hidden="true"></i><span class="tool-label">${label}</span></button>`;
+// `base` is "tool" (the icon bar) or "menu-item" (a row of the "More" menu).
+function toolButton(className, attrs, icon, label, fullName, pressed = null, base = 'tool') {
+  return `<button class="${base} ${className}" type="button" ${attrs} title="${escapeHtml(fullName)}" aria-label="${escapeHtml(fullName)}"${pressed === null ? '' : ` aria-pressed="${pressed}"`}><i class="ti ${icon}" aria-hidden="true"></i><span class="tool-label">${label}</span></button>`;
 }
 
 // "Watched": the film's viewings, and a form for one more (day, stars, note) that the Watched button opens.
@@ -132,14 +134,18 @@ export function drawerHtml(film, ctx) {
   const compareName = ctx.inCompare ? 'Remove from comparison' : 'Add to comparison';
   const favName = ctx.isFavorite ? 'Remove favorite' : 'Add to favorites';
   // A film from the search that is not on the watchlist: no marks for it, only the way to add it (the app never writes to Letterboxd).
+  // Three actions stay on the bar; the rest sit under "More" (a details menu, see popovers.js).
+  const more = [
+    toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare), 'menu-item'),
+    toolButton('modal-flag', `data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', 'Not now', hideName, String(ctx.isHidden), 'menu-item'),
+    toolButton('modal-share', '', 'ti-share', 'Share', 'Copy the link to this film', null, 'menu-item'),
+    ctx.onOwnList ? toolButton('modal-watchlist-remove', `data-tmdb="${Number(film.tmdb_id)}"`, 'ti-playlist-x', 'Remove', 'Remove from your watchlist (added here)', null, 'menu-item') : '',
+  ].join('');
   const tools = ctx.external ? outsideNote(film) : `<div class="film-modal-toolbar" role="group" aria-label="Actions">${[
     toolButton('modal-favorite', `data-key="${escapeHtml(key)}"`, ctx.isFavorite ? 'ti-heart-filled' : 'ti-heart', 'Favorite', favName, String(ctx.isFavorite)),
-    toolButton('modal-compare', `data-key="${escapeHtml(key)}"`, 'ti-layout-columns', 'Compare', compareName, String(ctx.inCompare)),
     toolButton('modal-seen', `data-key="${escapeHtml(key)}" aria-controls="seen-form" aria-expanded="false"`, 'ti-circle-check', 'Watched', seenCount ? `Watched ${seenCount === 1 ? 'once' : `${seenCount} times`}: add a viewing` : 'Mark watched', String(seenCount > 0)),
     toolButton('modal-flag', `data-flag="watched" data-key="${escapeHtml(key)}"`, 'ti-archive', 'Hide', seenName, String(ctx.isSeen)),
-    toolButton('modal-flag', `data-flag="not_now" data-key="${escapeHtml(key)}"`, 'ti-eye-off', 'Not now', hideName, String(ctx.isHidden)),
-    toolButton('modal-share', '', 'ti-share', 'Share', 'Copy the link to this film'),
-    ctx.onOwnList ? toolButton('modal-watchlist-remove', `data-tmdb="${Number(film.tmdb_id)}"`, 'ti-playlist-x', 'Remove', 'Remove from your watchlist (added here)') : '',
+    `<details class="card-menu drawer-more"><summary class="tool" title="More actions" aria-label="More actions"><i class="ti ti-dots" aria-hidden="true"></i><span class="tool-label">More</span></summary><div class="menu filter-menu drawer-more-items">${more}</div></details>`,
   ].join('')}</div>`;
 
   // After "Mark watched": the app never writes to Letterboxd, so this link is the way to log it there.
