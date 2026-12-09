@@ -491,7 +491,7 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .header-page { display: none; }
 @media (max-width: 800px) {
   .app-header .brand:has(.header-page) .brand-name { display: none; }
-  .app-header .header-page { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-text)/1.2 system-ui, sans-serif; color: var(--ink); }
+  .app-header .header-page { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
 }
 /* Phones: "Help me decide" folds to a round dice button while scrolling down (tonight-page.js), so it covers less. */
 @media (max-width: 800px) {
