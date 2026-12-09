@@ -375,11 +375,8 @@ p, .hint, .meta, li { text-wrap: pretty; }
 /* Four quick chips in one row, the rest (moods, new this week) in a "More" menu beside it; the menu sits outside the scrolling row so it is not clipped. */
 .tonight-filters { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; }
 .tonight-filters .tonight-chips { flex: 0 1 auto; min-width: 0; margin: 0; }
-.more-chips { flex: none; }
-.more-chips[data-active] > .filter-button { border-color: var(--accent); color: var(--text); }
-.more-chips-menu { min-width: 240px; left: auto; right: 0; max-width: calc(100vw - 16px); }
-.more-chips-menu .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
-.more-chips-menu .chip-group:last-child { margin-bottom: 0; }
+.tonight-page .more-rows { margin: 4px 0 16px; }
+#more-rows-list[hidden] { display: none; }
 .decide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* "Help me decide": answers as chips, then up to three films; on a phone the dialog is a bottom sheet. */
 .decide-dialog { width: min(480px, calc(100vw - 24px)); }
@@ -401,7 +398,7 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .decide-text { display: grid; gap: 2px; min-width: 0; }
 .decide-title { font-weight: 600; overflow-wrap: anywhere; }
 .decide-reason { color: var(--muted); font-size: var(--fs-small); }
-@media (pointer: coarse) { .decide-option span { min-height: var(--h-lg); } .decide-film { min-height: var(--h-lg); } }
+@media (pointer: coarse) { .decide-option span { min-height: var(--h-lg); } .decide-film { min-height: var(--h-lg); } .more-rows { min-height: var(--h-lg); } }
 @media (max-width: 800px) {
   /* One round button above the tab bar on the right, where the thumb is; it covers no whole row. */
   .view-tonight .decide-actions { position: fixed; right: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); z-index: 1030; }

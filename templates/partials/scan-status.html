@@ -1,5 +1,5 @@
 <details class="sync" id="sync">
-  <summary class="sync-toggle" id="sync-toggle" data-state="running"><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">Scanning…</span></summary>
+  <summary class="sync-toggle" id="sync-toggle" data-state="running"{% if sync_state == 'error' %} data-failed{% endif %}><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">Scanning…</span></summary>
   <div class="sync-panel">
 <div class="progress-wrap" id="loading-panel">
           <p class="feedback" id="status-message" role="status">Preparing your watchlist...</p>

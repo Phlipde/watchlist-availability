@@ -38,7 +38,7 @@ export function createKeyboardNav({state, results, toggleFavorite, setFlag, setC
   });
   // The Tonight rows: ←/→ along a row, ↑/↓ to the row above or below (same position as far as it reaches).
   let tonightSpot = [0, 0];  // [row, column] of the film that holds the tab stop
-  const tonightGrid = () => [...document.querySelectorAll('#tonight-rows .film-row')].map(row => [...row.querySelectorAll('article.film[data-key]')]);
+  const tonightGrid = () => [...document.querySelectorAll('#tonight-rows .film-row')].filter(row => !row.closest('[hidden]')).map(row => [...row.querySelectorAll('article.film[data-key]')]);
   function applyTonightRoving() {
     const grid = tonightGrid();
     if (!grid.length) return;

@@ -34,6 +34,30 @@ def ago_text(seconds: float) -> str:
     return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // 1440} days ago"
 
 
+def short_date(seconds: float) -> str:
+    """ "29 Nov", the same as shortDate() in static/js/ui.js (strftime's %-d does not work on Windows)."""
+    moment = time.localtime(seconds)
+    return f"{moment.tm_mday} {time.strftime('%b', moment)}"
+
+
+def sync_status(store: Store, country: str, profile_id: int, now: float) -> tuple[str, str]:
+    """The header's sync dot and words, the same as updateSyncLabel in static/js/scan-flow.js."""
+    created = store.latest_scan_created(country, profile_id=profile_id)
+    finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
+    last = next((job for job in finished if job["country"] == country), None)
+    if last and last["status"] == "error":
+        return (
+            "error",
+            f"Last scan failed · data from {short_date(created)}" if created else "Last scan failed",
+        )
+    if created is None:
+        return "stale", "Not synced yet"
+    age = now - created
+    return (
+        ("stale", f"Out of date · {ago_text(age)}") if age > 24 * 3600 else ("ok", f"Synced {ago_text(age)}")
+    )
+
+
 ERROR_DAYS = 7
 
 

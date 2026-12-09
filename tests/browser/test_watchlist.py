@@ -329,11 +329,42 @@ def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, pa
         expect(banner).to_be_visible(timeout=15000)
         expect(banner).to_contain_text("Letterboxd is not responding")
         expect(banner).to_contain_text("Showing the data from")
-    # Try again with the stub working again: the banner goes away.
+    # Said once in the page and once in the header (the words of every other page), no toast on top.
+    expect(page.locator("#sync-label")).to_contain_text("Last scan failed · data from ")
+    expect(page.locator("#retry-scan")).to_contain_text("Scan again")
+    expect(page.locator("#state-retry")).to_have_text("Scan again")
+    expect(page.locator("#app-toast")).not_to_contain_text("Scan failed")
+    # Scan again with the stub working again: the banner goes away.
     expect(banner).to_be_visible()
     page.locator("#sync-toggle").click()  # close the sync panel: it covers the banner
     page.locator("#state-retry").click()
     expect(page.locator("#state-banner")).to_be_hidden(timeout=15000)
+
+
+def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, page):
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    with patch(
+        "watchlist_app.scan_service.load_watchlist",
+        side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
+    ):
+        page.evaluate("document.getElementById('retry-scan').click()")  # the sync panel's button
+        banner = page.locator("#state-banner")
+        expect(banner).to_be_visible(timeout=15000)
+    short = re.compile(r"^Couldn't reach Letterboxd · showing data from \d+ \w+$")
+    expect(page.locator("#state-short")).to_have_text(short)
+    expect(page.locator("#state-long")).to_be_hidden()
+    assert banner.bounding_box()["height"] <= 48  # one line
+    page.get_by_role("button", name="Dismiss").click()
+    expect(banner).to_be_hidden()
+    # Remembered for this browser session and profile: the reload rejoins the failed scan, and only the
+    # header says so. A scan started by hand may show the line again.
+    page.reload()
+    expect(page.locator("#sync-toggle")).to_have_attribute("data-state", "error", timeout=15000)
+    expect(banner).to_be_hidden()
+    assert page.evaluate("sessionStorage.getItem('p1:scanBannerDismissed')") == "1"
 
 
 def test_header_says_synced_in_words_right_after_a_scan(app_server, page):

@@ -11,4 +11,8 @@ test('a failed scan names who is not answering and what to do', () => {
   assert.match(scanProblem('No film could be checked: TMDB request failed.').text, /TMDB is not responding/);
   assert.equal(scanProblem('The scan failed unexpectedly.').link, '/settings/data');
   assert.equal(scanProblem(undefined).text, 'The scan failed.');
+  // The phone's one line: short words without a full stop.
+  assert.equal(scanProblem('Could not read the Letterboxd watchlist.').short, "Couldn't reach Letterboxd");
+  assert.equal(scanProblem('TMDB request failed.').short, "Couldn't reach TMDB");
+  assert.equal(scanProblem(undefined).short, 'The scan failed');
 });

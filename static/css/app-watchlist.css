@@ -202,9 +202,7 @@ body.modal-open .compare-bar, body.tools-open .compare-bar, body:has(dialog[open
 /* A6: Tonight chips in one scrolling row; table subscription actions as buttons. */
 .tonight-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .tonight-chips .quick-chip { flex: none; white-space: nowrap; }
-/* The chip row scrolls sideways: fade its right edge so a cut chip reads as "more to scroll". */
 @media (max-width: 800px) {
-  .tonight-filters .tonight-chips { mask: linear-gradient(90deg, black calc(100% - 32px), transparent); padding-right: 24px; }
   /* Tonight on phones: the lines above the films stay small, so the first row of posters shows sooner. */
   .tonight-page .cancel-hint, .tonight-page .context-line p { font-size: var(--fs-small); }
   .tonight-page .cancel-hint { margin-bottom: 4px; }
