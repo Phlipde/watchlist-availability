@@ -9,7 +9,10 @@ pytestmark = pytest.mark.browser
 
 def open_watchlist(page, url):
     page.goto(url + "/watchlist")
+    # Start after the first scan's redraw: it can swallow keys typed into the search.
+    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
     playwright_api.expect(page.locator("article.film").first).to_be_visible(timeout=15000)
+    page.wait_for_load_state("networkidle")
 
 
 def test_slash_finds_a_watchlist_film_with_a_typo_and_opens_its_details(app_server, page):
