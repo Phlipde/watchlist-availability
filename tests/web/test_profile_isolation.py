@@ -76,6 +76,7 @@ CLASSES = {
         "rss_feed",
         "tile",
         "together_result",
+        "create_vote",
     },  # fmt: skip
     "admin": {
         "add_profile",
@@ -94,6 +95,8 @@ CLASSES = {
     },  # fmt: skip
     "shared": {"film_countries"},
     "public": {"static", "service_worker", "manifest", "health"},
+    # The link's token is the key; whoever opens it sees only the vote's films (web/api_vote.py).
+    "token": {"vote_page", "vote_status", "cast_vote"},
 }
 FEEDS = {"calendar_feed", "rss_feed", "tile", "sensors"}
 # Scoped reads fetched for both profiles; the marker must show for A and never for B.
@@ -118,7 +121,7 @@ OWN_TESTS = {
     "add_seen", "remove_seen", "import_seen", "add_to_watchlist", "remove_from_watchlist",
     "import_watchlist", "preview_watchlist_import", "preview_seen_import", "put_settings", "start_scan",
     "scan_status", "cancel_scan", "notify_test", "other_film", "search_other_films",
-    "together_result",
+    "together_result", "create_vote",
 }  # fmt: skip
 
 
@@ -176,6 +179,7 @@ def test_every_route_is_classified(client):
 
 def test_the_table_agrees_with_login_mode(client):
     assert CLASSES["admin"] == auth.ADMIN
+    assert CLASSES["token"] == auth.VOTE
     assert CLASSES["scoped"] | CLASSES["shared"] | CLASSES["public"] - {"health"} <= auth.OWN
 
 
@@ -334,6 +338,27 @@ def test_ids_in_the_body_or_on_a_write_url_are_not_trusted(client, store, settin
     assert settings.for_profile(1).as_dict()["weekly_hours"] != 7
 
 
+def test_a_vote_shows_only_its_films_and_b_cannot_vote_on_films_of_a(client, store, mine, anna):
+    up = {"key": "14160", "tmdb_id": 14160, "title": "Up", "year": 2009, "providers": {"MUBI": ["flatrate"]}}
+    store.save_scan("DE", "letterboxd", None, [HEAT, up], [], {}, profile_id=1)
+    made = client.post("/api/vote", json={"tmdb_ids": [949, 14160]})
+    assert made.status_code == 201
+    token = made.get_json()["token"]
+    _as(client, anna)  # B opens A's link: the two films, none of A's favorites, settings or profile
+    client.delete_cookie(f"wl_vote_{token}")
+    answer = client.get(f"/api/vote/{token}").get_json()
+    assert answer["role"] == "guest" and [film["tmdb_id"] for film in answer["films"]] == [949, 14160]
+    assert "profile" not in str(answer) and "a_key" not in answer and "b_key" not in answer
+    assert set(answer["films"][0]) == {
+        "tmdb_id", "key", "title", "year", "runtime", "poster_path", "service", "logo_path", "watch_url",
+    }  # fmt: skip
+    page = _body(client, f"/vote/{token}")
+    assert MARK not in page and "wl_profile" not in str(client.get(f"/vote/{token}").headers)
+    # B has no scan with these films: no vote over A's list, unless B votes together with A.
+    assert client.post("/api/vote", json={"tmdb_ids": [949, 14160]}).status_code == 400
+    assert client.post("/api/vote", json={"tmdb_ids": [949, 14160], "with": [1]}).status_code == 201
+
+
 def test_garbage_profile_values_fall_back_without_an_error(client, mine, anna):
     for value in ("abc", "-1", "0", "99999999999999999999999999", "1.5", "", "%00"):
         assert client.get(f"/api/flags?profile={value}").status_code == 200, value
@@ -415,6 +440,21 @@ class TestFriendInLoginMode:
             assert answer.status_code == 200 and MARK not in answer.get_data(as_text=True).lower(), name
             assert client.get(f"{url}?token={auth.feed_token(store, 1)}x").status_code == 401, name
         assert client.get(f"/api/favorites?token={secret}").status_code == 401
+
+    def test_a_vote_link_opens_for_anyone_signed_in_even_without_a_profile(self, client, store, mine, anna):
+        up = {"key": "1", "tmdb_id": 1, "title": "Up", "providers": {"MUBI": ["flatrate"]}}
+        store.save_scan("DE", "letterboxd", None, [HEAT, up], [], {}, profile_id=1)
+        made = client.post("/api/vote", json={"tmdb_ids": [949, 1]}, headers=signed("me@example.org"))
+        token = made.get_json()["token"]
+        guest = signed("stranger@example.org")
+        client.delete_cookie(f"wl_vote_{token}")
+        assert client.get(f"/vote/{token}", headers=guest).status_code == 200
+        vote = client.put(f"/api/vote/{token}", json={"tmdb_id": 1, "like": True}, headers=guest)
+        assert vote.status_code == 200 and vote.get_json()["role"] == "b"
+        assert client.get(f"/vote/{token}").status_code == 401  # Access still guards it
+        # A friend may not build a vote over A's films unless A agreed to Together.
+        body = {"tmdb_ids": [949, 1], "with": [1]}
+        assert client.post("/api/vote", json=body, headers=signed()).status_code == 403
 
     def test_together_shows_a_friend_only_profiles_that_agreed(self, client, store, settings, mine, anna):
         headers = signed()

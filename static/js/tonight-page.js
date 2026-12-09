@@ -6,7 +6,7 @@ import {TONIGHT_CHIPS, nowOnText, pickFilm, pickReason, recentlyGone, splitRows,
 import {ownerText, ownersOf, whose} from './owners.js';
 import {filmCard, filmHref} from './rendering.js';
 import {filmKey, sortFilms} from './filtering.js';
-import {pickNotes, pruneSkipped} from './pick.js';
+import {pickNotes, pickSeveral, pruneSkipped} from './pick.js';
 import {runtimeText} from './endtime.js';
 import {ratingText, ratingsOf} from './rating.js';
 import {decideCandidates, decidePicks, rentOn} from './decide.js';
@@ -98,7 +98,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     showTogetherControls(togetherOn);
     document.querySelectorAll('.quick-chip').forEach(chip => chip.setAttribute('aria-pressed', String(tonightChips.has(chip.dataset.chip))));
     const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList, endsFrom: new Date().getHours() >= 17 ? Date.now() / 1000 : 0};  // from 17:00 the cards say when the film would end
-    if (togetherOn) { renderTogether({...context, abroadList: () => []}); return; }
+    if (togetherOn) { renderTogether({...context, abroadList: () => []}); startPendingVote(); return; }
     const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
     tonightAvailable = available;
     // With the abroad switch on (remembered in this browser) a last row lists what your services have abroad.
@@ -131,6 +131,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const name = entry.film ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, entry.key))}" data-key="${escapeHtml(entry.key)}">${title}</a>` : title;
       return `<li>${name} · Gone from ${escapeHtml(entry.providers.join(', '))} ${new Date(entry.created * 1000).toLocaleDateString('en-GB', {dateStyle: 'medium'})} · ${escapeHtml(nowOnText(entry))}</li>`;
     }).join('');
+    startPendingVote();
   }
   document.querySelector('.tonight-filters')?.addEventListener('click', event => {
     const chip = event.target.closest('.quick-chip');
@@ -247,6 +248,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   }
   document.getElementById('decide-open')?.addEventListener('click', event => {
     decideOpener = event.currentTarget;
+    document.getElementById('vote-made').hidden = true;
     showDecideForm();
     decideDialog.showModal();
   });
@@ -269,6 +271,65 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     decideDialog.close();
     showFilmDetails(button.dataset.key, decideOpener);
   });
+  // ---- "Vote with someone": ten of tonight's films (Together: of everyone's) behind a link for two people.
+  // The same weighted pick as "Pick for me"; the server checks each film and keeps a snapshot (web/api_vote.py).
+  const VOTE_TEXT = {
+    tooFew: 'Not enough films for a vote. Turn a quick filter off or tick more services.',
+    failed: 'The vote could not be made.',
+    ready: count => `Your vote with ${count} films is ready. Send the link to the other person and vote yourself; it works for 24 hours.`,
+    copied: 'Link copied.',
+    copyBlocked: 'Copying is blocked here. Copy the selected link yourself.',
+    shareTitle: 'Vote on a film with me',
+  };
+  const VOTE_SIZE = 10;
+  async function startVote() {
+    const gone = new Map(recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000).map(entry => [entry.key, entry.providers]));
+    const films = pickSeveral(tonightAvailable.filter(film => Number.isInteger(film.tmdb_id)), VOTE_SIZE, Math.random, {favorites: state.favorites, gone, skipped: skippedFilms()});
+    if (films.length < 2) { showToast(VOTE_TEXT.tooFew, true); return; }
+    const button = document.getElementById('vote-start');
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/vote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tmdb_ids: films.map(film => film.tmdb_id), with: togetherMode() ? togetherIds() : []})});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { showToast(data.error || VOTE_TEXT.failed, true); return; }
+      document.getElementById('decide-form').hidden = true;
+      document.getElementById('vote-made').hidden = false;
+      document.getElementById('vote-made-text').textContent = VOTE_TEXT.ready(films.length);
+      document.getElementById('vote-link').value = data.url;
+      document.getElementById('vote-open').href = `/vote/${encodeURIComponent(data.token)}`;
+      document.getElementById('vote-share').hidden = !navigator.share;
+      (navigator.share ? document.getElementById('vote-share') : document.getElementById('vote-copy')).focus();
+    } catch {
+      showToast(VOTE_TEXT.failed, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+  document.getElementById('vote-start')?.addEventListener('click', startVote);
+  document.getElementById('vote-share')?.addEventListener('click', () => {
+    navigator.share({title: VOTE_TEXT.shareTitle, url: document.getElementById('vote-link').value}).catch(() => {});  // cancelled
+  });
+  document.getElementById('vote-copy')?.addEventListener('click', () => {
+    const field = document.getElementById('vote-link');
+    navigator.clipboard?.writeText(field.value).then(() => showToast(VOTE_TEXT.copied), () => { field.select(); showToast(VOTE_TEXT.copyBlocked, true); });
+  });
+  document.getElementById('vote-made-back')?.addEventListener('click', () => {
+    document.getElementById('vote-made').hidden = true;
+    showDecideForm();
+  });
+  // "Start a new vote" on a finished vote comes back as /?vote=new: make one as soon as the films are there.
+  let pendingVote = new URL(location.href).searchParams.has('vote');
+  function startPendingVote() {
+    if (!pendingVote || tonightAvailable.length < 2 || (togetherIds().length && !together)) return;
+    pendingVote = false;
+    const url = new URL(location.href);
+    url.searchParams.delete('vote');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    decideOpener = document.getElementById('decide-open');
+    showDecideForm();
+    decideDialog.showModal();
+    startVote();
+  }
   // Phones: the floating "Help me decide" shrinks to its dice while you scroll down (it covered posters) and
   // grows back when you scroll up or reach the top. The CSS only acts on it under 800px.
   const fab = document.querySelector('.view-tonight .decide-actions');

@@ -108,6 +108,10 @@ def start_scheduler(store: Store, settings: AppSettings, service: ScanService) -
                     store.purge_old_films(purged_at - FILM_MAX_AGE_SECONDS)
                 except Exception:  # a locked database must not stop the scans
                     logging.exception("Purging old film data failed")
+                try:
+                    store.delete_expired_votes(purged_at)  # "Vote with someone" links last 24 hours
+                except Exception:
+                    logging.exception("Deleting expired votes failed")
             try:
                 run_due_scan(store, settings, service)
             except Exception:  # the schedule must survive a failed check

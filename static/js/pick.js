@@ -69,3 +69,17 @@ export function pickReason(film, serviceText, bothText = 'On both lists', {favor
   if (serviceText) parts.push(serviceText);
   return parts.join(' · ');
 }
+
+// Up to `count` different films by weight, the most likely first ("Vote with someone" sends these).
+export function pickSeveral(candidates, count, random = Math.random, options = {}) {
+  const chosen = [];
+  const taken = new Set();
+  while (chosen.length < count) {
+    const rest = candidates.filter(film => !taken.has(filmKey(film)));
+    if (!rest.length) break;
+    const film = pickFilm(rest, taken, random, options);
+    chosen.push(film);
+    taken.add(filmKey(film));
+  }
+  return chosen;
+}
