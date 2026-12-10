@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -13,8 +15,7 @@ UP = {"key": "14160", "tmdb_id": 14160, "title": "Up", "year": 2009, "providers"
 
 
 def _wait_for_my_scan(app_server, page) -> None:
-    page.goto(app_server["url"] + "/watchlist")
-    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
 
 
 def _open_drawer(page, key: str) -> None:

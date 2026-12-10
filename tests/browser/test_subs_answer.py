@@ -5,6 +5,7 @@ import datetime
 import pytest
 
 from tests.browser import conftest
+from tests.browser.helpers import open_watchlist
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -12,8 +13,7 @@ pytestmark = pytest.mark.browser
 
 
 def wait_complete(page, url):
-    page.goto(f"{url}/watchlist")
-    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, f"{url}/watchlist")
 
 
 def test_rent_only_link_shows_the_rent_only_films(app_server, page, monkeypatch):

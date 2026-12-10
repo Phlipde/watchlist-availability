@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -15,8 +17,7 @@ def open_search(page):
 
 def test_recent_films_and_searches_are_listed_clickable_and_clearable(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     expect(page.locator("article.film").first).to_be_visible(timeout=15000)
     open_search(page)
     expect(page.locator("#search-results [role=option]")).to_have_count(0)  # nothing yet, nothing shown

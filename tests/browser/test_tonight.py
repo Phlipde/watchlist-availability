@@ -4,6 +4,8 @@ import re
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -41,8 +43,7 @@ def test_deadline_banner_and_hidden_recommendation(app_server, page):
     expect = playwright_api.expect
     import datetime
 
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     soon = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
     app_server["settings"].update({"costs": {"Netflix": {"price": 10, "remind_on": soon}}})
     page.goto(app_server["url"] + "/subscriptions")

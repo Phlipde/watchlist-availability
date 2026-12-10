@@ -8,6 +8,7 @@ import pytest
 from tests.browser.helpers import (
     clear_services,
     free_tagged,
+    open_watchlist,
     switch_by_hint,
     tick_all_services,
     visible_titles,
@@ -57,8 +58,7 @@ def test_scan_filters_and_favorite(app_server, page):
 
 def test_coming_soon_and_age_rating(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     # Heat comes out at home in 2099 and is rated 16 in Germany.
     page.locator("#coming-panel summary").click()
     expect(page.locator("#coming-list")).to_contain_text("Heat (1995)")
@@ -105,8 +105,7 @@ def test_free_labels_follow_the_country(app_server, page):
 def test_location_hint_switches_the_country_and_keep_hides_it(app_server, page):
     expect = playwright_api.expect
     page.set_extra_http_headers({"Cf-Ipcountry": "PL"})
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     expect(page.locator("#country-hint")).to_contain_text("Poland")
     page.get_by_role("button", name="Switch to PL").click()
     assert wait_until(lambda: app_server["settings"].country == "PL")
@@ -130,8 +129,7 @@ def test_location_hint_switches_the_country_and_keep_hides_it(app_server, page):
 
 def test_saved_results_show_the_tools(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     # A second visit finds the saved scan and starts none: sorting, compare and the rest must still be there.
     page.goto(app_server["url"] + "/watchlist")
     expect(page.locator("#status-message")).to_have_text(re.compile(r"^Saved results from "))
@@ -317,8 +315,7 @@ def test_compare_bar_appears_with_the_first_film_and_marks_the_best_value(app_se
 
 def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     with patch(
         "watchlist_app.scan_service.load_watchlist",
         side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
@@ -344,8 +341,7 @@ def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, pa
 def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, page):
     expect = playwright_api.expect
     page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     with patch(
         "watchlist_app.scan_service.load_watchlist",
         side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
@@ -369,8 +365,7 @@ def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, 
 
 def test_header_says_synced_in_words_right_after_a_scan(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     # The new scan has arrived: never "Out of date" beside fresh data; the words show on a desktop.
     expect(page.locator("#sync-label")).to_have_text("Synced just now")
     expect(page.locator("#sync-label")).to_be_visible()
@@ -499,8 +494,7 @@ def test_changes_tab_follows_the_search_and_hides_the_film_tools(app_server, pag
     store = app_server["store"]
     change = {"film_key": "949", "title": "Heat", "year": 1995, "provider": "Netflix", "change": "added"}
     store.add_changes("DE", [change, {**change, "film_key": "348", "title": "Alien"}], profile_id=1)
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator("#tab-changes").click()
     expect(page.locator("#result-meta")).to_be_hidden()  # "2 of 3 films" is about the films
     expect(page.locator("#changes-body tr")).to_have_count(2)

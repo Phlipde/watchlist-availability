@@ -4,6 +4,7 @@ import re
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
 from tests.helpers import know_services
 
 playwright_api = pytest.importorskip("playwright.sync_api")
@@ -113,8 +114,7 @@ def open_tonight_with_many_rows(app_server, page) -> None:
     expect = playwright_api.expect
     know_services(app_server["store"], ["Netflix", "Arte", "MUBI", *EXTRA_SERVICES])
     app_server["settings"].update({"subscriptions": ["Netflix", "Arte", *EXTRA_SERVICES]})
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
 
     def more_films(route):
         snapshot = route.fetch().json()

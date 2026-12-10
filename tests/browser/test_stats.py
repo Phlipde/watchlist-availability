@@ -4,6 +4,8 @@ import re
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -11,8 +13,7 @@ pytestmark = pytest.mark.browser
 
 def test_stats_page_shows_the_numbers_of_the_last_scan(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.get_by_role("link", name="Stats").first.click()
     expect(page.locator("#stats-root")).to_have_attribute("aria-busy", "false")
     expect(page.locator(".stat-tile").first).to_contain_text("films on your services")
@@ -32,8 +33,7 @@ def test_stats_page_shows_the_numbers_of_the_last_scan(app_server, page):
 
 def test_stats_service_table_filters_sorts_and_keeps_its_state_in_the_address(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/stats")
     expect(page.locator("#svc-table .svc-row").first).to_be_visible()
     expect(page.locator("#svc-count")).to_contain_text("services")
@@ -56,8 +56,7 @@ def test_stats_service_table_filters_sorts_and_keeps_its_state_in_the_address(ap
 
 def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/watchlist?availability=rent_buy&min=60&sort=oldest")
     chip = page.locator("#filter-chips .filter-chip", has_text="Best way: Rent or buy only")
     expect(chip).to_be_visible()
@@ -72,8 +71,7 @@ def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips
 
 def test_old_runtime_min_links_become_the_runtime_filter(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/watchlist?runtimeMin=60")
     expect(page.locator("#filter-chips .filter-chip", has_text="Runtime from: 60 min")).to_have_count(1)
     expect(page).to_have_url(re.compile(r"[?&]min=60"))
@@ -87,8 +85,7 @@ def test_stats_trends_link_to_the_watchlist(app_server, page):
     store = app_server["store"]
     store.record_service_counts("DE", "2026-10-30", {WATCHLIST_ROW: (10, 4), "Netflix": (5, 2)}, profile_id=1)
     store.record_service_counts("DE", "2026-11-15", {WATCHLIST_ROW: (12, 6), "Netflix": (6, 3)}, profile_id=1)
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/stats")
     trends = page.locator("#trends")
     expect(trends.locator(".bars li").first).to_contain_text("Oct 2026")
@@ -111,8 +108,7 @@ def test_language_and_country_names_open_the_watchlist_with_the_counted_films(ap
     for tmdb_id, bundle in BUNDLES.items():
         monkeypatch.setitem(bundle["details"], "original_language", "fr" if tmdb_id % 2 else "en")
         monkeypatch.setitem(bundle["details"], "origin_countries", ["FR"] if tmdb_id % 2 else ["US"])
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/stats")
     expect(page.locator("#stats-root")).to_have_attribute("aria-busy", "false")
     for param, field in (("lang", "original_language"), ("origin", "origin_countries")):

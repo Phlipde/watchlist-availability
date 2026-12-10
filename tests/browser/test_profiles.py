@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -67,8 +69,7 @@ def test_saved_views_belong_to_a_profile_and_an_old_one_goes_to_profile_1(app_se
 def test_a_saved_view_is_copied_to_another_profile(app_server, page):
     expect = playwright_api.expect
     anna = app_server["store"].add_profile("Anna")
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.evaluate('localStorage.setItem(\'p1:savedViews\', \'[{"name": "Night", "search": "?max=90"}]\')')
     page.goto(app_server["url"] + "/watchlist")
     page.locator("#views-pop > summary").click()
@@ -134,6 +135,7 @@ def test_deleting_the_active_profile_falls_back_to_another(app_server, page):
     page.get_by_role("button", name="Use this profile: Anna").click()
     expect(page.locator("#profile-pop .profile-button")).to_have_text("Anna", timeout=15000)
     expect(page.locator(f"#profile-{anna} .pill")).to_have_text("Active")
+    page.wait_for_load_state("networkidle")  # the switch reloads; a click during it is lost
     page.get_by_role("button", name="Delete Anna").click()
     page.get_by_role("button", name="Delete Anna").click()
     expect(page.locator("#profiles-message")).to_have_text("Anna deleted.")

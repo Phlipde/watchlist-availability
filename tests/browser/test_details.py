@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.browser.helpers import tick_all_services
+from tests.browser.helpers import open_watchlist, tick_all_services
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -24,8 +24,7 @@ def test_trailer_from_the_details_window_is_in_front(app_server, page):
 
 def test_a_film_of_the_series_opens_in_the_details_with_a_way_back(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     # Heat is in the same series: it shows there, not again under "Similar" (which needs 3 matches).
@@ -44,8 +43,7 @@ def test_a_film_of_the_series_opens_in_the_details_with_a_way_back(app_server, p
 
 def test_details_window_has_its_own_address(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     modal = page.locator("#film-details-modal")
     # A click anywhere on the card opens the details and writes ?film= into the address.
     page.locator('article.film[data-key="949"]').click(position={"x": 60, "y": 60})
@@ -103,8 +101,7 @@ def test_service_logos_name_themselves_only_in_a_tooltip(app_server, page):
 
 def test_details_actions_sit_in_one_row_with_a_clear_main_button(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     toolbar = page.locator(
@@ -127,8 +124,7 @@ def test_details_actions_sit_in_one_row_with_a_clear_main_button(app_server, pag
 
 def test_details_title_sits_in_the_hero_and_the_button_always_says_what_to_do(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     expect(page.locator("#film-details-content .film-hero-title")).to_have_text("Alien")
@@ -143,8 +139,7 @@ def test_details_title_sits_in_the_hero_and_the_button_always_says_what_to_do(ap
 
 def test_details_never_scroll_sideways(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     content = page.locator("#film-details-content")
@@ -157,8 +152,7 @@ def test_details_never_scroll_sideways(app_server, page):
 
 def test_a_long_poster_row_does_not_widen_the_details(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     page.locator('article.film[data-key="348"] .film-open').click()
     expect(page.locator("#film-details-content .film-modal-body")).to_be_visible()

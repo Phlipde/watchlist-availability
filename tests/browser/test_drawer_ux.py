@@ -5,6 +5,7 @@ import time
 import pytest
 
 from tests.browser.conftest import BUNDLES
+from tests.browser.helpers import open_watchlist
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -14,8 +15,7 @@ HEAT, ALIEN = "949", "348"
 
 
 def _open_drawer(app_server, page, key=HEAT):
-    page.goto(app_server["url"] + "/watchlist")
-    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator(f'article.film[data-key="{key}"] .film-open').click()
     page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
 

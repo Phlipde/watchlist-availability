@@ -12,6 +12,18 @@ def wait_until(condition, timeout=10.0):
     return False
 
 
+def open_watchlist(page, url: str) -> None:
+    """Open a watchlist page and wait until the first scan is done and its redraw has settled.
+
+    Typing or clicking during that redraw is lost (flaky tests), so every test starts from here.
+    """
+    from playwright.sync_api import expect
+
+    page.goto(url)
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.wait_for_load_state("networkidle")
+
+
 def tick_all_services(page) -> None:
     """Tick every service in the services menu, group by group, as a person would."""
     from playwright.sync_api import expect

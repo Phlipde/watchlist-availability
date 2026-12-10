@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.browser.helpers import tick_all_services, visible_titles
+from tests.browser.helpers import open_watchlist, tick_all_services, visible_titles
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -14,8 +14,7 @@ pytestmark = pytest.mark.browser
 def test_filters_from_a_link_survive_the_scan(app_server, page):
     expect = playwright_api.expect
     # The genre list is filled only when films arrive; the genre from the link must wait for it.
-    page.goto(app_server["url"] + "/watchlist?genre=Action&rating=tmdb:7&providers=Netflix,Arte")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?genre=Action&rating=tmdb:7&providers=Netflix,Arte")
     expect(page.locator('#genre-list input[value="Action"]')).to_be_checked()
     expect(page.locator("#visible-count")).to_have_text("1")
     assert visible_titles(page) == ["Heat"]
@@ -79,8 +78,7 @@ def test_runtime_and_rating_filters_show_unit_and_source(app_server, page):
 
 def test_filter_bar_cost_genres_runtime_and_the_address(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     expect(page.locator("#visible-count")).to_have_text("2")
     # Cost: Free leaves Heat (Netflix subscription) out; each segment shows its count.
@@ -207,8 +205,7 @@ def test_year_and_rating_panels_and_service_search(app_server, page):
 
 def test_many_filter_chips_collapse_behind_a_more_button(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?votes=1000&ages=16&max=120&rating=tmdb:7&cost=free")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?votes=1000&ages=16&max=120&rating=tmdb:7&cost=free")
     chips = page.locator("#filter-chips .filter-chip:not(.chips-more):not(.filter-reset)")
     expect(page.locator("#filter-chips .chips-more")).to_have_text(re.compile(r"^\+\d+ more$"), timeout=15000)
     assert chips.count() == 3
@@ -219,8 +216,9 @@ def test_many_filter_chips_collapse_behind_a_more_button(app_server, page):
 
 def test_a_chip_removes_only_its_own_filter(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?genre=Action&tmdb=7&min=90&max=150&cost=subscription")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(
+        page, app_server["url"] + "/watchlist?genre=Action&tmdb=7&min=90&max=150&cost=subscription"
+    )
     expect(page.locator("#tools-count")).to_have_text(" · 5")
     page.locator('.filter-chip[data-filter-id="runtime-min"] .chip-remove').click()
     expect(page.locator("#runtime-min")).to_have_value("0")
@@ -238,8 +236,7 @@ def test_a_chip_removes_only_its_own_filter(app_server, page):
 
 def test_service_picker_applies_only_on_apply(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     expect(page.locator("#visible-count")).to_have_text("1")
     # The count beside a service is what ticking it would bring, under the other filters.
     page.locator("#services-button").click()
@@ -264,8 +261,7 @@ def test_service_picker_applies_only_on_apply(app_server, page):
 
 def test_own_services_stay_out_of_the_address_and_old_links_still_work(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?cost=free")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?cost=free")
     expect(page).to_have_url(re.compile(r"cost=free"))
     assert "providers" not in page.url  # Netflix, the own service, is the default
     # An old link that spells out the services still ticks them.
@@ -343,8 +339,7 @@ def test_touch_rows_are_48px_and_the_cost_tiles_do_not_overlap(app_server, brows
     )
     page = context.new_page()
     try:
-        page.goto(app_server["url"] + "/watchlist")
-        expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+        open_watchlist(page, app_server["url"] + "/watchlist")
         page.locator("#tools-toggle").tap()
         expect(page.locator("#filter-sheet-close")).to_be_focused()  # no keyboard popping up on a phone
         page.wait_for_timeout(450)  # it slides up first
