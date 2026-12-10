@@ -3,6 +3,7 @@ import {loadSeen} from './seen.js';
 // Favorites and the Watched / Not now flags: loading, toggling with "Undo", and the status and note fields.
 import {favoriteFields} from './rendering.js';
 import {filmKey} from './filtering.js';
+import {plural, t} from './i18n.js';
 
 export function createFilmFlags({state, results, showToast, renderFilms}) {
   async function loadFavorites() {
@@ -57,14 +58,18 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     const saved = await Promise.all(wanted.map(save));
     const changed = wanted.filter((_, index) => saved[index]);
     const failed = wanted.length - changed.length;
-    const count = changed.length === 1 ? '1 film' : `${changed.length} films`;
-    const done = {watched: `${count} hidden away`, not_now: `${count} set aside for 30 days`, favorite: `${count} added to favorites`}[action];
+    const n = changed.length;
+    const done = {
+      watched: plural(n, {one: '{n} film hidden away', other: '{n} films hidden away'}),
+      not_now: plural(n, {one: '{n} film set aside for 30 days', other: '{n} films set aside for 30 days'}),
+      favorite: plural(n, {one: '{n} film added to favorites', other: '{n} films added to favorites'}),
+    }[action];
     const undo = changed.length ? async () => {
       const back = await Promise.all(changed.map(undoOne));
       renderFilms();
-      if (back.includes(false)) showToast('Could not undo every change. Reload the page and try again.', true);
+      if (back.includes(false)) showToast(t('Could not undo every change. Reload the page and try again.'), true);
     } : null;
-    showToast(failed ? `${done}; ${failed} could not be saved. Reload the page and try again.` : `${done}.`, failed > 0, undo);
+    showToast(failed ? t('{done}; {failed} could not be saved. Reload the page and try again.', {done, failed}) : `${done}.`, failed > 0, undo);
     renderFilms();
   }
   // Watched / Not now from the card menu, the details and the keys; "Undo" puts the film back for five seconds.
@@ -73,12 +78,12 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     const turnOff = hasFlag(key, flag);
     const apply = async kind => {
       if (await saveFlag(key, kind)) return true;
-      showToast('Could not save this. Reload the page and try again.', true);
+      showToast(t('Could not save this. Reload the page and try again.'), true);
       return false;
     };
     if (!(await apply(turnOff ? null : flag))) return;
-    const title = [...state.films, ...state.unavailable].find(film => filmKey(film) === key)?.title || 'Film';
-    const message = turnOff ? `${title}: back on the list` : flag === 'watched' ? `${title}: hidden away` : `${title}: set aside for 30 days`;
+    const title = [...state.films, ...state.unavailable].find(film => filmKey(film) === key)?.title || t('Film');
+    const message = turnOff ? t('{title}: back on the list', {title}) : flag === 'watched' ? t('{title}: hidden away', {title}) : t('{title}: set aside for 30 days', {title});
     showToast(message, false, async () => { if (await apply(before?.flag ?? null)) renderFilms(); });
     renderFilms();
   }
@@ -103,21 +108,21 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     }
     if (!response?.ok) {
       button.disabled = false;
-      showToast('Could not save the favorite. Reload the page and try again.', true);
+      showToast(t('Could not save the favorite. Reload the page and try again.'), true);
       return;
     }
     if (previous) state.favorites.delete(key);
     else state.favorites.set(key, {...film, key, status: 'plan', notes: ''});
     renderFilms();
-    if (previous) showToast(`Removed “${previous.title || film?.title || 'film'}” from favorites.`, false, () => restoreFavorite(previous));
+    if (previous) showToast(t('Removed “{title}” from favorites.', {title: previous.title || film?.title || t('film')}), false, () => restoreFavorite(previous));
     const fields = document.getElementById('modal-favorite-fields');
     if (fields?.dataset.key === key) fields.innerHTML = state.favorites.has(key) ? favoriteFields(key, state.favorites.get(key).title || film?.title || '', state.favorites.get(key)) : '';
     // The redraw replaces the card: put the focus back on the same star.
     if (hadFocus) area.querySelector(`.film[data-key="${CSS.escape(key)}"] .favorite`)?.focus();
     document.querySelectorAll(`.modal-favorite[data-key="${CSS.escape(key)}"]`).forEach(modalButton => {
       const active = state.favorites.has(key);
-      modalButton.innerHTML = `<i class="ti ${active ? 'ti-heart-filled' : 'ti-heart'}" aria-hidden="true"></i><span class="tool-label">Favorite</span>`;
-      const label = active ? 'Remove favorite' : 'Add to favorites';
+      modalButton.innerHTML = `<i class="ti ${active ? 'ti-heart-filled' : 'ti-heart'}" aria-hidden="true"></i><span class="tool-label">${t('Favorite')}</span>`;
+      const label = active ? t('Remove favorite') : t('Add to favorites');
       modalButton.title = label;
       modalButton.setAttribute('aria-label', label);
       modalButton.setAttribute('aria-pressed', String(active));
@@ -132,12 +137,12 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
       const response = await fetch('/api/favorites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(previous)});
       if (!response.ok) throw new Error();
     } catch {
-      showToast('Could not restore the favorite.', true);
+      showToast(t('Could not restore the favorite.'), true);
       return;
     }
     state.favorites.set(previous.key, previous);
     renderFilms();
-    showToast(`“${previous.title}” is back in your favorites.`);
+    showToast(t('“{title}” is back in your favorites.', {title: previous.title}));
   }
   async function updateFavoriteField(control) {
     const key = control.dataset.key || control.closest('.film')?.dataset.key;
@@ -150,7 +155,7 @@ export function createFilmFlags({state, results, showToast, renderFilms}) {
     }
     // An unsaved note looks saved until the next redraw: mark the field until a retry works.
     control.classList.toggle('is-invalid', !response?.ok);
-    if (!response?.ok) { showToast(`Could not save the ${field === 'notes' ? 'note' : 'status'}. It is still in the field; change it again to retry.`, true); return; }
+    if (!response?.ok) { showToast(field === 'notes' ? t('Could not save the note. It is still in the field; change it again to retry.') : t('Could not save the status. It is still in the field; change it again to retry.'), true); return; }
     const saved = state.favorites.get(key) || {key}; saved[field] = control.value; state.favorites.set(key, saved);
   }
   // The hearts on the cards: in the grid and on Tonight's rows.

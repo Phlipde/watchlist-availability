@@ -1,5 +1,5 @@
 // The details drawer: its content, "Other services" and abroad, paging, the ?film= address and the trailer.
-import {lang} from './i18n.js';
+import {lang, t} from './i18n.js';
 import {escapeHtml} from './ui.js';
 import {similarOnServices} from './similar.js';
 import {favoriteFields, filmHref} from './rendering.js';
@@ -141,7 +141,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       onOwnList: !external && !mode && state.ownList.has(film.tmdb_id),
     };
     const content = document.getElementById('film-details-content');
-    const back = backFilm ? `<button class="drawer-back film-link" type="button" data-back><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to ${escapeHtml(backFilm.title)}</button>` : '';
+    const back = backFilm ? `<button class="drawer-back film-link" type="button" data-back><i class="ti ti-chevron-left" aria-hidden="true"></i> ${escapeHtml(t('Back to {title}', {title: backFilm.title}))}</button>` : '';
     content.innerHTML = back + drawerHtml(film, ctx);
     // Another film in an open drawer starts at the top and fades in (no motion with reduced motion).
     if (detailsOpen && how !== 'stay') {
@@ -254,7 +254,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     } else if (final) {
       pendingFilm = null;
       setFilmAddress(null);
-      showToast('That film is not on this watchlist (or not in this country).', true);
+      showToast(t('That film is not on this watchlist (or not in this country).'), true);
     }
   }
   results.addEventListener('click', event => {
@@ -271,11 +271,11 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       if (adding) state.ownList.add(tmdbId); else state.ownList.delete(tmdbId);
       await reloadLatest();
       if (adding && !answer.shown) {
-        showToast('Added to your watchlist. It shows after the next scan.');
-        button.textContent = 'Added';
+        showToast(t('Added to your watchlist. It shows after the next scan.'));
+        button.textContent = t('Added');
         return;
       }
-      showToast(adding ? 'Added to your watchlist.' : 'Removed from your watchlist.');
+      showToast(adding ? t('Added to your watchlist.') : t('Removed from your watchlist.'));
       if (adding) showFilmDetails(String(tmdbId), button);  // now a film of the list, with its actions
       else bootstrap.Modal.getInstance(document.getElementById('film-details-modal'))?.hide();
     } catch (error) {
@@ -297,14 +297,14 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     if (compareButton) {
       const key = compareButton.dataset.key;
       setCompared(key, !state.compareKeys.has(key));
-      const label = state.compareKeys.has(key) ? 'Remove from comparison' : 'Add to comparison';
-      compareButton.innerHTML = '<i class="ti ti-layout-columns" aria-hidden="true"></i><span class="tool-label">Compare</span>';  // a row of the "More" menu
+      const label = state.compareKeys.has(key) ? t('Remove from comparison') : t('Add to comparison');
+      compareButton.innerHTML = `<i class="ti ti-layout-columns" aria-hidden="true"></i><span class="tool-label">${t('Compare')}</span>`;  // a row of the "More" menu
       compareButton.title = label;
       compareButton.setAttribute('aria-label', label);
       compareButton.setAttribute('aria-pressed', String(state.compareKeys.has(key)));
     }
     if (event.target.closest('.modal-share')) {
-      navigator.clipboard?.writeText(location.href).then(() => showToast('Link copied.'), () => showToast('Could not copy the link.', true));
+      navigator.clipboard?.writeText(location.href).then(() => showToast(t('Link copied.')), () => showToast(t('Could not copy the link.'), true));
     }
     const more = event.target.closest('.overview-more');
     // On a phone a tap on the cut-off text opens it as well (it only expands; "less" is the button).
@@ -313,7 +313,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       const box = (more || tapped).closest('.overview-box');
       const button = box.querySelector('.overview-more');
       const clamped = more ? box.classList.toggle('clamped') : (box.classList.remove('clamped'), false);
-      button.textContent = clamped ? 'more' : 'less';
+      button.textContent = clamped ? t('more') : t('less');
       button.setAttribute('aria-expanded', String(!clamped));
     }
     const extra = event.target.closest('.chip-more');
@@ -365,11 +365,11 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   async function markSeen(key, values = {}) {
     const film = filmOf(key);
     if (!film) return;
-    if (!film.tmdb_id) { showToast(`${film.title}: not found on TMDB, so it cannot be marked as watched.`, true); return; }
+    if (!film.tmdb_id) { showToast(t('{title}: not found on TMDB, so it cannot be marked as watched.', {title: film.title}), true); return; }
     const seenKey = String(film.tmdb_id);  // viewings are kept by TMDB id; listed films have it as their key
     // A quick mark (the w key) twice on one day is one viewing, not two.
     if (!values.seen_on && (state.seen.get(seenKey) || []).some(item => item.seen_on === today())) {
-      showToast(`${film.title}: already marked as watched today.`, false);
+      showToast(t('{title}: already marked as watched today.', {title: film.title}), false);
       return;
     }
     try {
@@ -377,7 +377,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       state.seen.set(seenKey, [entry, ...(state.seen.get(seenKey) || [])]);
       if (entry.left_watchlist) state.ownList.delete(Number(film.tmdb_id));
       redraw(key);
-      showToast(`${film.title}: marked as watched.`, false, async () => {
+      showToast(t('{title}: marked as watched.', {title: film.title}), false, async () => {
         try {
           await removeSeen(entry.id);
           if (entry.left_watchlist) { await addToWatchlist(Number(film.tmdb_id)); state.ownList.add(Number(film.tmdb_id)); }
@@ -410,7 +410,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
         await removeSeen(remove.dataset.seenRemove);
         dropViewing(String(filmOf(key)?.tmdb_id), remove.dataset.seenRemove);
         redraw(key);
-        showToast('Viewing removed.');
+        showToast(t('Viewing removed.'));
       } catch (error) { showToast(error.message, true); }
     }
   });

@@ -15,6 +15,16 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "templates/partials/modals.html",
+    "static/js/drawer.js",
+    "static/js/film-details.js",
+    "static/js/film-meta.js",
+    "static/js/film-flags.js",
+    "static/js/compare.js",
+    "static/js/booking-sheet.js",
+    "static/js/rating.js",
+    "static/js/owners.js",
+    "static/js/favorites.js",
 }
 
 
