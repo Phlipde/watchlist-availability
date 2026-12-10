@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
+  {% include "partials/i18n.html" %}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101412">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/static/icons/icon-192.png">
   {# Standalone on purpose: no header, no profile, no app data; a guest without a profile opens it. #}
-  <title>{% if expired %}This vote has expired{% else %}Vote on a film{% endif %} · Watchlist Availability</title>
+  <title>{% if expired %}{{ t('This vote has expired') }}{% else %}{{ t('Vote on a film') }}{% endif %} · Watchlist Availability</title>
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
@@ -17,32 +18,33 @@
   <main class="vote-page" id="vote" data-token="{{ token }}">
     {% if expired %}
     <section class="vote-panel" aria-labelledby="vote-gone-title">
-      <h1 class="vote-title" id="vote-gone-title">This vote has expired</h1>
-      <p class="vote-hint">A vote link works for 24 hours. Ask for a new link.</p>
+      <h1 class="vote-title" id="vote-gone-title">{{ t('This vote has expired') }}</h1>
+      <p class="vote-hint">{{ t('A vote link works for 24 hours. Ask for a new link.') }}</p>
     </section>
     {% else %}
     <header class="vote-intro">
-      <h1 class="vote-title" id="vote-title">Pick tonight's film together</h1>
-      <p class="vote-hint" id="vote-hint">Tap the heart for films you'd watch, the cross for the rest. Once you have both finished, you see the films you both liked.</p>
+      <h1 class="vote-title" id="vote-title">{{ t("Pick tonight's film together") }}</h1>
+      <p class="vote-hint" id="vote-hint">{{ t("Tap the heart for films you'd watch, the cross for the rest. Once you have both finished, you see the films you both liked.") }}</p>
     </header>
-    <p class="vote-status" id="vote-status" role="status" aria-live="polite">Loading the films…</p>
+    <p class="vote-status" id="vote-status" role="status" aria-live="polite">{{ t('Loading the films…') }}</p>
     <section class="vote-deck" id="vote-deck" aria-labelledby="vote-progress" hidden>
       <p class="vote-progress" id="vote-progress"></p>
       <article class="vote-card" id="vote-card" aria-live="polite"></article>
       <div class="vote-buttons">
-        <button class="vote-button vote-no" id="vote-no" type="button" aria-pressed="false"><i class="ti ti-x" aria-hidden="true"></i><span>Not this one</span></button>
-        <button class="vote-button vote-yes" id="vote-yes" type="button" aria-pressed="false"><i class="ti ti-heart" aria-hidden="true"></i><span>I'd watch it</span></button>
+        <button class="vote-button vote-no" id="vote-no" type="button" aria-pressed="false"><i class="ti ti-x" aria-hidden="true"></i><span>{{ t('Not this one') }}</span></button>
+        <button class="vote-button vote-yes" id="vote-yes" type="button" aria-pressed="false"><i class="ti ti-heart" aria-hidden="true"></i><span>{{ t("I'd watch it") }}</span></button>
       </div>
-      <p class="vote-keys"><button class="film-link" id="vote-back" type="button" hidden>Previous film</button> <span class="vote-key-hint">Keys: <kbd>←</kbd> no, <kbd>→</kbd> yes. You can also swipe the card.</span></p>
+      {% set key_no %}<kbd>←</kbd>{% endset %}{% set key_yes %}<kbd>→</kbd>{% endset %}
+      <p class="vote-keys"><button class="film-link" id="vote-back" type="button" hidden>{{ t('Previous film') }}</button> <span class="vote-key-hint">{{ t('Keys: {no} no, {yes} yes. You can also swipe the card.', no=key_no, yes=key_yes) }}</span></p>
     </section>
     <section class="vote-panel" id="vote-wait" aria-labelledby="vote-wait-title" hidden>
-      <h2 class="vote-subtitle" id="vote-wait-title">Waiting for the other person…</h2>
-      <p class="vote-hint" id="vote-wait-text">The result appears here as soon as they have finished.</p>
-      <button class="film-link" id="vote-change" type="button">Change my answers</button>
+      <h2 class="vote-subtitle" id="vote-wait-title">{{ t('Waiting for the other person…') }}</h2>
+      <p class="vote-hint" id="vote-wait-text">{{ t('The result appears here as soon as they have finished.') }}</p>
+      <button class="film-link" id="vote-change" type="button">{{ t('Change my answers') }}</button>
     </section>
     <section class="vote-panel" id="vote-share" aria-labelledby="vote-share-title" hidden>
-      <h2 class="vote-subtitle" id="vote-share-title">Send this link to the other person</h2>
-      <div class="vote-share-actions"><button class="btn btn-outline-secondary" id="vote-share-button" type="button"><i class="ti ti-share" aria-hidden="true"></i> Share link</button><button class="btn btn-outline-secondary" id="vote-copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i> Copy link</button><span class="copy-state" role="status"></span></div>
+      <h2 class="vote-subtitle" id="vote-share-title">{{ t('Send this link to the other person') }}</h2>
+      <div class="vote-share-actions"><button class="btn btn-outline-secondary" id="vote-share-button" type="button"><i class="ti ti-share" aria-hidden="true"></i> {{ t('Share link') }}</button><button class="btn btn-outline-secondary" id="vote-copy" type="button"><i class="ti ti-copy" aria-hidden="true"></i> {{ t('Copy link') }}</button><span class="copy-state" role="status"></span></div>
     </section>
     <section class="vote-panel" id="vote-result" aria-labelledby="vote-result-title" hidden>
       <h2 class="vote-subtitle" id="vote-result-title"></h2>

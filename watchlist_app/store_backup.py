@@ -3,6 +3,7 @@
 import time
 
 from . import validation
+from .i18n import t
 from .store_films import FilmStore
 from .store_marks import MarkStore
 from .store_profiles import ProfileStore
@@ -100,11 +101,11 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore, VoteStore):
 
         version = backup.get("version") if isinstance(backup, dict) else None
         if version not in (1, store_module.BACKUP_VERSION):
-            raise ValueError("This file is not a watchlist backup of a supported version.")
+            raise ValueError(t("This file is not a watchlist backup of a supported version."))
         matches = backup.get("matches") or []  # missing in backups made before match corrections
         entries = [backup] if version == 1 else backup.get("profiles") or []
         if not isinstance(matches, list) or not isinstance(entries, list):
-            raise ValueError("The backup file is damaged.")
+            raise ValueError(t("The backup file is damaged."))
         now = time.time()
         people: list[tuple[int, list[list]]] = []
         skipped = 0
@@ -114,7 +115,7 @@ class BackupStore(FilmStore, ScanStore, MarkStore, ProfileStore, VoteStore):
             parts = _personal_parts(entry)
             if version == 1:
                 if parts is None:
-                    raise ValueError("The backup file is damaged.")
+                    raise ValueError(t("The backup file is damaged."))
                 people.append((target_profile, parts))
                 continue
             profile = validation.clean_profile(entry)

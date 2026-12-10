@@ -1,5 +1,6 @@
 // "Abroad on your services": where your own services have the film although they do not at home.
 // Pure functions (node tests them); app.js fetches the data and wires the clicks.
+import {plural, t} from './i18n.js';
 import {TYPE_ICON} from './bestway.js';
 import {escapeHtml, initials} from './ui.js';
 import {catalogName} from './catalog.js';
@@ -38,7 +39,7 @@ export function rankCountries(codes, region, nameOf = code => code, config = COU
 }
 
 const WATCH = ['free', 'ads', 'flatrate'];
-const HINT = {free: 'Free', ads: 'With ads'};
+const HINT = {free: t('Free'), ads: t('With ads')};
 
 // byCountry: {country: {service: kinds}} → one row per own service that has the film abroad but not at home:
 // [{service, countries: [codes, best first], hint}], the most countries first.
@@ -95,7 +96,7 @@ export function freeAbroadRows(byCountry, own, region, nameOf = code => code, co
       service: row.service,
       countries: rankCountries(row.kinds.keys(), region, nameOf, config),
       kinds: Object.fromEntries(row.kinds),
-      hint: kinds.size === 2 ? 'Free or with ads' : HINT[[...kinds][0]],
+      hint: kinds.size === 2 ? t('Free or with ads') : HINT[[...kinds][0]],
       free: true,
     };
   }).sort((a, b) => b.countries.length - a.countries.length || a.service.localeCompare(b.service));
@@ -108,6 +109,8 @@ export const countryCount = rows => new Set(rows.flatMap(row => row.countries)).
 const EUROPE = 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK'.split(' ');
 const AMERICAS = 'AG AR AW BB BO BR BS BZ CA CL CO CR CU DO EC GT GY HN HT JM MX NI PA PE PR PY SR SV TT US UY VE'.split(' ');
 const ASIA_PACIFIC = 'AE AF AM AU AZ BD BH BN BT CN FJ GE HK ID IL IN IQ IR JO JP KG KH KR KW KZ LA LB LK MM MN MO MV MY NP NZ OM PG PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE'.split(' ');
+const GROUP_LABEL = {Europe: t('Europe'), Americas: t('Americas'), 'Asia / Pacific': t('Asia / Pacific'), 'Rest of the world': t('Rest of the world')};
+const KIND_TEXT = {flatrate: t('subscription'), ads: t('with ads'), free: t('free')};
 export function regionGroup(code) {
   return EUROPE.includes(code) ? 'Europe' : AMERICAS.includes(code) ? 'Americas' : ASIA_PACIFIC.includes(code) ? 'Asia / Pacific' : 'Rest of the world';
 }
@@ -119,7 +122,7 @@ export function groupByRegion(codes) {
 }
 
 const flag = (code, name, serviceName, kind) => {
-  const tip = `${name} · ${serviceName}${kind ? ` (${kind === 'flatrate' ? 'subscription' : kind === 'ads' ? 'with ads' : kind})` : ''}`;
+  const tip = `${name} · ${serviceName}${kind ? ` (${KIND_TEXT[kind] || kind})` : ''}`;
   return `<span class="flag" role="img" tabindex="0" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}"><img src="/static/flags/${escapeHtml(code.toLowerCase())}.svg" alt="" width="20" height="15" loading="lazy"></span>`;
 };
 
@@ -128,23 +131,23 @@ const flag = (code, name, serviceName, kind) => {
 // `free` (rows of freeAbroadRows) comes below the own services under its own heading, each row marked free.
 export function abroadHtml(rows, {nameOf, logoOf, free = []}) {
   if (!rows.length && !free.length) return '';
-  const counted = total => `<span class="abroad-count">· ${total} ${total === 1 ? 'country' : 'countries'}</span>`;
+  const counted = total => `<span class="abroad-count">· ${escapeHtml(plural(total, {one: '{n} country', other: '{n} countries'}))}</span>`;
   const table = list => list.map(row => {
     const shown = row.countries.slice(0, 3);
     const more = row.countries.slice(3);
     // Flags only, one folded region each ("Europe 24 ▸"); from 10 countries a search that also finds the names.
-    const search = row.countries.length >= 10 ? `<input class="form-control form-control-sm flag-search" type="search" placeholder="Find a country…" aria-label="Find a country for ${escapeHtml(row.service)}">` : '';
+    const search = row.countries.length >= 10 ? `<input class="form-control form-control-sm flag-search" type="search" placeholder="${escapeHtml(t('Find a country…'))}" aria-label="${escapeHtml(t('Find a country for {service}', {service: row.service}))}">` : '';
     const grid = more.length
-      ? `<div class="flag-grid" hidden>${search}${groupByRegion(more).map(([group, codes]) => `<details class="flag-region"><summary>${group} <span class="flag-region-count">${codes.length}</span></summary><ul>${codes.map(code => `<li data-name="${escapeHtml(`${nameOf(code)} ${code}`.toLowerCase())}">${flag(code, nameOf(code), row.service, row.kinds[code])}</li>`).join('')}</ul></details>`).join('')}<p class="hint flag-none" hidden>No country found.</p></div>`
+      ? `<div class="flag-grid" hidden>${search}${groupByRegion(more).map(([group, codes]) => `<details class="flag-region"><summary>${escapeHtml(GROUP_LABEL[group] || group)} <span class="flag-region-count">${codes.length}</span></summary><ul>${codes.map(code => `<li data-name="${escapeHtml(`${nameOf(code)} ${code}`.toLowerCase())}">${flag(code, nameOf(code), row.service, row.kinds[code])}</li>`).join('')}</ul></details>`).join('')}<p class="hint flag-none" hidden>${escapeHtml(t('No country found.'))}</p></div>`
       : '';
     const logo = logoOf(row.service, 'provider-logo-sm');
     const kind = ['free', 'flatrate', 'ads'].find(k => Object.values(row.kinds).includes(k));
     const badge = kind ? `<span class="way-badge way-badge-${kind}" aria-hidden="true"><i class="ti ${TYPE_ICON[kind]}"></i></span>` : '';
     return `<li class="abroad-row${row.free ? ' is-free' : ''}"><div class="abroad-line"><span class="abroad-service" role="img" aria-label="${escapeHtml(row.service)}" data-tip="${escapeHtml(row.service)}">${logo || `<span class="provider-logo-sm logo-fallback" aria-hidden="true">${escapeHtml(initials(row.service))}</span>`}${badge}</span><span class="abroad-flags">${shown.map(code => flag(code, nameOf(code), row.service, row.kinds[code])).join('')}${more.length ? `<button class="flag-more" type="button" aria-expanded="false">+${more.length} <i class="ti ti-chevron-right" aria-hidden="true"></i></button>` : ''}</span>${row.hint ? `<span class="abroad-hint">${row.hint}</span>` : ''}</div>${grid}</li>`;
   }).join('');
-  const note = '<p class="abroad-note">Needs a VPN or being in that country.</p>';
-  const mine = rows.length ? `<h3 class="offer-heading">Abroad on your services ${counted(countryCount(rows))}</h3>${note}<ul class="abroad-table">${table(rows)}</ul>` : '';
-  const others = free.length ? `<div class="abroad-free"><h3 class="offer-heading">Free abroad on other services ${counted(countryCount(free))}</h3>${rows.length ? '' : note}<ul class="abroad-table">${table(free)}</ul></div>` : '';
+  const note = `<p class="abroad-note">${escapeHtml(t('Needs a VPN or being in that country.'))}</p>`;
+  const mine = rows.length ? `<h3 class="offer-heading">${escapeHtml(t('Abroad on your services'))} ${counted(countryCount(rows))}</h3>${note}<ul class="abroad-table">${table(rows)}</ul>` : '';
+  const others = free.length ? `<div class="abroad-free"><h3 class="offer-heading">${escapeHtml(t('Free abroad on other services'))} ${counted(countryCount(free))}</h3>${rows.length ? '' : note}<ul class="abroad-table">${table(free)}</ul></div>` : '';
   return `<div class="abroad">${mine}${others}</div>`;
 }
 

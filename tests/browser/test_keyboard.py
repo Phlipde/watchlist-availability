@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.browser.helpers import tick_all_services
+from tests.browser.helpers import open_watchlist, tick_all_services
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -180,8 +180,7 @@ def test_arrow_keys_move_through_the_tonight_rows(app_server, page):
 
 def test_poster_actions_are_hidden_until_the_card_is_focused(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.mouse.move(0, 0)
     actions = page.locator('article.film[data-key="949"] .poster-actions button').first
     expect(actions).to_be_hidden()  # not in the accessibility tree while nobody looks at the card
@@ -196,8 +195,7 @@ def test_poster_actions_are_hidden_until_the_card_is_focused(app_server, page):
 
 def test_document_title_returns_after_the_drawer_closes(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     assert page.title() == "Watchlist · Watchlist Availability"
     page.locator('article.film[data-key="949"] .film-open').click()
     expect(page.locator("#film-details-modal")).to_be_visible()

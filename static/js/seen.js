@@ -1,5 +1,5 @@
 // Films seen: one entry per viewing (/api/seen). The page keys them by the film key, which is the TMDB id.
-import {locale} from './i18n.js';
+import {locale, t} from './i18n.js';
 import {send} from './own-list.js';
 
 // Today in the local time zone, as YYYY-MM-DD (the date field's format).
@@ -17,8 +17,8 @@ export function stars(rating) {
 export function viewingText(entry) {
   const day = entry.seen_on
     ? new Date(`${entry.seen_on}T12:00:00`).toLocaleDateString(locale(), {day: 'numeric', month: 'short', year: 'numeric'})
-    : 'some day';
-  return [`Watched ${day}`, stars(entry.rating)].filter(Boolean).join(' · ');
+    : t('some day');
+  return [t('Watched {day}', {day}), stars(entry.rating)].filter(Boolean).join(' · ');
 }
 
 // Map of film key -> viewings, newest first (the server's order).
@@ -29,7 +29,7 @@ export function bySeenKey(entries) {
 }
 
 export async function loadSeen() {
-  return bySeenKey(await send('/api/seen', {}, 'The watched films could not be loaded.').catch(() => []));
+  return bySeenKey(await send('/api/seen', {}, t('The watched films could not be loaded.')).catch(() => []));
 }
 
 // {…entry, id, left_watchlist}: left_watchlist says the film came off the watchlist kept here.
@@ -41,6 +41,6 @@ export const addSeen = (film, {seen_on = today(), rating = null, note = '', adde
     tmdb_id: film.tmdb_id, title: film.title, year: film.year, poster_path: film.poster_path, runtime: film.runtime,
     seen_on: seen_on || null, rating: rating ? Number(rating) : null, note, added_at,
   }),
-}, 'Could not save this.');
+}, t('Could not save this.'));
 
-export const removeSeen = id => send(`/api/seen/${Number(id)}`, {method: 'DELETE'}, 'Could not remove this.');
+export const removeSeen = id => send(`/api/seen/${Number(id)}`, {method: 'DELETE'}, t('Could not remove this.'));

@@ -1,15 +1,16 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
-import {locale} from './i18n.js';
+import {locale, t} from './i18n.js';
 import {showDeadlines} from './deadlines.js';
 import {bookingSheetHtml, onYoursLine, posterLinks} from './booking-sheet.js';
 const page = document.getElementById('subscriptions-page');
 const country = page.dataset.country;
 const table = document.getElementById('subscriptions-table');
 const state = document.getElementById('save-state');
-const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), {dateStyle: 'medium'}) : 'Set date');
+const money = value => value.toLocaleString(locale(), {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const dayText = iso => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), {dateStyle: 'medium'}) : t('Set date'));
 const number = text => Number(String(text).replace(',', '.'));
-const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="Estimate. ${window.EST[key]}">~</span>`;
+const est = key => `<span class="est" role="img" data-tip="${window.EST[key]}" aria-label="${t('Estimate. {tip}', {tip: window.EST[key]})}">~</span>`;
+const paceText = weeks => (weeks >= 4.345 ? t('{n} mo', {n: Math.round(weeks / 4.345)}) : t('{n} wk', {n: Math.max(1, Math.round(weeks))}));
 let timer;
 
 // The banner for dates within a week.
@@ -55,7 +56,7 @@ function recalc() {
     const cell = row.querySelector('.per-film');
     const only = Number(row.dataset.only);
     if (price && only) cell.innerHTML = `${est('perfilm')}<span data-money>${money(price / only)}</span>`;
-    else if (only) cell.innerHTML = '<button class="film-link add-price" type="button">add price</button>';
+    else if (only) cell.innerHTML = `<button class="film-link add-price" type="button">${t('add price')}</button>`;
   });
   if (table) {
     document.getElementById('total-month').textContent = money(total);
@@ -66,7 +67,7 @@ function recalc() {
     document.getElementById('total-empty').hidden = priced > 0;
     const note = document.getElementById('total-unpriced');
     note.hidden = missing === 0;
-    note.textContent = `(${missing} without price)`;
+    note.textContent = `(${t('{n} without price', {n: missing})})`;
     document.getElementById('price-hint').hidden = rows().some(row => priceOf(row) !== null);
   }
 }
@@ -82,7 +83,7 @@ async function save() {
   rows().forEach(row => {
     costs[row.dataset.service] = {price: priceOf(row) ?? '', remind_on: row.querySelector('[name=remind_on]').value, ...extraOf(row.dataset.service)};
   });
-  state.textContent = 'Saving…';
+  state.textContent = t('Saving…');
   try {
     const response = await fetch('/api/settings', {
       method: 'PUT',
@@ -90,13 +91,13 @@ async function save() {
       body: JSON.stringify({subscriptions_country: country, costs}),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Could not save.');
-    state.textContent = 'Saved';
+    if (!response.ok) throw new Error(data.error || t('Could not save.'));
+    state.textContent = t('Saved');
     state.classList.remove('text-danger');
     clearTimeout(timer);
     timer = setTimeout(() => { state.textContent = ''; }, 3000);
   } catch (error) {
-    state.textContent = error instanceof TypeError ? 'Could not reach the app.' : error.message;
+    state.textContent = error instanceof TypeError ? t('Could not reach the app.') : error.message;
     state.classList.add('text-danger');
   }
 }
@@ -109,7 +110,7 @@ if (table) {
     }
     if (event.target.name === 'price') {
       const price = priceOf(event.target.closest('tr'));
-      if (event.target.value.trim() !== '' && price === null) { state.textContent = 'The price must be a number.'; state.classList.add('text-danger'); return; }
+      if (event.target.value.trim() !== '' && price === null) { state.textContent = t('The price must be a number.'); state.classList.add('text-danger'); return; }
       if (price !== null) event.target.value = String(price);
     }
     recalc();
@@ -120,7 +121,7 @@ if (table) {
     if (more) {  // phone: the secondary figures of one service
       const open = more.closest('tr').classList.toggle('is-open');
       more.setAttribute('aria-expanded', String(open));
-      more.textContent = open ? 'Less' : 'More';
+      more.textContent = open ? t('Less') : t('More');
     }
     const date = event.target.closest('.date-button');
     if (date) {
@@ -165,9 +166,9 @@ function sparkline(points) {
   const step = width / (points.length - 1);
   const path = points.map((point, index) => `${index ? 'L' : 'M'}${(index * step).toFixed(1)} ${(height - 6 - (point.only_here / max) * (height - 12)).toFixed(1)}`).join(' ');
   const first = points[0], last = points[points.length - 1];
-  return `<svg class="sparkline" viewBox="0 0 ${width} ${height}" role="img" aria-label="Films only here: ${first.only_here} on ${escape(first.day)}, ${last.only_here} on ${escape(last.day)}"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><p class="hint">${first.only_here} on ${escape(first.day)} → ${last.only_here} on ${escape(last.day)}</p>`;
+  return `<svg class="sparkline" viewBox="0 0 ${width} ${height}" role="img" aria-label="${t('Films only here: {first} on {firstDay}, {last} on {lastDay}', {first: first.only_here, firstDay: escape(first.day), last: last.only_here, lastDay: escape(last.day)})}"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><p class="hint">${t('{n} on {day}', {n: first.only_here, day: escape(first.day)})} → ${t('{n} on {day}', {n: last.only_here, day: escape(last.day)})}</p>`;
 }
-const filmLinks = films => films.map(film => `<li><a href="/watchlist?film=${encodeURIComponent(film.key || '')}">${film.poster_path ? `<img src="${window.IMAGE_BASE_URL || ''}${escape(film.poster_path)}" alt="" loading="lazy">` : '<span class="no-poster" aria-hidden="true">No poster</span>'}<span>${escape(film.title)}${film.year ? ` (${escape(film.year)})` : ''}</span></a></li>`).join('');
+const filmLinks = films => films.map(film => `<li><a href="/watchlist?film=${encodeURIComponent(film.key || '')}">${film.poster_path ? `<img src="${window.IMAGE_BASE_URL || ''}${escape(film.poster_path)}" alt="" loading="lazy">` : `<span class="no-poster" aria-hidden="true">${t('No poster')}</span>`}<span>${escape(film.title)}${film.year ? ` (${escape(film.year)})` : ''}</span></a></li>`).join('');
 function openDrawer(name, opener) {
   const detail = details.get(name);
   if (!detail || !drawer) return;
@@ -176,25 +177,25 @@ function openDrawer(name, opener) {
   const history = JSON.parse(document.querySelector(`tr[data-service="${CSS.escape(name)}"]`)?.dataset.history || '[]');
   const elsewhere = detail.elsewhere || [];
   const weeks = detail.hours && window.WEEKLY_HOURS ? detail.hours / window.WEEKLY_HOURS : 0;
-  const pace = !weeks ? '–' : `${est('pace')}${weeks >= 4.345 ? `${Math.round(weeks / 4.345)} mo` : `${Math.max(1, Math.round(weeks))} wk`}`;
+  const pace = !weeks ? '–' : `${est('pace')}${paceText(weeks)}`;
   const field = (id, label, type, value, extra = '') => `<label class="menu-field"><span>${label}</span><input class="form-control form-control-sm" id="drawer-${id}" name="${id}" type="${type}" value="${escape(value)}" ${extra}></label>`;
   document.getElementById('service-drawer-body').innerHTML = `
-    <dl class="figures"><div><dt>Watchlist</dt><dd>${detail.films}</dd></div><div><dt>Only here</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>Value</dt><dd>${est('value')}${detail.value}</dd></div><div><dt>Hours</dt><dd>${est('hours')}${detail.hours} h</dd></div><div><dt>Your pace</dt><dd>${pace}</dd></div><div><dt>${document.body.dataset.currency || 'Cost'} / film</dt><dd>${detail.per_film != null ? `${est('perfilm')}${money(detail.per_film)}` : '–'}</dd></div></dl>
-    <h3>Only here</h3>
-    ${only.length ? `<ul class="poster-grid">${filmLinks(only.slice(0, 36))}</ul>${only.length > 36 ? `<p class="hint">and ${only.length - 36} more: <a href="/watchlist?providers=${encodeURIComponent(name)}&only=1&cost=subscription">see them all</a></p>` : ''}` : '<p class="hint">Nothing: cancelling loses no film you cannot watch elsewhere.</p>'}
-    ${history.length > 1 ? `<h3>Only here over time</h3>${sparkline(history)}` : ''}
-    <h3>Also elsewhere <span class="row-count">${elsewhere.length}</span></h3>
-    <p class="hint">${elsewhere.length ? 'These stay available on another service of yours or for free when you cancel.' : 'Every film here is only on this service.'}</p>
-    ${elsewhere.length ? `<ul class="poster-grid" id="elsewhere-list">${filmLinks(elsewhere.slice(0, 6))}</ul>${elsewhere.length > 6 ? `<button class="btn btn-sm btn-outline-secondary" id="elsewhere-all" type="button">Show all ${elsewhere.length}</button>` : ''}` : ''}
-    <h3>Your notes</h3>
+    <dl class="figures"><div><dt>${t('Watchlist')}</dt><dd>${detail.films}</dd></div><div><dt>${t('Only here')}</dt><dd>${only.length}${detail.favorites ? ` <span class="fav-count"><i class="ti ti-heart-filled" aria-hidden="true"></i> ${detail.favorites}</span>` : ''}</dd></div><div><dt>${t('Value')}</dt><dd>${est('value')}${detail.value}</dd></div><div><dt>${t('Hours')}</dt><dd>${est('hours')}${detail.hours} h</dd></div><div><dt>${t('Your pace')}</dt><dd>${pace}</dd></div><div><dt>${t('{currency} / film', {currency: document.body.dataset.currency || t('Cost')})}</dt><dd>${detail.per_film != null ? `${est('perfilm')}${money(detail.per_film)}` : '–'}</dd></div></dl>
+    <h3>${t('Only here')}</h3>
+    ${only.length ? `<ul class="poster-grid">${filmLinks(only.slice(0, 36))}</ul>${only.length > 36 ? `<p class="hint">${t('and {n} more: {link}', {n: only.length - 36, link: `<a href="/watchlist?providers=${encodeURIComponent(name)}&only=1&cost=subscription">${t('see them all')}</a>`})}</p>` : ''}` : `<p class="hint">${t('Nothing: cancelling loses no film you cannot watch elsewhere.')}</p>`}
+    ${history.length > 1 ? `<h3>${t('Only here over time')}</h3>${sparkline(history)}` : ''}
+    <h3>${t('Also elsewhere')} <span class="row-count">${elsewhere.length}</span></h3>
+    <p class="hint">${elsewhere.length ? t('These stay available on another service of yours or for free when you cancel.') : t('Every film here is only on this service.')}</p>
+    ${elsewhere.length ? `<ul class="poster-grid" id="elsewhere-list">${filmLinks(elsewhere.slice(0, 6))}</ul>${elsewhere.length > 6 ? `<button class="btn btn-sm btn-outline-secondary" id="elsewhere-all" type="button">${t('Show all {n}', {n: elsewhere.length})}</button>` : ''}` : ''}
+    <h3>${t('Your notes')}</h3>
     <div class="drawer-fields">
-      ${field('shared', 'Shared with (people, splits the price)', 'number', detail.shared > 1 ? detail.shared : '', 'min="1" max="20" step="1" placeholder="1"')}
-      ${field('notice_days', 'Notice period (days)', 'number', detail.notice_days ?? '', 'min="0" max="365" step="1"')}
-      ${field('trial_on', 'Trial used on', 'date', detail.trial_on || '')}
-      ${field('cancel_url', 'Cancellation page', 'url', detail.cancel_url || '', 'placeholder="https://…"')}
-      <label class="menu-field"><span>Note</span><textarea class="form-control form-control-sm" id="drawer-note" name="note" rows="2" maxlength="300">${escape(detail.note || '')}</textarea></label>
+      ${field('shared', t('Shared with (people, splits the price)'), 'number', detail.shared > 1 ? detail.shared : '', 'min="1" max="20" step="1" placeholder="1"')}
+      ${field('notice_days', t('Notice period (days)'), 'number', detail.notice_days ?? '', 'min="0" max="365" step="1"')}
+      ${field('trial_on', t('Trial used on'), 'date', detail.trial_on || '')}
+      ${field('cancel_url', t('Cancellation page'), 'url', detail.cancel_url || '', 'placeholder="https://…"')}
+      <label class="menu-field"><span>${t('Note')}</span><textarea class="form-control form-control-sm" id="drawer-note" name="note" rows="2" maxlength="300">${escape(detail.note || '')}</textarea></label>
     </div>
-    ${detail.cancel_url ? `<p><a class="film-link" href="${escape(detail.cancel_url)}" target="_blank" rel="noreferrer noopener">Open the cancellation page</a></p>` : ''}`;
+    ${detail.cancel_url ? `<p><a class="film-link" href="${escape(detail.cancel_url)}" target="_blank" rel="noreferrer noopener">${t('Open the cancellation page')}</a></p>` : ''}`;
   drawer.dataset.service = name;
   delete drawer.dataset.book;
   drawer.opener = opener;
@@ -254,16 +255,16 @@ drawer?.addEventListener('change', event => {
 const ownNow = JSON.parse(page.dataset.own || '[]');
 async function putOwn(names) {
   const response = await fetch('/api/settings', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({subscriptions_country: country, subscriptions: names})});
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Could not save.');
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t('Could not save.'));
 }
-const fail = error => { state.textContent = error instanceof TypeError ? 'Could not reach the app.' : error.message; state.classList.add('text-danger'); };
+const fail = error => { state.textContent = error instanceof TypeError ? t('Could not reach the app.') : error.message; state.classList.add('text-danger'); };
 function showCancelState(row) {
   const ends = details.get(row.dataset.service)?.ends_on || '';
   row.querySelector('.cancel-state').innerHTML = ends
-    ? `<span class="pill pill-warn">Ends ${dayText(ends)}</span> <button class="film-link cancel-sub" type="button" data-undo>Undo</button>`
-    : '<button class="film-link cancel-sub" type="button">Plan to cancel…</button>';
+    ? `<span class="pill pill-warn">${t('Ends {date}', {date: dayText(ends)})}</span> <button class="film-link cancel-sub" type="button" data-undo>${t('Undo')}</button>`
+    : `<button class="film-link cancel-sub" type="button">${t('Plan to cancel…')}</button>`;
 }
-document.querySelectorAll('.cancel-state [data-ends]').forEach(pill => { pill.textContent = `Ends ${dayText(pill.dataset.ends)}`; });
+document.querySelectorAll('.cancel-state [data-ends]').forEach(pill => { pill.textContent = t('Ends {date}', {date: dayText(pill.dataset.ends)}); });
 
 const cancelDialog = document.getElementById('cancel-dialog');
 let cancelling = null;
@@ -285,7 +286,7 @@ if (table) {
     const input = document.getElementById('cancel-date');
     input.min = today;
     input.value = renews >= today ? renews : '';
-    document.getElementById('cancel-title').textContent = `Cancel ${name}`;
+    document.getElementById('cancel-title').textContent = t('Cancel {name}', {name});
     cancelDialog.showModal();
   });
   cancelDialog.addEventListener('close', () => {
@@ -295,7 +296,7 @@ if (table) {
     showCancelState(row);
     // The answer card's button has done its job: say so instead of leaving a button that does nothing now.
     document.querySelectorAll('.answer-cancel').forEach(button => {
-      if (button.dataset.service === row.dataset.service) button.outerHTML = '<span class="meta">Cancellation planned</span>';
+      if (button.dataset.service === row.dataset.service) button.outerHTML = `<span class="meta">${t('Cancellation planned')}</span>`;
     });
     save();
   });
@@ -339,7 +340,7 @@ document.querySelector('.free-block')?.addEventListener('click', async event => 
   chip.hidden = true;
   removed.add(name);
   reloadSoon();
-  say(`${name} removed from your services. The counts update in a moment.`, async () => {
+  say(t('{name} removed from your services. The counts update in a moment.', {name}), async () => {
     try {
       await putOwn([...ownNow, name]);
       ownNow.push(name);
@@ -354,7 +355,7 @@ document.querySelector('.free-block')?.addEventListener('click', async event => 
 // while a dialog is open, a field has the focus (a typed price saves only on change) or a save is on its way.
 const removed = new Set();
 let reloadTimer;
-const busy = () => Boolean(document.querySelector('dialog[open]')) || document.activeElement?.matches('input, textarea, select') || state?.textContent === 'Saving…';
+const busy = () => Boolean(document.querySelector('dialog[open]')) || document.activeElement?.matches('input, textarea, select') || state?.textContent === t('Saving…');
 function reloadSoon(wait = UNDO_MS) {
   clearTimeout(reloadTimer);
   if (removed.size) reloadTimer = setTimeout(() => (busy() ? reloadSoon(1000) : location.reload()), wait);

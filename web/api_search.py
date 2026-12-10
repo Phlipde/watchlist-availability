@@ -10,13 +10,12 @@ from watchlist_app.results import make_film
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, json_body, provider_logos
+from web.common import active_profile_id, active_settings, json_body, provider_logos, say, t
 
 MAX_QUERY = 100
 MAX_RESULTS = 8
 CACHE_SECONDS = 6 * 3600
 CACHE_SIZE = 300
-NO_KEY = "Other films need a TMDB key."
 MAX_CSV = 2_000_000
 # An other film in the list: its second line is "Year · Genre · ★ 7.2 TMDB" (genres are added as a list).
 SEARCH_FIELDS = ("tmdb_id", "title", "original_title", "year", "poster_path", "rating")
@@ -66,16 +65,16 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def search_other_films():
         query = (request.args.get("q") or "").strip()
         if len(query) < 2 or len(query) > MAX_QUERY:
-            return jsonify({"error": f"Search for 2 to {MAX_QUERY} characters."}), 400
+            return jsonify({"error": t("Search for 2 to {max} characters.", max=MAX_QUERY)}), 400
         s = active_settings(settings)
         if not s.tmdb_api_key:
-            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+            return jsonify({"error": t("Other films need a TMDB key."), "needs_key": True}), 400
         try:
             found = _cached(
                 _searches, query.casefold(), lambda: tmdb.search_movies(query, None, s.tmdb_api_key, limit=20)
             )
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         known = watchlist_ids(s)
         films = [
             {key: film.get(key) for key in SEARCH_FIELDS} | {"genres": film.get("genres") or []}
@@ -88,17 +87,17 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def other_film(raw_id: str):
         tmdb_id = validation.integer(raw_id, 1, 10**9)
         if tmdb_id is None:
-            return jsonify({"error": "A TMDB id is a positive whole number."}), 400
+            return jsonify({"error": t("A TMDB id is a positive whole number.")}), 400
         s = active_settings(settings)
         if not s.tmdb_api_key:
-            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+            return jsonify({"error": t("Other films need a TMDB key."), "needs_key": True}), 400
         try:
             bundle = _cached(_bundles, tmdb_id, lambda: tmdb.get_movie_bundle(tmdb_id, s.tmdb_api_key))
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         film = film_from_bundle(bundle, tmdb_id, s.country) if bundle else None
         if film is None:
-            return jsonify({"error": "TMDB does not know this film."}), 404
+            return jsonify({"error": t("TMDB does not know this film.")}), 404
         logos = provider_logos(store)
         film["in_watchlist"] = tmdb_id in watchlist_ids(s)
         film["logos"] = {name: logos[name] for name in film["providers"] if name in logos}
@@ -114,17 +113,17 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Put a TMDB film on the own watchlist and into the latest scan, so it shows without a rescan."""
         tmdb_id = validation.integer(json_body().get("tmdb_id"), 1, 10**9)
         if tmdb_id is None:
-            return jsonify({"error": "A TMDB id is a positive whole number."}), 400
+            return jsonify({"error": t("A TMDB id is a positive whole number.")}), 400
         s = active_settings(settings)
         if not s.tmdb_api_key:
-            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+            return jsonify({"error": t("Other films need a TMDB key."), "needs_key": True}), 400
         try:
             bundle = _cached(_bundles, tmdb_id, lambda: tmdb.get_movie_bundle(tmdb_id, s.tmdb_api_key))
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         film = film_from_bundle(bundle, tmdb_id, s.country) if bundle else None
         if film is None or bundle is None:
-            return jsonify({"error": "TMDB does not know this film."}), 404
+            return jsonify({"error": t("TMDB does not know this film.")}), 404
         store.save_bundle(tmdb_id, bundle)  # now on a watchlist: cached like the scanned films
         store.add_watchlist_item(tmdb_id, film["title"], film["year"], profile_id=s.profile_id)
         shown = store.put_into_latest_scan(s.country, film, profile_id=s.profile_id)
@@ -135,16 +134,16 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Read an exported CSV and say what an import would add; nothing is saved yet."""
         text = json_body().get("csv")
         if not isinstance(text, str) or len(text) > MAX_CSV:
-            return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
+            return jsonify({"error": t("Choose a CSV file of at most 2 MB.")}), 400
         s = active_settings(settings)
         if not s.tmdb_api_key:
-            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+            return jsonify({"error": t("Other films need a TMDB key."), "needs_key": True}), 400
         try:
             films = list_import.find_ids(list_import.parse_list_csv(text), store, s.tmdb_api_key)
         except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": say(exc)}), 400
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         have = {item["tmdb_id"] for item in store.list_watchlist_items(profile_id=s.profile_id)}
         found = list({film["tmdb_id"]: film for film in reversed(films) if film["tmdb_id"]}.values())[::-1]
         new = [
@@ -162,7 +161,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Add the films a preview found; the first one counts as added last, like the export's order."""
         films = json_body().get("films")
         if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
-            return jsonify({"error": "Send the films of the preview."}), 400
+            return jsonify({"error": t("Send the films of the preview.")}), 400
         s, now = active_settings(settings), time.time()
         added = 0
         for index, film in enumerate(films):
@@ -181,16 +180,16 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Read a diary, watched or ratings export and say what an import would add; nothing is saved yet."""
         text = json_body().get("csv")
         if not isinstance(text, str) or len(text) > MAX_CSV:
-            return jsonify({"error": "Choose a CSV file of at most 2 MB."}), 400
+            return jsonify({"error": t("Choose a CSV file of at most 2 MB.")}), 400
         s, now = active_settings(settings), time.time()
         if not s.tmdb_api_key:
-            return jsonify({"error": NO_KEY, "needs_key": True}), 400
+            return jsonify({"error": t("Other films need a TMDB key."), "needs_key": True}), 400
         try:
             films = list_import.find_ids(list_import.parse_seen_csv(text), store, s.tmdb_api_key)
         except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": say(exc)}), 400
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         have = {(entry["tmdb_id"], entry["seen_on"]) for entry in store.list_seen(profile_id=s.profile_id)}
         seen = {film for film, _ in have}
         new, already = [], 0
@@ -215,7 +214,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Save the viewings a preview found; a day fills in a viewing that had none."""
         films = json_body().get("films")
         if not isinstance(films, list) or len(films) > list_import.MAX_ROWS:
-            return jsonify({"error": "Send the films of the preview."}), 400
+            return jsonify({"error": t("Send the films of the preview.")}), 400
         now = time.time()
         entries = [
             entry
@@ -230,6 +229,6 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Take a film off the own watchlist and out of the latest scan (Letterboxd brings its own back)."""
         s = active_settings(settings)
         if not store.remove_watchlist_item(tmdb_id, profile_id=s.profile_id):
-            return jsonify({"error": "This film is not on the watchlist kept here."}), 404
+            return jsonify({"error": t("This film is not on the watchlist kept here.")}), 404
         store.take_out_of_latest_scan(s.country, str(tmdb_id), profile_id=s.profile_id)
         return jsonify({"ok": True})

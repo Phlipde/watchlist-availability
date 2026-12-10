@@ -1,6 +1,6 @@
 // The panels of the filter bar for genre, runtime, year and rating (split out of filterbar.js).
 // Hidden inputs hold the values (FILTER_CONTROLS); these panels show and set them. Counts use facetCounts.
-import {genreLabel} from './i18n.js';
+import {genreLabel, t} from './i18n.js';
 import {escapeHtml} from './ui.js';
 import {DECADES, RUNTIME_PRESETS, RUNTIME_SPAN, cleanRange, decadesOf, ratingSummary, runtimePresetsOf} from './filters.js';
 import {facetCounts} from './filtering.js';
@@ -23,13 +23,14 @@ export function createFilterPanels({state, onChange}) {
   $('decade-chips').innerHTML = DECADES.map(([from, to, label]) => chip('decade', range(from, to), label)).join('');
 
   // ---- runtime: #runtime-min and #runtime-filter (the maximum, ?max=) ----------------------------------------
-  const rangeText = (min, max) => (min && max ? `${min}–${max} min` : max ? `Up to ${runtimeText(max)}` : min ? `${min} min and longer` : '');
+  // `short`: the button's summary says "≤ 2h" where the panel says "Up to 2h".
+  const rangeText = (min, max, short = false) => (min && max ? t('{min}–{max} min', {min, max}) : max ? (short ? `≤ ${runtimeText(max)}` : t('Up to {time}', {time: runtimeText(max)})) : min ? t('{min} min and longer', {min}) : '');
   function setRuntime(min, max, notify = true) {
     const [low, high] = cleanRange(min, max, 1, RUNTIME_CEILING);
     $('runtime-min').value = String(low);
-    $('runtime-min').dataset.text = low ? `${low} min` : '';
+    $('runtime-min').dataset.text = low ? t('{min} min', {min: low}) : '';
     $('runtime-filter').value = String(high);
-    $('runtime-filter').dataset.text = high ? `Up to ${runtimeText(high)}` : 'Any length';
+    $('runtime-filter').dataset.text = high ? t('Up to {time}', {time: runtimeText(high)}) : t('Any length');
     if (notify) onChange();
   }
   $('runtime-presets').addEventListener('click', event => {
@@ -102,8 +103,8 @@ export function createFilterPanels({state, onChange}) {
     $('genre-list').innerHTML = genres.map(genre => {
       const name = escapeHtml(genre);
       const excluded = state.genres.exclude.has(genre);
-      return `<div class="genre-option${excluded ? ' is-excluded' : ''}" data-genre-row="${name}"><label><input type="checkbox" value="${name}"${state.genres.include.has(genre) ? ' checked' : ''}> <span>${escapeHtml(genreLabel(genre))}</span> <span class="option-count" data-genre-count="${name}"></span></label><button class="genre-exclude" type="button" data-genre="${name}" aria-pressed="${excluded}" aria-label="Exclude ${name}">No</button></div>`;
-    }).join('') || '<p class="hint">Genres appear after the scan.</p>';
+      return `<div class="genre-option${excluded ? ' is-excluded' : ''}" data-genre-row="${name}"><label><input type="checkbox" value="${name}"${state.genres.include.has(genre) ? ' checked' : ''}> <span>${escapeHtml(genreLabel(genre))}</span> <span class="option-count" data-genre-count="${name}"></span></label><button class="genre-exclude" type="button" data-genre="${name}" aria-pressed="${excluded}" aria-label="${escapeHtml(t('Exclude {genre}', {genre: genreLabel(genre)}))}">${escapeHtml(t('No'))}</button></div>`;
+    }).join('') || `<p class="hint">${escapeHtml(t('Genres appear after the scan.'))}</p>`;
     filterGenres();
     syncGenres();
   }
@@ -117,9 +118,9 @@ export function createFilterPanels({state, onChange}) {
     const included = [...state.genres.include];
     const excluded = [...state.genres.exclude];
     const mode = $('genre-mode').value === 'all' ? 'all' : 'any';
-    $('genre-summary').textContent = [included.length ? included.length === 1 ? genreLabel(included[0]) : `${included.length}${mode === 'all' ? ' (all)' : ''}` : '', excluded.length ? `no ${excluded.length === 1 ? genreLabel(excluded[0]) : excluded.length}` : ''].filter(Boolean).join(', ');
-    $('genre-chosen').innerHTML = [...included.map(name => [name, genreLabel(name)]), ...excluded.map(name => [name, `No ${genreLabel(name)}`])]
-      .map(([name, text]) => `<button class="chip" type="button" aria-pressed="true" data-genre-clear="${escapeHtml(name)}" aria-label="Remove ${escapeHtml(text)}">${escapeHtml(text)} <i class="ti ti-x" aria-hidden="true"></i></button>`).join('');
+    $('genre-summary').textContent = [included.length ? included.length === 1 ? genreLabel(included[0]) : mode === 'all' ? t('{n} (all)', {n: included.length}) : String(included.length) : '', excluded.length ? t('no {what}', {what: excluded.length === 1 ? genreLabel(excluded[0]) : excluded.length}) : ''].filter(Boolean).join(', ');
+    $('genre-chosen').innerHTML = [...included.map(name => [name, genreLabel(name)]), ...excluded.map(name => [name, t('No {genre}', {genre: genreLabel(name)})])]
+      .map(([name, text]) => `<button class="chip" type="button" aria-pressed="true" data-genre-clear="${escapeHtml(name)}" aria-label="${escapeHtml(t('Remove {name}', {name: text}))}">${escapeHtml(text)} <i class="ti ti-x" aria-hidden="true"></i></button>`).join('');
     $('genre-chosen').hidden = !included.length && !excluded.length;
     $('genre-match').hidden = included.length < 2;
     document.querySelectorAll('#genre-match input').forEach(radio => { radio.checked = radio.value === mode; });
@@ -178,7 +179,7 @@ export function createFilterPanels({state, onChange}) {
     $('runtime-high-field').value = max || '';
     $('runtime-low').value = String(Math.min(min, RUNTIME_SPAN));
     $('runtime-high').value = String(max ? Math.min(max, RUNTIME_SPAN) : RUNTIME_SPAN);
-    $('runtime-summary').textContent = rangeText(min, max).replace(/^Up to /, '≤ ');
+    $('runtime-summary').textContent = rangeText(min, max, true);
     $('runtime-reset').hidden = !min && !max;
     const from = Number($('year-from').value) || 0;
     const to = Number($('year-to').value) || 0;
@@ -187,7 +188,7 @@ export function createFilterPanels({state, onChange}) {
     $('year-to-field').value = to || '';
     $('year-min').value = String(from || YEAR_MIN);
     $('year-max').value = String(to || YEAR_MAX);
-    $('year-text').textContent = from || to ? `${from || 'Any'} – ${to || 'now'}` : 'Any year';
+    $('year-text').textContent = from || to ? t('{from} – {to}', {from: from || t('Any'), to: to || t('now')}) : t('Any year');
     $('year-summary').textContent = from || to ? `${from || ''}–${to || ''}` : '';
     $('year-reset').hidden = !(from || to);
     RATING_SOURCES.forEach(source => {

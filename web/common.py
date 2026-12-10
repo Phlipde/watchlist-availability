@@ -13,38 +13,80 @@ from watchlist_app.store import Store
 
 # The sorts of the filter bar, default first; static/js/filtering.js sortFilms implements them.
 SORTS = [
-    ("priority", "Priority", "Best rated", "Favorites first, then the Letterboxd rating."),
-    ("letterboxd", "Letterboxd rating", "Best rated", "Highest average rating on Letterboxd first."),
-    ("rating", "TMDB rating", "Best rated", "Highest TMDB score first."),
-    ("popularity", "Popularity", "By film", "Most popular on TMDB first."),
-    ("runtime", "Shortest first", "By film", "Shortest runtime first."),
-    ("year-desc", "Newest first", "By film", "Latest release year first."),
-    ("title", "A–Z", "By film", "Alphabetical by title."),
-    ("recent", "Recently added", "By availability", "Last added to your Letterboxd watchlist first."),
-    ("oldest", "Longest on the list", "By availability", "First added to your Letterboxd watchlist first."),
-    ("new", "Newly added", "By availability", "Newest on one of your services first."),
-    ("services", "Most of your services", "By availability", "Films on more of your ticked services first."),
-    ("random", "Random", "Other", "Shuffled; the order stays while you browse."),
+    (
+        "priority",
+        i18n.t("Priority"),
+        i18n.t("Best rated"),
+        i18n.t("Favorites first, then the Letterboxd rating."),
+    ),
+    (
+        "letterboxd",
+        i18n.t("Letterboxd rating"),
+        i18n.t("Best rated"),
+        i18n.t("Highest average rating on Letterboxd first."),
+    ),
+    ("rating", i18n.t("TMDB rating"), i18n.t("Best rated"), i18n.t("Highest TMDB score first.")),
+    ("popularity", i18n.t("Popularity"), i18n.t("By film"), i18n.t("Most popular on TMDB first.")),
+    ("runtime", i18n.t("Shortest first"), i18n.t("By film"), i18n.t("Shortest runtime first.")),
+    ("year-desc", i18n.t("Newest first"), i18n.t("By film"), i18n.t("Latest release year first.")),
+    ("title", i18n.t("A–Z"), i18n.t("By film"), i18n.t("Alphabetical by title.")),
+    (
+        "recent",
+        i18n.t("Recently added"),
+        i18n.t("By availability"),
+        i18n.t("Last added to your Letterboxd watchlist first."),
+    ),
+    (
+        "oldest",
+        i18n.t("Longest on the list"),
+        i18n.t("By availability"),
+        i18n.t("First added to your Letterboxd watchlist first."),
+    ),
+    (
+        "new",
+        i18n.t("Newly added"),
+        i18n.t("By availability"),
+        i18n.t("Newest on one of your services first."),
+    ),
+    (
+        "services",
+        i18n.t("Most of your services"),
+        i18n.t("By availability"),
+        i18n.t("Films on more of your ticked services first."),
+    ),
+    ("random", i18n.t("Random"), i18n.t("Other"), i18n.t("Shuffled; the order stays while you browse.")),
 ]
 
 
-def ago_text(seconds: float) -> str:
+def ago_text(seconds: float, lang: str = "en") -> str:
     """ "12 min ago", "3 h ago" or "4 days ago", the same words as ago() in static/js/ui.js."""
     minutes = int(seconds // 60)
     if minutes < 1:
-        return "just now"
+        return i18n.t("just now", lang)
     if minutes < 60:
-        return f"{minutes} min ago"
-    return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // 1440} days ago"
+        return i18n.t("{n} min ago", lang, n=minutes)
+    if minutes < 48 * 60:
+        return i18n.t("{n} h ago", lang, n=minutes // 60)
+    return i18n.t("{n} days ago", lang, n=minutes // 1440)
 
 
-def short_date(seconds: float) -> str:
-    """ "29 Nov", the same as shortDate() in static/js/ui.js (strftime's %-d does not work on Windows)."""
+# Short month names as Intl.DateTimeFormat writes them (de-DE "29. Nov.", pl-PL "29 lis"), so the
+# server's header reads like shortDate() in static/js/ui.js; strftime's %b follows the machine's locale.
+_MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.".split(),
+    "pl": "sty lut mar kwi maj cze lip sie wrz paź lis gru".split(),
+}
+
+
+def short_date(seconds: float, lang: str = "en") -> str:
+    """ "29 Nov" ("29. Nov." in German), the same as shortDate() in static/js/ui.js."""
     moment = time.localtime(seconds)
-    return f"{moment.tm_mday} {time.strftime('%b', moment)}"
+    month = _MONTHS.get(lang, _MONTHS["en"])[moment.tm_mon - 1]
+    return f"{moment.tm_mday}. {month}" if lang == "de" else f"{moment.tm_mday} {month}"
 
 
-def sync_status(store: Store, country: str, profile_id: int, now: float) -> tuple[str, str]:
+def sync_status(store: Store, country: str, profile_id: int, now: float, lang: str = "en") -> tuple[str, str]:
     """The header's sync dot and words, the same as updateSyncLabel in static/js/scan-flow.js."""
     created = store.latest_scan_created(country, profile_id=profile_id)
     finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
@@ -52,31 +94,43 @@ def sync_status(store: Store, country: str, profile_id: int, now: float) -> tupl
     if last and last["status"] == "error":
         return (
             "error",
-            f"Last scan failed · data from {short_date(created)}" if created else "Last scan failed",
+            i18n.t("Last scan failed · data from {date}", lang, date=short_date(created, lang))
+            if created
+            else i18n.t("Last scan failed", lang),
         )
     if created is None:
-        return "stale", "Not synced yet"
-    age = now - created
-    return (
-        ("stale", f"Out of date · {ago_text(age)}") if age > 24 * 3600 else ("ok", f"Synced {ago_text(age)}")
-    )
+        return "stale", i18n.t("Not synced yet", lang)
+    ago = ago_text(now - created, lang)
+    if now - created > 24 * 3600:
+        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago)
+    return "ok", i18n.t("Synced {ago}", lang, ago=ago)
 
 
 ERROR_DAYS = 7
 
 
-def _syncs(jobs: list[dict], watched_at: float | None, catalog_at: float | None, now: float) -> list[dict]:
+def _syncs(
+    jobs: list[dict], watched_at: float | None, catalog_at: float | None, now: float, lang: str = "en"
+) -> list[dict]:
     """Last sync per source with an ok/failed state; only the scan records failures."""
     finished = [job for job in jobs if job["status"] != "running"]
     last = finished[0] if finished else None
-    rows = [("Letterboxd watchlist and TMDB offers (scan)", last["started_at"] if last else None, last)]
-    rows += [("Letterboxd watched list", watched_at, None), ("TMDB service catalog", catalog_at, None)]
+    rows = [
+        (
+            i18n.t("Letterboxd watchlist and TMDB offers (scan)", lang),
+            last["started_at"] if last else None,
+            last,
+        ),
+        (i18n.t("Letterboxd watched list", lang), watched_at, None),
+        (i18n.t("TMDB service catalog", lang), catalog_at, None),
+    ]
     out = []
     for name, at, job in rows:
         failed = bool(job and job["status"] in ("error", "interrupted"))
         tone = "danger" if failed else "ok" if at else "neutral"
         word = (job["status"] if job and failed else "ok") if at else "never"
-        out.append({"name": name, "ago": ago_text(now - at) if at else "", "tone": tone, "word": word})
+        ago = ago_text(now - at, lang) if at else ""
+        out.append({"name": name, "ago": ago, "tone": tone, "word": status_word(word, lang)})
     return out
 
 
@@ -105,6 +159,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
     `settings` is bound to the profile shown (common.active_settings)."""
     pid = settings.profile_id
     now = time.time()
+    lang = request_language()
     all_jobs = store.list_jobs(limit=200, profile_id=pid)
     # The matches cover every profile's watchlist: only the admin sees them (web/auth.py).
     uncertain = _uncertain_matches(store, now) if is_admin() else []
@@ -115,10 +170,11 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             {
                 "id": job["id"],
                 "status": job["status"],
+                "status_text": status_word(job["status"], lang),
                 "trigger": job["trigger"],
                 "country": job["country"],
                 "source_name": job["source_name"],
-                "message": job["message"],
+                "message": i18n.t(job["message"], lang),  # stored in English; fixed messages have entries
                 "started_at": job["started_at"],
                 "duration_seconds": round(end - job["started_at"], 1),
                 "completed": job["completed"],
@@ -141,12 +197,14 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             store.watched_fetched_at(profile_id=pid),
             max((item["fetched_at"] for item in catalog), default=None),
             now,
+            lang,
         ),
         "errors": [
             {
-                "ago": ago_text(now - job["started_at"]),
+                "ago": ago_text(now - job["started_at"], lang),
                 "status": job["status"],
-                "message": job["message"],
+                "status_text": status_word(job["status"], lang),
+                "message": i18n.t(job["message"], lang),
                 "failed": job["failed"],
             }
             for job in all_jobs
@@ -219,6 +277,35 @@ def active_language(settings: AppSettings) -> str:
         chosen = active_settings(settings).language if g.get("profile_id") is not None else ""
         g.language = chosen or i18n.pick_language(request.headers.get("Accept-Language"))
     return g.language
+
+
+def request_language() -> str:
+    """The language `active_language` chose for this request (Accept-Language before one was chosen)."""
+    return g.get("language") or i18n.pick_language(request.headers.get("Accept-Language"))
+
+
+def t(text: str, **values: object) -> str:
+    """A text in the request's language (for API errors and notifications); `active_language` sets it."""
+    return i18n.t(text, request_language(), **values)
+
+
+def say(error: Exception) -> str:
+    """The message of an exception made with `i18n.t()` in the request's language."""
+    return i18n.localize(error, request_language())
+
+
+def status_word(status: str, lang: str) -> str:
+    """A scan job's or sync's state as a word for people; the raw state stays the CSS class and the key."""
+    words = {
+        "running": i18n.t("running", lang),
+        "complete": i18n.t("complete", lang),
+        "error": i18n.t("error", lang),
+        "interrupted": i18n.t("interrupted", lang),
+        "cancelled": i18n.t("cancelled", lang),
+        "ok": i18n.t("ok", lang),
+        "never": i18n.t("never", lang),
+    }
+    return words.get(status, status)
 
 
 def template_t(language: str):

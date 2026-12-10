@@ -119,6 +119,10 @@ test('groups by month or year of the newest day, newest first, "Day unknown" las
   assert.equal(groupText(years[0]), '2 films · 5 h');
   const oldest = groupFilms(sortFilms(FILMS, 'oldest'), 'year', 'oldest');
   assert.deepEqual(oldest.map(group => group.key), ['2024', '2025', '2026', 'unknown']);  // Heat by its first day
+  // A Stats month link: Heat's older viewing of March 2025 puts it into that month, once.
+  const jumped = groupFilms(sortFilms(FILMS, 'latest'), 'month', 'latest', '2025-03');
+  assert.deepEqual(jumped.map(group => [group.key, keys(group.films)]), [['2026-10', ['348']], ['2025-03', ['949']], ['2024-06', ['12']], ['unknown', ['11']]]);
+  assert.deepEqual(keys(groupFilms(sortFilms(FILMS, 'oldest'), 'month', 'oldest', '2025-03')[1].films), ['949']);
   const none = groupFilms(FILMS, 'none', 'latest');
   assert.equal(none.length, 1);
   assert.equal(none[0].films.length, 4);

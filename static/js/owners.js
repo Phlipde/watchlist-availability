@@ -1,6 +1,7 @@
 // Together: whose service is it? Pure functions, tested with node (tests/js/owners.test.mjs).
 // serviceOwners comes from /api/together ({raw service name: [profile ids]}); members[0] is the active profile.
 import {catalogName} from './catalog.js';
+import {t} from './i18n.js';
 
 // The members who have the service, in member order: [{id, name, initial}]. "HBO Max" and its Amazon Channel are one.
 export function ownersOf(service, serviceOwners = {}, members = []) {
@@ -21,6 +22,6 @@ export function whose(owners, activeId) {
 // What a screen reader and the bubble say about it: "your service", "Anna's service", "shared: you, Anna".
 export function ownerText(owners, activeId) {
   if (!owners.length) return '';
-  if (owners.length === 1) return `${whose(owners, activeId)} service`;
-  return `shared: ${owners.map(owner => (owner.id === activeId ? 'you' : owner.name)).join(', ')}`;
+  if (owners.length === 1) return owners[0].id === activeId ? t('your service') : t("{name}'s service", {name: owners[0].name});
+  return t('shared: {names}', {names: owners.map(owner => (owner.id === activeId ? t('you') : owner.name)).join(', ')});
 }

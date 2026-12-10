@@ -321,8 +321,8 @@ body.tools-open .segmented .option-count { margin-left: 0; }
   /* Heart and link say what they do (F29). */
   body.tools-open .sheet-view { grid-template-columns: 1fr 1fr; }
   body.tools-open .sheet-view .btn { width: auto; gap: 6px; padding: 0 12px; }
-  body.tools-open #favorites-view::after { content: "Only favorites"; font-size: var(--fs-body); }
-  body.tools-open #share-button::after { content: "Copy link"; font-size: var(--fs-body); }
+  body.tools-open #favorites-view::after { content: attr(title); font-size: var(--fs-body); }
+  body.tools-open #share-button::after { content: attr(data-short); font-size: var(--fs-body); }
   /* W3: cost as a 2x2 grid of tiles, label above, count below. */
   body.tools-open .segmented.cost-options { grid-template-columns: 1fr 1fr; gap: 8px; border: 0; background: none; overflow: visible; }
   body.tools-open .cost-options label { min-height: 64px; align-items: stretch; padding: 10px 12px; border: 1px solid var(--line-field); border-radius: var(--radius-card); background: var(--surface); font-size: var(--fs-body); }

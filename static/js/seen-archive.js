@@ -1,19 +1,19 @@
 // The Seen archive (/seen), pure: one entry per film from the viewings, the figures on top, sort, filters,
 // groups and the texts of a row. seen-page.js draws it; node tests it (tests/js/seen-archive.test.mjs).
-import {lang, locale} from './i18n.js';
+import {genreLabel, lang, locale, plural, t} from './i18n.js';
 import {fold} from './search-match.js';
 
 export const SORTS = [
-  ['latest', 'Latest watched'],
-  ['oldest', 'Oldest watched'],
-  ['title', 'Title A–Z'],
-  ['title-desc', 'Title Z–A'],
-  ['release-new', 'Release year, newest'],
-  ['release-old', 'Release year, oldest'],
-  ['stars', 'Your stars'],
-  ['runtime', 'Runtime, longest'],
+  ['latest', t('Latest watched')],
+  ['oldest', t('Oldest watched')],
+  ['title', t('Title A–Z')],
+  ['title-desc', t('Title Z–A')],
+  ['release-new', t('Release year, newest')],
+  ['release-old', t('Release year, oldest')],
+  ['stars', t('Your stars')],
+  ['runtime', t('Runtime, longest')],
 ];
-export const GROUPS = [['month', 'Month'], ['year', 'Year'], ['none', 'None']];
+export const GROUPS = [['month', t('Month')], ['year', t('Year')], ['none', t('None')]];
 export const STAR_STEPS = [5, 4, 3, 2, 1];
 export const UNKNOWN = 'unknown';  // the group and the "watched in" value of viewings without a day
 
@@ -111,13 +111,14 @@ export const activeCount = filters => filters.genres.length + filters.decades.le
 // The chips of the active filters: {kind, value, text}; the search has its own field.
 export function filterChips(filters) {
   return [
-    ...filters.genres.map(value => ({kind: 'genres', value, text: value})),
-    ...filters.decades.map(value => ({kind: 'decades', value, text: `${value}s`})),
+    ...filters.genres.map(value => ({kind: 'genres', value, text: genreLabel(value)})),
+    ...filters.decades.map(value => ({kind: 'decades', value, text: decadeText(value)})),
     ...(filters.stars ? [{kind: 'stars', value: filters.stars, text: starsAtLeast(filters.stars)}] : []),
-    ...filters.watched.map(value => ({kind: 'watched', value, text: value === UNKNOWN ? 'Watched: day unknown' : `Watched in ${value}`})),
+    ...filters.watched.map(value => ({kind: 'watched', value, text: value === UNKNOWN ? t('Watched: day unknown') : t('Watched in {year}', {year: value})})),
   ];
 }
 
+export const decadeText = decade => t('{decade}s', {decade});  // 1990 -> "1990s"
 export const starsAtLeast = step => (step >= 5 ? '★ 5' : `★ ${step}+`);
 
 // A chip toggles its value; stars hold one value (the same again clears it).
@@ -156,12 +157,14 @@ const MONTH = new Intl.DateTimeFormat(locale(), {month: 'long', year: 'numeric',
 export const monthLabel = month => MONTH.format(new Date(`${month}-01T12:00:00Z`));
 
 // Groups by the newest day watched ("Day unknown" last); newest first, oldest first when sorted by oldest.
-// Each: {key, label, films, minutes}. Inside a group the films keep the sort.
-export function groupFilms(films, group, sort) {
+// Each: {key, label, films, minutes}. Inside a group the films keep the sort. `jump` (a month "YYYY-MM" from a
+// Stats link) puts each film with a viewing in that month into that month, so the link finds its films.
+export function groupFilms(films, group, sort, jump = null) {
   if (validGroup(group) === 'none') return [{key: 'all', label: '', films, minutes: minutesOf(films)}];
   const groups = new Map();
   for (const film of films) {
-    const day = sort === 'oldest' ? film.first : film.last;
+    const inJump = jump && film.viewings.some(viewing => viewing.seen_on?.startsWith(jump));
+    const day = inJump ? jump : sort === 'oldest' ? film.first : film.last;
     const key = day ? (group === 'year' ? day.slice(0, 4) : day.slice(0, 7)) : UNKNOWN;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(film);
@@ -171,7 +174,7 @@ export function groupFilms(films, group, sort) {
     .sort(([a], [b]) => (a === UNKNOWN) - (b === UNKNOWN) || (older ? a.localeCompare(b) : b.localeCompare(a)))
     .map(([key, list]) => ({
       key,
-      label: key === UNKNOWN ? 'Day unknown' : group === 'year' ? key : monthLabel(key),
+      label: key === UNKNOWN ? t('Day unknown') : group === 'year' ? key : monthLabel(key),
       films: list,
       minutes: minutesOf(list),
     }));
@@ -182,24 +185,25 @@ const minutesOf = films => films.reduce((sum, film) => sum + (film.runtime || 0)
 export function runtimeText(minutes) {
   if (!minutes) return '';
   const hours = Math.floor(minutes / 60), rest = minutes % 60;
-  return hours ? `${hours}h${rest ? ` ${rest}m` : ''}` : `${rest}m`;
+  if (!hours) return t('{m}m', {m: rest});
+  return rest ? t('{h}h {m}m', {h: hours, m: rest}) : t('{h}h', {h: hours});
 }
 // A group's time: "45 min", "3 h" (rounded); empty without any runtime.
 export function hoursText(minutes) {
   if (!minutes) return '';
-  return minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+  return minutes < 60 ? t('{n} min', {n: minutes}) : t('{n} h', {n: Math.round(minutes / 60)});
 }
-export const groupText = group => [`${group.films.length} film${group.films.length === 1 ? '' : 's'}`, hoursText(group.minutes)].filter(Boolean).join(' · ');
+export const groupText = group => [plural(group.films.length, {one: '{n} film', other: '{n} films'}), hoursText(group.minutes)].filter(Boolean).join(' · ');
 
 const DAY = new Intl.DateTimeFormat(locale(), {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
-export const dayText = day => (day ? DAY.format(new Date(`${day}T12:00:00Z`)) : 'Day unknown');
+export const dayText = day => (day ? DAY.format(new Date(`${day}T12:00:00Z`)) : t('Day unknown'));
 
 // "1995 · Crime · 2h 50m": only the parts that are known.
-export const subline = film => [film.year, film.genres[0], runtimeText(film.runtime)].filter(Boolean).join(' · ');
+export const subline = film => [film.year, film.genres[0] && genreLabel(film.genres[0]), runtimeText(film.runtime)].filter(Boolean).join(' · ');
 // "Watched 3× · last 2 Nov 2026", or the one day.
 export function watchedText(film) {
-  const day = film.last ? dayText(film.last) : 'Day unknown';
-  return film.count > 1 ? `Watched ${film.count}× · last ${film.last ? day : 'day unknown'}` : day;
+  if (film.count === 1) return dayText(film.last);
+  return t('Watched {count}× · last {day}', {count: film.count, day: film.last ? dayText(film.last) : t('day unknown')});
 }
 
 // The view kept per device: sort and grouping.

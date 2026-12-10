@@ -4,6 +4,7 @@ import json
 import re
 
 from . import config, costs, i18n, providers, validation
+from .i18n import t
 from .store import REGIONS_SETTING, Store
 from .store_schema import is_profile_setting
 
@@ -232,13 +233,13 @@ class AppSettings:
                     country = key.split(":", 1)[1]
                     names = json.loads(value) if isinstance(value, str) else value
                     if not config.valid_country(country) or not isinstance(names, list):
-                        raise ValueError("Invalid subscriptions.")
+                        raise ValueError(t("Invalid subscriptions."))
                     clean = [name[:200] for name in names[:500] if isinstance(name, str) and name.strip()]
                     self._set(key, json.dumps(clean))
                 elif isinstance(key, str) and key.startswith("subscription_costs:"):
                     raw = json.loads(value) if isinstance(value, str) else value
                     if not config.valid_country(key.split(":", 1)[1]) or not isinstance(raw, dict):
-                        raise ValueError("Invalid costs.")
+                        raise ValueError(t("Invalid costs."))
                     names = {name for name in raw if isinstance(name, str) and len(name) <= 200}
                     self._set(key, json.dumps(costs.clean_costs(raw, names)))
                 else:
@@ -278,76 +279,76 @@ class AppSettings:
         if "letterboxd_username" in changes:
             username = str(changes["letterboxd_username"] or "").strip()
             if username and not all(character.isalnum() or character in "_-" for character in username):
-                raise ValueError("The Letterboxd username may only contain letters, digits, _ and -.")
+                raise ValueError(t("The Letterboxd username may only contain letters, digits, _ and -."))
             validated["letterboxd_username"] = username
         if "country" in changes:
             if not config.valid_country(changes["country"]):
-                raise ValueError("Unsupported country.")
+                raise ValueError(t("Unsupported country."))
             validated["country"] = changes["country"]
         if "scan_interval_hours" in changes:
             try:
                 interval = int(changes["scan_interval_hours"])
             except (TypeError, ValueError):
-                raise ValueError("The scan interval must be a number of hours.") from None
+                raise ValueError(t("The scan interval must be a number of hours.")) from None
             if interval not in SCAN_INTERVALS_HOURS:
-                raise ValueError("Unsupported scan interval.")
+                raise ValueError(t("Unsupported scan interval."))
             validated["scan_interval_hours"] = str(interval)
         if "notify_kind" in changes:
             if changes["notify_kind"] not in NOTIFY_KINDS:
-                raise ValueError("The notification target must be ntfy, Gotify or a webhook.")
+                raise ValueError(t("The notification target must be ntfy, Gotify or a webhook."))
             validated["notify_kind"] = changes["notify_kind"]
         if "notify_url" in changes:
             address = str(changes["notify_url"] or "").strip()
             if address and not (
                 address.startswith(("https://", "http://")) and len(address) <= 300 and " " not in address
             ):
-                raise ValueError("The notification address must be a web address (http or https).")
+                raise ValueError(t("The notification address must be a web address (http or https)."))
             validated["notify_url"] = address
         if "notify_token" in changes:
             token = str(changes["notify_token"] or "").strip()
             if len(token) > 200:
-                raise ValueError("The notification token is too long.")
+                raise ValueError(t("The notification token is too long."))
             # An empty field keeps the saved token; "-" removes it.
             if token:
                 validated["notify_token"] = "" if token == "-" else token
         if "notify_events" in changes:
             events = changes["notify_events"]
             if not isinstance(events, dict) or any(name not in DEFAULT_NOTIFY_EVENTS for name in events):
-                raise ValueError("Unknown notification type.")
+                raise ValueError(t("Unknown notification type."))
             validated["notify_events"] = json.dumps(
                 {name: bool(events.get(name, False)) for name in DEFAULT_NOTIFY_EVENTS}
             )
         if "together_visible" in changes:
             if not isinstance(changes["together_visible"], bool):
-                raise ValueError("Showing your watchlist in Together must be true or false.")
+                raise ValueError(t("Showing your watchlist in Together must be true or false."))
             validated["together_visible"] = "1" if changes["together_visible"] else ""
         if "language" in changes:
             language = changes["language"] or ""
             if language and not i18n.valid_language(language):
-                raise ValueError("Unsupported language.")
+                raise ValueError(t("Unsupported language."))
             validated["language"] = language
         if "weekly_hours" in changes:
             try:
                 hours = float(changes["weekly_hours"])
             except (TypeError, ValueError):
-                raise ValueError("The film time per week must be a number of hours.") from None
+                raise ValueError(t("The film time per week must be a number of hours.")) from None
             if not 0.5 <= hours <= 80:
-                raise ValueError("The film time per week must be between 0.5 and 80 hours.")
+                raise ValueError(t("The film time per week must be between 0.5 and 80 hours."))
             validated["weekly_hours"] = str(round(hours, 1))
         if "tonight_end" in changes:
             time_of_day = str(changes["tonight_end"] or "").strip()
             if not TIME_OF_DAY.fullmatch(time_of_day):
-                raise ValueError("The time for Fits tonight must look like 23:30.")
+                raise ValueError(t("The time for Fits tonight must look like 23:30."))
             validated["tonight_end"] = time_of_day
         # The subscriptions page edits any country without switching the app's country.
         country = changes.get("subscriptions_country") or validated.get("country", self.country)
         if not config.valid_country(country):
-            raise ValueError("Unsupported country.")
+            raise ValueError(t("Unsupported country."))
         if "subscriptions" in changes:
             names = changes["subscriptions"]
             known = self.known_providers()
             if not isinstance(names, list) or any(name not in known for name in names):
-                raise ValueError("Unknown provider in the subscriptions.")
+                raise ValueError(t("Unknown provider in the subscriptions."))
             validated[f"subscriptions:{country}"] = json.dumps(names)
         if "costs" in changes:
             own = changes.get("subscriptions", self.subscriptions(country))

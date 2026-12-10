@@ -10,7 +10,7 @@ import pytest
 from flask import Flask
 from werkzeug.serving import make_server
 
-from tests.browser.helpers import pick_country, wait_until
+from tests.browser.helpers import open_watchlist, pick_country, wait_until
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -54,8 +54,7 @@ def test_settings_country_picker_saves_and_scans(app_server, page):
 
 def test_price_is_saved_when_you_leave_the_field(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     netflix = page.locator('tr[data-service="Netflix"]')
     netflix.locator('[name="price"]').fill("10,5")  # a comma is fine
@@ -71,8 +70,7 @@ def test_price_is_saved_when_you_leave_the_field(app_server, page):
 def test_subscriptions_page_adds_a_service_and_cancels_it_to_an_end_date(app_server, page):
     expect = playwright_api.expect
     settings = app_server["settings"]
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     # Add: search, pick; the page reloads with the service saved.
     page.locator("#add-service").click()
@@ -102,8 +100,7 @@ def test_subscriptions_page_adds_a_service_and_cancels_it_to_an_end_date(app_ser
 
 def test_services_are_saved_as_you_tick_and_can_be_undone(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/settings/services")
     # MUBI has no film in the scan, so it waits under the closed "More services".
     page.locator('details[data-section="More services"] summary').click()
@@ -211,8 +208,7 @@ def test_another_web_site_cannot_restore_a_backup(app_server, page):
 
 def test_service_drawer_saves_notes_and_splits_the_price(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     # A finished scan saved one history row for the own paid service.
     assert "Netflix" in app_server["store"].service_history("DE", profile_id=1)
     page.goto(f"{app_server['url']}/subscriptions")
@@ -243,8 +239,7 @@ def test_service_drawer_saves_notes_and_splits_the_price(app_server, page):
 
 def test_planner_what_if_changes_nothing_that_is_saved(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     expect(page.locator("#planner")).to_be_visible()
     expect(page.locator("#whatif-result")).to_contain_text("As it is")

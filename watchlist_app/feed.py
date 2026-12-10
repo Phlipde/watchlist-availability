@@ -5,9 +5,10 @@ from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
 from .costs import WATCH_KINDS
+from .i18n import t
 
 
-def build_rss(changes: list[dict], base_url: str, own: set[str]) -> str:
+def build_rss(changes: list[dict], base_url: str, own: set[str], language: str = "en") -> str:
     """RSS 2.0: one item per film that became available, or free, on one of the own services (newest first).
 
     Losses (gone, no longer free) stay out: they are in the notifications and the Changes tab."""
@@ -15,9 +16,11 @@ def build_rss(changes: list[dict], base_url: str, own: set[str]) -> str:
     for change in changes:
         if change["change"] not in ("added", "now_free") or change["provider"] not in own:
             continue
-        year = f" ({change['year']})" if change.get("year") else ""
-        verb = "is now on" if change["change"] == "added" else "is now free on"
-        title = f"{change['title']}{year} {verb} {change['provider']}"
+        film = f"{change['title']} ({change['year']})" if change.get("year") else change["title"]
+        if change["change"] == "added":
+            title = t("{film} is now on {provider}", language, film=film, provider=change["provider"])
+        else:
+            title = t("{film} is now free on {provider}", language, film=film, provider=change["provider"])
         when = format_datetime(datetime.fromtimestamp(change["created"], UTC))
         guid = f"{change['film_key']}|{change['provider']}|{int(change['created'])}"
         if change["change"] != "added":  # the old guids stay as they were, or readers repeat items
@@ -26,10 +29,11 @@ def build_rss(changes: list[dict], base_url: str, own: set[str]) -> str:
             f"<item><title>{escape(title)}</title><link>{escape(base_url)}/watchlist</link>"
             f'<guid isPermaLink="false">{escape(guid)}</guid><pubDate>{when}</pubDate></item>'
         )
+    name = escape(t("Watchlist Availability: new on your services", language))
+    about = escape(t("Films from your watchlist that just became watchable on your services.", language))
     return (
         '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
-        f"<title>Watchlist Availability: new on your services</title><link>{escape(base_url)}/</link>"
-        "<description>Films from your watchlist that just became watchable on your services.</description>"
+        f"<title>{name}</title><link>{escape(base_url)}/</link><description>{about}</description>"
         + "".join(items)
         + "</channel></rss>"
     )

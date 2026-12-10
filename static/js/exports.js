@@ -1,4 +1,6 @@
 // Export and import of the films and the favorites (Settings -> Data). Pure functions; node tests them.
+import {plural, t} from './i18n.js';
+
 const cell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
 
 export const filmsCsv = films => ['Title,Year,Services', ...films.map(film => [film.title, film.year, Object.keys(film.providers || {}).join('; ')].map(cell).join(','))].join('\n');
@@ -19,7 +21,7 @@ export function parseFavoriteCsv(text) {
 // A file's records: JSON (a list) or CSV, by the file name. Throws a message a person can read.
 export function parseFavorites(text, fileName) {
   const records = fileName.toLowerCase().endsWith('.json') ? JSON.parse(text) : parseFavoriteCsv(text);
-  if (!Array.isArray(records)) throw new Error('The import must contain a list of favorites.');
+  if (!Array.isArray(records)) throw new Error(t('The import must contain a list of favorites.'));
   return records;
 }
 
@@ -30,4 +32,8 @@ export function importPreview(records, existingKeys) {
   return {valid, found: valid.length, already, fresh: valid.length - already};
 }
 
-export const importLine = ({found, already, fresh}) => `${found} favorite${found === 1 ? '' : 's'} found · ${already} already set · ${fresh} new`;
+export const importLine = ({found, already, fresh}) => [
+  plural(found, {one: '{n} favorite found', other: '{n} favorites found'}),
+  t('{count} already set', {count: already}),
+  t('{count} new', {count: fresh}),
+].join(' · ');

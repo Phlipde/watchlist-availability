@@ -4,6 +4,8 @@ import re
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -15,7 +17,7 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     page.goto(app_server["url"])
     # Only Netflix is a saved subscription: one row for it, nothing free.
     expect(page.locator(".film-row h2").first).to_have_text("On Netflix 1", timeout=15000)
-    expect(page.locator("#context-text")).to_contain_text("1 films available on 1 services")
+    expect(page.locator("#context-text")).to_contain_text("1 film available on 1 service")
     expect(page.locator(".film-row .film-title")).to_have_text(["Heat"])
     # The one quick chip narrows every row: Heat would end after the 23:30 cutoff.
     page.locator('.quick-chip[data-chip="fits"]').click()
@@ -41,8 +43,7 @@ def test_deadline_banner_and_hidden_recommendation(app_server, page):
     expect = playwright_api.expect
     import datetime
 
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     soon = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
     app_server["settings"].update({"costs": {"Netflix": {"price": 10, "remind_on": soon}}})
     page.goto(app_server["url"] + "/subscriptions")

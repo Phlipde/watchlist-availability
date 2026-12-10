@@ -2,6 +2,7 @@
 // Order: own free service, own subscription, own service with ads, rent (first shop by the shop order),
 // buy, abroad on an own service (only when the switch is on), another service that is not yours, nothing.
 // No prices anywhere: the data has none; rent and buy show the offer type and the shop only.
+import {plural, t} from './i18n.js';
 import {serviceGroup} from './catalog.js';
 
 // Rental shops in the order they are listed (the ones ticked in the settings come first, see rankShops).
@@ -55,14 +56,14 @@ export function bestWay(film, {own, abroad = null, whose = null} = {}) {
 // The words next to the logo on a card ("Free", "Netflix · Subscription", "Rent · 6 shops" ...).
 export function wayText(way) {
   switch (way.kind) {
-    case 'free': return 'Free';
-    case 'flatrate': return `${way.service} · Subscription`;
-    case 'ads': return 'With ads';
-    case 'rent': return `Rent · ${way.shops} shop${way.shops === 1 ? '' : 's'}`;
-    case 'buy': return `Buy · ${way.shops} shop${way.shops === 1 ? '' : 's'}`;
-    case 'abroad': return 'Abroad';
-    case 'foreign': return `On ${way.service} · not your service`;
-    default: return 'Not streaming';
+    case 'free': return t('Free');
+    case 'flatrate': return t('{service} · Subscription', {service: way.service});
+    case 'ads': return t('With ads');
+    case 'rent': return plural(way.shops, {one: 'Rent · {n} shop', other: 'Rent · {n} shops'});
+    case 'buy': return plural(way.shops, {one: 'Buy · {n} shop', other: 'Buy · {n} shops'});
+    case 'abroad': return t('Abroad');
+    case 'foreign': return t('On {service} · not your service', {service: way.service});
+    default: return t('Not streaming');
   }
 }
 

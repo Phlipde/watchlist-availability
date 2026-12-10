@@ -22,8 +22,10 @@ from web.common import (  # noqa: F401
     active_settings,
     ago_text,
     page,
+    say,
     status_overview,
     sync_status,
+    t,
     template_plural,
     template_t,
     together_partners,
@@ -166,25 +168,25 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
 
     @app.errorhandler(413)
     def upload_too_large(error):
-        return jsonify({"error": "The file is too large."}), 413
+        return jsonify({"error": t("The file is too large.")}), 413
 
     @app.errorhandler(400)
     def bad_request(error):
         if request.path.startswith("/api/"):
-            return jsonify({"error": "Send the data as a JSON object."}), 400
+            return jsonify({"error": t("Send the data as a JSON object.")}), 400
         return error
 
     @app.errorhandler(404)
     def not_found(error):
         """A page in the app's own look with the header; the API keeps answering in JSON."""
         if request.path.startswith("/api/"):
-            return jsonify({"error": "Not found."}), 404
+            return jsonify({"error": t("Not found.")}), 404
         return page("not-found.html", path=request.path), 404
 
     @app.before_request
     def reject_cross_site_writes():
         if is_cross_site_write(request.method, request.headers, request.host):
-            return jsonify({"error": "Requests from other web sites are not allowed."}), 403
+            return jsonify({"error": t("Requests from other web sites are not allowed.")}), 403
         return None
 
     def deny(status: int, message: str):
@@ -231,7 +233,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
         # Login mode: only the signed token counts; ?profile=, the cookie and the plain e-mail header do not.
         email = auth.verified_email(request.headers.get(auth.TOKEN_HEADER))
         if email is None:
-            return deny(401, "Please sign in through Cloudflare Access.")
+            return deny(401, t("Please sign in through Cloudflare Access."))
         if request.endpoint in auth.VOTE:  # the token is the key; the guest may have no profile here
             return None
         g.admin = auth.is_admin(email)
@@ -240,22 +242,34 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             return None
         own = next((p for p in g.profiles if (p["email"] or "").lower() == email), None)
         if own is None:
-            return deny(403, "There is no profile for this e-mail address yet. Ask the admin to add you.")
+            return deny(403, t("There is no profile for this e-mail address yet. Ask the admin to add you."))
         g.profiles, g.profile_id = [own], own["id"]
         if request.endpoint in auth.ADMIN:
-            return deny(403, "Only the admin can do this.")
+            return deny(403, t("Only the admin can do this."))
         return None
+
+    @app.before_request
+    def choose_language():
+        active_language(
+            settings
+        )  # sets g.language for common.t(); after choose_profile, which sets the profile
 
     @app.context_processor
     def header_context():
         """The header is the same on every page: profile, country and the state of the data."""
-        if request.endpoint in auth.VOTE:  # the vote page shows nothing of a profile
-            return {}
+        if request.endpoint in auth.VOTE:  # a guest: no profile, the browser's language only
+            guest = i18n.pick_language(request.headers.get("Accept-Language"))
+            return {
+                "lang": guest,
+                "i18n_catalog": i18n.catalog(guest),
+                "t": template_t(guest),
+                "plural": template_plural(guest),
+            }
         s = active_settings(settings)
-        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time())
+        lang = active_language(settings)
+        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time(), lang)
         # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
         seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
-        lang = active_language(settings)
         return {
             "lang": lang,
             "languages": i18n.LANGUAGES,

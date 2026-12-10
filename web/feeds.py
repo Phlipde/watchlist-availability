@@ -10,7 +10,7 @@ from watchlist_app import base, calendar, costs, feed, notifications, tmdb
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, is_admin, status_overview
+from web.common import active_profile_id, active_settings, is_admin, say, status_overview, t
 
 
 def register(app: Flask, store: Store, settings: AppSettings, service: ScanService) -> None:
@@ -22,29 +22,33 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         try:
             tmdb.check_key(s.tmdb_api_key)
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 400 if "key" in str(exc).lower() else 502
+            return jsonify({"error": say(exc)}), 400 if "key" in str(exc).lower() else 502
         return jsonify({"ok": True})
 
     @app.post("/api/notify/test")
     def notify_test():
         s = active_settings(settings)
         if not s.notify_kind or not s.notify_url:
-            return jsonify({"error": "Choose a target and an address first."}), 400
+            return jsonify({"error": t("Choose a target and an address first.")}), 400
         try:
             notifications.send(
                 s.notify_kind,
                 s.notify_url,
                 s.notify_token,
                 "Watchlist Availability",
-                "This is a test message. Notifications work.",
+                t("This is a test message. Notifications work."),
                 request.host_url.rstrip("/"),
                 public_only=not is_admin(),
             )
         except requests.exceptions.InvalidURL as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": say(exc)}), 400
         except requests.RequestException as exc:
             return jsonify(
-                {"error": f"The target did not accept the message: {exc.__class__.__name__}."}
+                {
+                    "error": t(
+                        "The target did not accept the message: {reason}.", reason=exc.__class__.__name__
+                    )
+                }
             ), 502
         return jsonify({"ok": True})
 
@@ -52,7 +56,9 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def calendar_feed():
         """The dates entered on the subscriptions page, for a calendar app to subscribe to."""
         s = active_settings(settings)
-        body = calendar.build_ics({country: s.costs(country) for country in s.countries_in_use()})
+        body = calendar.build_ics(
+            {country: s.costs(country) for country in s.countries_in_use()}, language=s.language or "en"
+        )
         return Response(body, mimetype="text/calendar", headers={"Cache-Control": "no-store"})
 
     @app.get("/feed.xml")
@@ -60,7 +66,9 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         """Films that became watchable on the own services in the last 30 days, for a feed reader."""
         s = active_settings(settings)
         changes = store.recent_changes(s.country, time.time() - 30 * 24 * 3600, profile_id=s.profile_id)
-        body = feed.build_rss(changes, request.host_url.rstrip("/"), set(s.subscriptions()))
+        body = feed.build_rss(
+            changes, request.host_url.rstrip("/"), set(s.subscriptions()), s.language or "en"
+        )
         return Response(body, mimetype="application/rss+xml", headers={"Cache-Control": "no-store"})
 
     @app.get("/tile")
@@ -111,7 +119,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             {
                 "new_on_my_services": len({c["film_key"] for c in week if c["change"] == "added"}),
                 "gone_from_my_services": len({c["film_key"] for c in week if c["change"] == "removed"}),
-                "left_recently": [{"title": t, "service": p} for t, p in left],
+                "left_recently": [{"title": title, "service": p} for title, p in left],
                 "next_subscription_deadline": upcoming,
                 "watchlist_coverage": overview["coverage"]["percent"],
                 "films_available": overview["coverage"]["covered"],
@@ -129,17 +137,17 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def put_settings():
         changes = request.get_json(silent=True)
         if not isinstance(changes, dict):
-            return jsonify({"error": "Send the settings as a JSON object."}), 400
+            return jsonify({"error": t("Send the settings as a JSON object.")}), 400
         if "scan_interval_hours" in changes and not is_admin():  # the one setting all profiles share
             # The settings page always sends it along: unchanged is fine, a change is the admin's.
             if str(changes["scan_interval_hours"]) != str(settings.scan_interval_hours):
-                return jsonify({"error": "Only the admin can change the scan interval."}), 403
+                return jsonify({"error": t("Only the admin can change the scan interval.")}), 403
             changes = {key: value for key, value in changes.items() if key != "scan_interval_hours"}
         s = active_settings(settings)
         try:
             s.update(changes)
         except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": say(exc)}), 400
         # A profile that just got its Letterboxd name and has no scan yet is scanned right away;
         # while another scan runs, the schedule picks it up later.
         if (
@@ -169,13 +177,13 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def restore_backup():
         uploaded = request.files.get("backup")
         if uploaded is None:
-            return jsonify({"error": "Choose a backup file."}), 400
+            return jsonify({"error": t("Choose a backup file.")}), 400
         try:
             backup = json.loads(uploaded.read().decode("utf-8"))
             # A version 1 file (one person) goes into the active profile.
             counts = store.import_backup(backup, target_profile=active_profile_id())
         except (UnicodeDecodeError, ValueError) as exc:
-            message = str(exc) if "backup" in str(exc) else "The file is not valid JSON."
+            message = say(exc) if "backup" in str(exc) else t("The file is not valid JSON.")
             return jsonify({"error": message}), 400
         s = active_settings(settings)
         restored, skipped = s.restore_backup(backup, target_profile=s.profile_id)

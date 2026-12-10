@@ -20,7 +20,9 @@ from web.common import (
     active_settings,
     page,
     provider_logos,
+    request_language,
     status_overview,
+    t,
     to_check_count,
 )
 
@@ -108,19 +110,18 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def settings_page():
         s = active_settings(settings)
         # Where the name (or the watchlist shown on the other pages) comes from; never a secret.
+        # ".env", the last scan's list name, or "" for no note; settings.html words it in the page language.
         scan = store.latest_scan(profile_id=s.profile_id)
         source = scan["source_name"] if scan else ""
         if s.letterboxd_username_from_env:
-            username_note = "Read from the server's .env file; a name typed here replaces it."
+            username_source = ".env"
         elif not s.letterboxd_username and source and source != "Own watchlist":
-            username_note = (
-                f"No name is set here. The list on the other pages ({source}) comes from the last scan."
-            )
+            username_source = source
         else:
-            username_note = ""
+            username_source = ""
         return page(
             "settings.html",
-            username_note=username_note,
+            username_source=username_source,
             settings=s.as_dict(),
             intervals=SCAN_INTERVALS_HOURS,
             own_films=len(store.list_watchlist_items(profile_id=active_profile_id())),
@@ -133,9 +134,12 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         details = store.details_for(sorted({entry["tmdb_id"] for entry in entries}))
         return page(
             "stats.html",
-            seen=seen_stats(entries, details, datetime.date.today()),
+            seen=seen_stats(entries, details, datetime.date.today(), request_language()),
             trends=monthly_trends(
-                store.service_history(s.country, profile_id=s.profile_id), entries, s.subscriptions()
+                store.service_history(s.country, profile_id=s.profile_id),
+                entries,
+                s.subscriptions(),
+                request_language(),
             ),
             client_config={
                 "country": s.country,
@@ -307,5 +311,5 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def dev_ui():
         """Every button variant in its states, to check them by eye; only in development."""
         if not (app.debug or os.getenv("WATCHLIST_DEV") == "1"):
-            return jsonify({"error": "Not found."}), 404
+            return jsonify({"error": t("Not found.")}), 404
         return render_template("dev-ui.html")

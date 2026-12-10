@@ -3,7 +3,7 @@
 import pytest
 
 from tests.browser.conftest import BUNDLES, ENTRIES, IDS
-from tests.browser.helpers import tick_all_services
+from tests.browser.helpers import open_watchlist, tick_all_services
 from watchlist_app.models import WatchlistEntry
 
 playwright_api = pytest.importorskip("playwright.sync_api")
@@ -34,8 +34,7 @@ def open_content(page):
 
 def test_keyword_type_ahead_offers_common_keywords_only(app_server, page, keyworded_films):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     tick_all_services(page)
     shown = page.locator("#visible-count").inner_text()
     open_content(page)
@@ -73,8 +72,7 @@ def test_keyword_type_ahead_offers_common_keywords_only(app_server, page, keywor
 
 def test_keyword_link_fills_the_field(app_server, page, keyworded_films):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?keyword=heist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?keyword=heist")
     expect(page.locator("#keyword-filter")).to_have_value("heist")
     expect(page.locator('#filter-chips [data-filter-id="keyword-filter"]')).to_have_text("Keyword: heist")
     open_content(page)
@@ -83,8 +81,7 @@ def test_keyword_link_fills_the_field(app_server, page, keyworded_films):
 
 def test_more_filters_groups_fold_and_count(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator("#more-filters > summary").click()
     groups = page.locator(".filter-group")
     expect(groups).to_have_count(4)
@@ -105,15 +102,13 @@ def test_more_filters_groups_fold_and_count(app_server, page):
 
 def test_one_control_per_range(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     # Runtime and year: presets or decades, two fields and a slider with two handles; the ratings: chips only.
     expect(page.locator("#runtime-presets [data-runtime]")).to_have_count(4)
     expect(page.locator("#decade-chips [data-decade]")).to_have_count(6)
     expect(page.locator("#runtime-low, #runtime-high, #year-min, #year-max")).to_have_count(4)
     expect(page.locator("#rating-slider-lb, #rating-slider-tmdb")).to_have_count(0)
     # A link can still carry any value; it shows as a chip and in the summary.
-    page.goto(app_server["url"] + "/watchlist?max=100&tmdb=6.5")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?max=100&tmdb=6.5")
     expect(page.locator("#runtime-summary")).to_have_text("≤ 1h 40m")
     expect(page.locator("#rating-summary")).to_have_text("TMDB 6.5+")

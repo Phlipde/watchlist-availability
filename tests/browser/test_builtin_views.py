@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.browser.helpers import visible_titles
+from tests.browser.helpers import open_watchlist, visible_titles
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -13,8 +13,7 @@ pytestmark = pytest.mark.browser
 
 def test_ready_made_views_sit_above_the_own_ones_and_set_filters(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator("#views-pop summary").click()
     items = page.locator("#views-menu [data-builtin-view]")
     assert items.all_text_contents() == [
@@ -35,8 +34,7 @@ def test_ready_made_views_sit_above_the_own_ones_and_set_filters(app_server, pag
 
 def test_hidden_gems_link_shows_a_chip_that_clears(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?tmdb=7.5&maxvotes=2000")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?tmdb=7.5&maxvotes=2000")
     expect(page.locator("#max-votes")).to_have_value("2000")
     chip = page.locator('.filter-chip[data-filter-id="max-votes"]')
     expect(chip).to_contain_text("2,000")
@@ -50,14 +48,11 @@ def test_hidden_gems_link_shows_a_chip_that_clears(app_server, page):
 
 def test_recent_filter_combinations_show_in_the_views_menu_but_not_saved_ones(app_server, page):
     expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist?max=100")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?max=100")
     page.wait_for_timeout(3000)  # a combination counts once it has stayed for 2.5 s
-    page.goto(app_server["url"] + "/watchlist?genre=Crime")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist?genre=Crime")
     page.wait_for_timeout(3000)
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator("#views-pop summary").click()
     recent = page.locator("#views-menu [data-recent-view]")
     # ?max=100 is the ready-made "Short film", so only the genre shows under Recent.

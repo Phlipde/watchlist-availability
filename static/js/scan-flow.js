@@ -1,11 +1,12 @@
 // The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
 import {local, profileKey} from './profile-storage.js';
-import {ago, dateTime, shortDate} from './ui.js';
+import {ago, dateTime, escapeHtml, shortDate} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
 import {saveCountry} from './country-picker.js';
 import {showOffline} from './register-sw.js';
+import {plural, t} from './i18n.js';
 
 export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm, showTogether = () => false}) {
   const seen = new Set();
@@ -21,10 +22,10 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   // One place decides the header's state from the age of the data; it runs again when the new scan has arrived.
   function updateSyncLabel(failed = false) {
     const age = state.lastScan ? Date.now() / 1000 - state.lastScan : Infinity;
-    if (failed) setSync('error', state.lastScan ? `Last scan failed · data from ${shortDate(state.lastScan)}` : 'Last scan failed');
-    else if (!state.lastScan) setSync('stale', 'Not synced yet');  // a new profile: no scan to date
-    else if (age > 24 * 3600) setSync('stale', `Out of date · ${ago(state.lastScan)}`);
-    else setSync('ok', state.lastScan ? `Synced ${ago(state.lastScan)}` : 'Synced');
+    if (failed) setSync('error', state.lastScan ? t('Last scan failed · data from {date}', {date: shortDate(state.lastScan)}) : t('Last scan failed'));
+    else if (!state.lastScan) setSync('stale', t('Not synced yet'));  // a new profile: no scan to date
+    else if (age > 24 * 3600) setSync('stale', t('Out of date · {ago}', {ago: ago(state.lastScan)}));
+    else setSync('ok', state.lastScan ? t('Synced {ago}', {ago: ago(state.lastScan)}) : t('Synced'));
   }
   // After a scan the button starts another one; "Scan again" is only right after an error.
   function showScanButton(failed = false) {
@@ -34,7 +35,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     document.getElementById('cancel-scan').hidden = true;
     document.getElementById('cancel-scan').disabled = false;
     const button = document.getElementById('retry-scan');
-    button.innerHTML = `<i class="ti ti-arrow-clockwise" aria-hidden="true"></i> ${failed ? 'Scan again' : 'Scan now'}`;
+    button.innerHTML = `<i class="ti ti-arrow-clockwise" aria-hidden="true"></i> ${failed ? t('Scan again') : t('Scan now')}`;
     // A routine rescan stays quiet; only a failed scan asks for attention.
     button.classList.toggle('btn-accent', failed);
     button.classList.toggle('btn-outline-secondary', !failed);
@@ -45,7 +46,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     document.getElementById('scan-line').hidden = true;
   }
   function showScanRunning() {
-    setSync('running', 'Scanning…');
+    setSync('running', t('Scanning…'));
     document.getElementById('loading-panel').classList.remove('idle');
     document.getElementById('cancel-scan').hidden = false;
     document.getElementById('retry-scan').hidden = true;
@@ -56,12 +57,12 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   // data stays on the page. The header's sync panel keeps the full reason.
   function showStateBanner(message) {
     const problem = scanProblem(message);
-    const old = state.lastScan ? ` Showing the data from ${dateTime(state.lastScan)}.` : '';
+    const old = state.lastScan ? ` ${t('Showing the data from {date}.', {date: dateTime(state.lastScan)})}` : '';
     document.getElementById('state-long').textContent = `${problem.text}${old} ${problem.action}`;
-    document.getElementById('state-short').textContent = `${problem.short}${state.lastScan ? ` · showing data from ${shortDate(state.lastScan)}` : ''}`;
+    document.getElementById('state-short').textContent = state.lastScan ? t('{problem} · showing data from {date}', {problem: problem.short, date: shortDate(state.lastScan)}) : problem.short;
     const link = document.getElementById('state-link');
     link.hidden = !problem.link;
-    if (problem.link) { link.href = problem.link; link.textContent = problem.link.includes('settings#') ? 'Open settings' : 'Details'; }
+    if (problem.link) { link.href = problem.link; link.textContent = problem.link.includes('settings#') ? t('Open settings') : t('Details'); }
     document.getElementById('state-banner').hidden = sessionStorage.getItem(BANNER_KEY) === '1';
   }
   document.getElementById('state-retry').addEventListener('click', () => {
@@ -88,13 +89,13 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   }
   // Saved results and no scan running: show the panel as finished.
   function showSavedPanel() {
-    document.getElementById('status-message').textContent = state.lastScan ? `Saved results from ${dateTime(state.lastScan)}.` : 'Saved results.';
-    document.getElementById('scan-phase').textContent = 'Saved';
+    document.getElementById('status-message').textContent = state.lastScan ? t('Saved results from {date}.', {date: dateTime(state.lastScan)}) : t('Saved results.');
+    document.getElementById('scan-phase').textContent = t('Saved');
     document.getElementById('current-title').textContent = '';
-    document.getElementById('scan-live-stats').textContent = `${state.films.length} available · ${state.unavailable.length} unavailable`;
+    document.getElementById('scan-live-stats').textContent = t('{available} available · {unavailable} unavailable', {available: state.films.length, unavailable: state.unavailable.length});
     document.getElementById('progress-bar').classList.remove('cancelled');
     setProgress(100);
-    document.getElementById('progress-count').textContent = 'Complete';
+    document.getElementById('progress-count').textContent = t('Complete');
     document.getElementById('error-message').hidden = true;
     showScanButton(lastFailed);
   }
@@ -174,7 +175,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     } catch {
       // The server was not reachable for a moment (sleep, restart): keep asking, and say so if it lasts.
       scanState.pollFailures += 1;
-      if (scanState.pollFailures >= 3) document.getElementById('status-message').textContent = 'Lost connection to the app, retrying…';
+      if (scanState.pollFailures >= 3) document.getElementById('status-message').textContent = t('Lost connection to the app, retrying…');
       setTimeout(() => pollScan(jobId), 2000);
       return;
     }
@@ -184,15 +185,15 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       const url = new URL(location.href);
       url.searchParams.delete('scan');
       history.replaceState({}, '', url);
-      document.getElementById('error-message').textContent = 'The previous scan is no longer available. Starting a new scan.';
+      document.getElementById('error-message').textContent = t('The previous scan is no longer available. Starting a new scan.');
       document.getElementById('error-message').hidden = false;
       startScan();
       return;
     }
     const percent = job.total ? Math.round(job.completed / job.total * 100) : 3;
     updateScanFeedback(job);
-    setProgress(percent, job.total ? `Scanning ${job.completed}/${job.total}` : 'Scanning…');
-    document.getElementById('progress-count').textContent = job.total ? `${percent}% · ${job.completed}/${job.total}` : 'Loading';
+    setProgress(percent, job.total ? t('Scanning {done}/{total}', {done: job.completed, total: job.total}) : t('Scanning…'));
+    document.getElementById('progress-count').textContent = job.total ? t('{percent}% · {done}/{total}', {percent, done: job.completed, total: job.total}) : t('Loading');
     document.getElementById('status-message').textContent = job.message;
     document.getElementById('current-title').textContent = job.current_title || job.phase;
     if (scanState.rescanInProgress) {
@@ -208,17 +209,17 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     scanState.lastPollSignature = pollSignature;
     if (job.failed?.length) {
       document.getElementById('status-message').textContent =
-        `${job.message} ${job.failed.length} lookup${job.failed.length === 1 ? '' : 's'} failed.`;
+        `${job.message} ${plural(job.failed.length, {one: '{n} lookup failed.', other: '{n} lookups failed.'})}`;
     }
     if (job.source_name) { document.getElementById('source-name').textContent = job.source_name; document.getElementById('result-meta').hidden = false; document.getElementById('film-filters').hidden = false; }
     if (state.films.length) showResultTools();
-    if (job.status === 'complete' || job.status === 'cancelled') { if (job.status === 'complete') setProgress(100); else document.getElementById('progress-bar').classList.add('cancelled'); document.getElementById('progress-count').textContent = job.status === 'complete' ? 'Complete' : 'Cancelled'; showScanButton();       if (job.status === 'complete') {
+    if (job.status === 'complete' || job.status === 'cancelled') { if (job.status === 'complete') setProgress(100); else document.getElementById('progress-bar').classList.add('cancelled'); document.getElementById('progress-count').textContent = job.status === 'complete' ? t('Complete') : t('Cancelled'); showScanButton();       if (job.status === 'complete') {
       scanState.rescanInProgress = false;
       replaceWithScanResults(job.results, job.unavailable, job.changes, job.last_updated, job.free_services, job.rental_shops);
     }
     // The server moves favorites saved under "Title|Year" to the TMDB id after a scan.
     if (job.status === 'complete') loadFavorites().then(renderFilms).then(() => openPendingFilm(true));
-    scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showToast(job.status === 'complete' ? scanResultText(job, mySubscriptions()) : 'Scan cancelled. Previous results kept.'); return; }
+    scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showToast(job.status === 'complete' ? scanResultText(job, mySubscriptions()) : t('Scan cancelled. Previous results kept.')); return; }
     // The app was restarted during the scan: it has started a new one, join it.
     if (job.status === 'interrupted') { startScan(); return; }
     if (job.status === 'error') { scanState.rescanInProgress = false; scanState.pendingUnavailable = []; applyRescanUnavailableState(); showScanError(job.message); return; }
@@ -232,10 +233,10 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       state.films = [];
       seen.clear();
       results.setAttribute('aria-busy', 'true');
-      results.innerHTML = '<div class="skeleton-grid" role="status" aria-label="Loading films"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>';
+      results.innerHTML = `<div class="skeleton-grid" role="status" aria-label="${escapeHtml(t('Loading films'))}"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>`;
     }
     if (!quiet) sessionStorage.removeItem(BANNER_KEY);
-    if (!quiet) showToast(scanState.rescanInProgress ? 'Updating availability. Previous results remain visible.' : 'Starting watchlist scan...');
+    if (!quiet) showToast(scanState.rescanInProgress ? t('Updating availability. Previous results remain visible.') : t('Starting watchlist scan...'));
     showScanRunning(); document.getElementById('error-message').hidden = true;
     document.getElementById('progress-bar').classList.remove('cancelled');
     // A rescan keeps the old films without an offer too, or the watchlist total drops until (or, on an error, after) it ends.
@@ -256,7 +257,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (country !== document.getElementById('country-select').value) return;
     if (!response?.ok || !data.job_id) {
       scanState.rescanInProgress = false;
-      showScanError(data.error || 'Could not reach the app. Check that it is running, then try again.');
+      showScanError(data.error || t('Could not reach the app. Check that it is running, then try again.'));
       return;
     }
     scanState.currentJob = data.job_id;
@@ -278,7 +279,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (country !== document.getElementById('country-select').value) return null;
     if (snapshot.subscriptions) window.WATCHLIST_CONFIG.subscriptions = {...window.WATCHLIST_CONFIG.subscriptions, [country]: snapshot.subscriptions};
     // The service worker answers from its copy when the app cannot be reached: say how old the data is.
-    if (response.headers.get('X-From-Cache') && snapshot.created) showOffline(`Offline · data from ${dateTime(snapshot.created)}`);
+    if (response.headers.get('X-From-Cache') && snapshot.created) showOffline(t('Offline · data from {date}', {date: dateTime(snapshot.created)}));
     if (!snapshot.available) return snapshot;
     replaceWithScanResults(snapshot.results, snapshot.unavailable, snapshot.changes, snapshot.created, snapshot.free_services, snapshot.rental_shops);
     document.getElementById('source-name').textContent = snapshot.source_name || '';
@@ -323,7 +324,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     scanState.currentJob = jobId;
     scanState.resultsReceived = 0;
     showScanRunning();
-    showToast('Reconnecting to the scan...');
+    showToast(t('Reconnecting to the scan...'));
     pollScan();
   }
   document.getElementById('cancel-scan').addEventListener('click', async event => {
@@ -333,17 +334,17 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       const response = await fetch(`/api/scan/${scanState.currentJob}/cancel`, {method: 'POST'});
       if (!response.ok) {
         event.currentTarget.disabled = false;
-        showToast('The scan could not be cancelled. It may have just finished; reload the page.', true);
+        showToast(t('The scan could not be cancelled. It may have just finished; reload the page.'), true);
       }
     } catch {
       event.currentTarget.disabled = false;
-      showToast('The scan could not be cancelled. It may have just finished; reload the page.', true);
+      showToast(t('The scan could not be cancelled. It may have just finished; reload the page.'), true);
     }
   });
   document.getElementById('retry-scan').addEventListener('click', startScan);
   // A button of our own instead of the browser's file field (whose text follows the browser's language and gets cut).
   document.getElementById('csv-upload').addEventListener('change', event => {
-    document.getElementById('csv-name').textContent = event.target.files[0]?.name || 'No file chosen';
+    document.getElementById('csv-name').textContent = event.target.files[0]?.name || t('No file chosen');
   });
   document.getElementById('grey-unavailable').checked = local.getItem('greyUnavailableDuringRescan') === 'true';
   document.getElementById('grey-unavailable').addEventListener('change', event => {

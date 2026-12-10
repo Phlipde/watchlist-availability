@@ -10,6 +10,7 @@ import re
 import time
 
 from . import tmdb
+from .i18n import t
 from .store import MATCHES_CHANGED_SETTING, Store
 
 # Entries not seen in a scan for this long are left off the page (no longer on the watchlist).
@@ -99,10 +100,10 @@ def correct_match(store: Store, film_key: str, tmdb_id: int, api_key: str | None
     """
     known = store.get_id(film_key)
     if known is None:
-        raise ValueError("This watchlist entry is unknown.")
+        raise ValueError(t("This watchlist entry is unknown."))
     bundle = tmdb.get_movie_bundle(tmdb_id, api_key)
     if bundle is None:
-        raise ValueError(f"TMDB has no film with the id {tmdb_id}.")
+        raise ValueError(t("TMDB has no film with the id {tmdb_id}.", tmdb_id=tmdb_id))
     store.save_bundle(tmdb_id, bundle)
     store.set_id(film_key, tmdb_id, "manual")
     store.set_setting(MATCHES_CHANGED_SETTING, str(time.time()))

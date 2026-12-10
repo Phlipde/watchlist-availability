@@ -3,6 +3,7 @@
 import pytest
 
 from tests.browser import conftest
+from tests.browser.helpers import open_watchlist
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -18,9 +19,7 @@ def mubi_offers(monkeypatch):
 
 
 def scanned(app_server, page):
-    expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
 
 

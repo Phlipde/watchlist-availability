@@ -1,4 +1,4 @@
-import {locale} from './i18n.js';
+import {locale, t} from './i18n.js';
 
 // A number for HTML: only a finite number is written, anything else becomes the fallback.
 // Year, runtime and rating come from TMDB as numbers, but a restored backup could hold any text.
@@ -23,7 +23,9 @@ export function shortDate(seconds) {
 export function ago(seconds) {
   const minutes = Math.floor((Date.now() / 1000 - seconds) / 60);
   const hours = Math.floor(minutes / 60);
-  return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : hours < 48 ? `${hours} h ago` : `${Math.floor(hours / 24)} days ago`;
+  if (minutes < 1) return t('just now');
+  if (minutes < 60) return t('{n} min ago', {n: minutes});
+  return hours < 48 ? t('{n} h ago', {n: hours}) : t('{n} days ago', {n: Math.floor(hours / 24)});
 }
 
 export function escapeHtml(value) {

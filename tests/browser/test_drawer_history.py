@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
 from watchlist_app.validation import clean_seen
 
 playwright_api = pytest.importorskip("playwright.sync_api")
@@ -19,9 +20,7 @@ def _change(provider, kind):
 
 
 def _open_drawer(app_server, page, key=KEY):
-    expect = playwright_api.expect
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     page.locator(f'article.film[data-key="{key}"] .film-open').click()
     page.wait_for_function("document.getElementById('film-details-modal').contains(document.activeElement)")
 
@@ -106,8 +105,7 @@ def test_seen_films_come_back_with_their_own_filter_and_a_badge(app_server, page
     expect = playwright_api.expect
     entry = clean_seen({"tmdb_id": 949, "title": "Heat", "seen_on": "2026-11-02"}, time.time())
     app_server["store"].add_seen(entry, profile_id=1)
-    page.goto(app_server["url"] + "/watchlist")
-    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, app_server["url"] + "/watchlist")
     expect(page.locator(f'article.film[data-key="{KEY}"]')).to_have_count(0)
     page.locator("#more-filters > summary").click()
     page.locator(".filter-group", has_text="Personal").locator("summary").click()

@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.browser.helpers import open_watchlist
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -10,8 +12,7 @@ LONG = "Supercalifragilisticexpialidocious" * 3
 
 
 def wait_complete(page, url):
-    page.goto(f"{url}/watchlist")
-    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, f"{url}/watchlist")
 
 
 def test_brand_has_no_dangling_dot_and_watchlist_has_an_h2_before_its_cards(app_server, page):

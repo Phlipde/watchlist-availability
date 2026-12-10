@@ -3,6 +3,7 @@
 import pytest
 
 from tests.browser import conftest
+from tests.browser.helpers import open_watchlist
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -11,8 +12,7 @@ pytestmark = pytest.mark.browser
 
 def scanned(page, url):
     page.set_viewport_size({"width": 390, "height": 800})
-    page.goto(f"{url}/watchlist")
-    playwright_api.expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    open_watchlist(page, f"{url}/watchlist")
 
 
 def test_phone_service_card_hides_the_secondary_figures_behind_more(app_server, page):

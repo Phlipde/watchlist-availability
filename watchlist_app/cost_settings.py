@@ -3,6 +3,8 @@
 import datetime
 from typing import Any
 
+from .i18n import t
+
 
 def upcoming_deadlines(
     costs: dict[str, dict], today: datetime.date | None = None, days: int = 7
@@ -18,11 +20,11 @@ def upcoming_deadlines(
 def clean_costs(raw: object, allowed: set[str]) -> dict[str, dict]:
     """Prices and reminder dates as the settings store them. Raises ValueError for the user."""
     if not isinstance(raw, dict):
-        raise ValueError("Send the costs as an object per service.")
+        raise ValueError(t("Send the costs as an object per service."))
     clean: dict[str, dict] = {}
     for name, entry in raw.items():
         if name not in allowed or not isinstance(entry, dict):
-            raise ValueError("Unknown service in the costs.")
+            raise ValueError(t("Unknown service in the costs."))
         price = entry.get("price")
         if price in (None, ""):
             price = None
@@ -30,15 +32,15 @@ def clean_costs(raw: object, allowed: set[str]) -> dict[str, dict]:
             try:
                 price = round(float(price), 2)
             except (TypeError, ValueError):
-                raise ValueError(f"The price for {name} must be a number.") from None
+                raise ValueError(t("The price for {name} must be a number.", name=name)) from None
             if not 0 <= price <= 1000:
-                raise ValueError(f"The price for {name} must be between 0 and 1000.")
+                raise ValueError(t("The price for {name} must be between 0 and 1000.", name=name))
         remind_on = entry.get("remind_on") or None
         if remind_on is not None:
             try:
                 remind_on = datetime.date.fromisoformat(str(remind_on)).isoformat()
             except ValueError:
-                raise ValueError(f"The reminder date for {name} must be a date.") from None
+                raise ValueError(t("The reminder date for {name} must be a date.", name=name)) from None
         extra = _clean_management(name, entry)
         if price is not None or remind_on is not None or extra:
             clean[name] = {"price": price, "remind_on": remind_on, **extra}
@@ -60,38 +62,40 @@ def _clean_management(name: str, entry: dict) -> dict:
         try:
             shared = int(shared)
         except (TypeError, ValueError):
-            raise ValueError(f"The number of people sharing {name} must be a whole number.") from None
+            raise ValueError(
+                t("The number of people sharing {name} must be a whole number.", name=name)
+            ) from None
         if not 1 <= shared <= 20:
-            raise ValueError(f"The number of people sharing {name} must be between 1 and 20.")
+            raise ValueError(t("The number of people sharing {name} must be between 1 and 20.", name=name))
         extra["shared"] = shared
     notice = entry.get("notice_days")
     if notice not in (None, ""):
         try:
             notice = int(notice)
         except (TypeError, ValueError):
-            raise ValueError(f"The notice period for {name} must be a number of days.") from None
+            raise ValueError(t("The notice period for {name} must be a number of days.", name=name)) from None
         if not 0 <= notice <= 365:
-            raise ValueError(f"The notice period for {name} must be between 0 and 365 days.")
+            raise ValueError(t("The notice period for {name} must be between 0 and 365 days.", name=name))
         extra["notice_days"] = notice
     trial = entry.get("trial_on")
     if trial not in (None, ""):
         try:
             extra["trial_on"] = datetime.date.fromisoformat(str(trial)).isoformat()
         except ValueError:
-            raise ValueError(f"The trial date for {name} must be a date.") from None
+            raise ValueError(t("The trial date for {name} must be a date.", name=name)) from None
     ends = entry.get("ends_on")
     if ends not in (None, ""):
         try:
             extra["ends_on"] = datetime.date.fromisoformat(str(ends)).isoformat()
         except ValueError:
-            raise ValueError(f"The end date for {name} must be a date.") from None
+            raise ValueError(t("The end date for {name} must be a date.", name=name)) from None
     note = str(entry.get("note") or "").strip()
     if note:
         extra["note"] = note[:300]
     url = str(entry.get("cancel_url") or "").strip()
     if url:
         if not (url.startswith(("https://", "http://")) and len(url) <= 300 and " " not in url):
-            raise ValueError(f"The cancellation link for {name} must be a web address.")
+            raise ValueError(t("The cancellation link for {name} must be a web address.", name=name))
         extra["cancel_url"] = url
     return extra
 

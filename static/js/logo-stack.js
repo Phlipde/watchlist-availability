@@ -1,16 +1,17 @@
 // LogoStack: the best logo first and larger, then a few overlapping, then "+N". Names come as a bubble on hover/tap.
 // On a card "+N" and the space around the logos open the film's details at "Other services" (data-open-more,
 // film-details.js); a tap on a logo only shows its name.
+import {plural, t} from './i18n.js';
 import {escapeHtml, initials} from './ui.js';
 
-export const WORDS = {free: 'Free', flatrate: 'Subscription', ads: 'With ads', rent: 'Rent', buy: 'Buy', abroad: 'Subscription'};
+export const WORDS = {free: t('Free'), flatrate: t('Subscription'), ads: t('With ads'), rent: t('Rent'), buy: t('Buy'), abroad: t('Subscription')};
 export const WIDE = 1;         // the best logo stands alone (larger on a card)
 export const OVERLAP_MAX = 2;  // then this many overlap, then "+N"
 
 // item: {name, kind, logo (url or ''), country ('Italy' for a service abroad), flag (country code), badge (html),
 // owner ('Anna's service', Together only)}
 export const itemText = item => [item.name, WORDS[item.kind] || '', item.country || '', item.owner || ''].filter(Boolean).join(' · ');
-export const stackLabel = items => `${items.length} service${items.length === 1 ? '' : 's'}: ${items.map(item => item.name).join(', ')}`;
+export const stackLabel = items => plural(items.length, {one: '{n} service: {names}', other: '{n} services: {names}'}, {names: items.map(item => item.name).join(', ')});
 export const hiddenCount = items => Math.max(items.length - WIDE - OVERLAP_MAX, 0);
 
 const logoHtml = item => (item.logo
@@ -26,5 +27,5 @@ export function logoStackHtml(items, {key = ''} = {}) {
   const more = hidden ? `<span class="lstack-more">+${hidden}</span>` : '';
   if (!key) return `<span class="lstack" role="img" aria-label="${escapeHtml(stackLabel(items))}">${cells}${more}</span>`;
   return `<div class="lstack" data-open-more data-key="${escapeHtml(key)}"><div class="lstack-row">${cells}${more}</div>`
-    + `<button class="lstack-toggle" type="button" aria-label="${escapeHtml(stackLabel(items))} · details"></button></div>`;
+    + `<button class="lstack-toggle" type="button" aria-label="${escapeHtml(t('{label} · details', {label: stackLabel(items)}))}"></button></div>`;
 }
