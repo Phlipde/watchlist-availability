@@ -146,3 +146,29 @@ def test_deleting_the_active_profile_falls_back_to_another(app_server, page):
     expect(page.locator("#profiles-message")).to_have_text("Ben added.")
     assert app_server["store"].list_profiles()[1]["id"] == anna + 1
     expect(page.locator("#profile-pop .profile-button")).to_have_text("Me")
+
+
+def test_profile_menu_marks_the_active_profile_and_its_pages(app_server, page):
+    expect = playwright_api.expect
+    app_server["store"].add_profile("Anna")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(app_server["url"] + "/subscriptions")
+    button = page.locator("#profile-pop .profile-button")
+    expect(button).not_to_have_attribute("data-current", "stats")
+    button.click()
+    profiles = page.get_by_role("group", name="Switch profile")
+    expect(profiles.locator(".menu-item")).to_have_text(["Me", "Anna"])
+    current = profiles.locator('[aria-current="true"]')
+    expect(current).to_have_text("Me")
+    assert current.evaluate("e => e.tagName") == "SPAN"  # a mark, not a switch
+    pages = page.get_by_role("group", name="Pages")
+    # On phones Stats lives in the menu; on its page the profile button looks active like a tab.
+    pages.get_by_role("link", name="Stats").click()
+    page.wait_for_url("**/stats")
+    expect(page.locator("#profile-pop .menu-stats")).to_have_attribute("aria-current", "page")
+    assert "inset" in button.evaluate("e => getComputedStyle(e).boxShadow")
+    page.set_viewport_size({"width": 1280, "height": 800})  # desktop: Stats is a tab again
+    assert button.evaluate("e => getComputedStyle(e).boxShadow") == "none"
+    page.goto(app_server["url"] + "/settings/data")
+    expect(button).to_have_attribute("data-current", "settings")
+    assert "inset" in button.evaluate("e => getComputedStyle(e).boxShadow")
