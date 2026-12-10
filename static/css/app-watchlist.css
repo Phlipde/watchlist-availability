@@ -357,16 +357,16 @@ body.tools-open .segmented .option-count { margin-left: 0; }
 /* Tonight: the ticked services under the context line, each a link to the grid filtered to it (service-links.js).
    28px like the card logos; 44px touch targets only on touch screens, the desktop stays dense. */
 .service-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-#context-text .service-link { position: relative; display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; border-radius: var(--radius-control); color: var(--muted); text-decoration: none; }
+#tonight-services .service-link { position: relative; display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; border-radius: var(--radius-control); color: var(--muted); text-decoration: none; }
 .service-link-logo { display: block; width: 28px; height: 28px; border-radius: 25%; outline: 1px solid rgb(255 255 255 / .12); outline-offset: -1px; object-fit: cover; }
 .service-links .logo-fallback { font: 600 var(--fs-small)/1 system-ui, sans-serif; }
 .service-link-more { padding-inline: 4px; font: 600 var(--fs-small)/1 system-ui, sans-serif; }
-#context-text .service-link:hover .service-link-logo { outline-color: var(--line-strong); }
-#context-text .service-link:hover.service-link-more { color: var(--ink); }
-#context-text .service-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#tonight-services .service-link:hover .service-link-logo { outline-color: var(--line-strong); }
+#tonight-services .service-link:hover.service-link-more { color: var(--ink); }
+#tonight-services .service-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (pointer: coarse) {
   .service-links { gap: 0; margin-top: 4px; }
-  #context-text .service-link { min-width: var(--h-lg); min-height: var(--h-lg); }
+  #tonight-services .service-link { min-width: var(--h-lg); min-height: var(--h-lg); }
   .service-link .way-badge-owner { top: 3px; left: 3px; }
 }
 /* Tonight's Top picks: why the film is there, one muted line under year and rating (from pickReason). */

@@ -95,20 +95,22 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
   // Each film shows once, in the first row that has it; the service rows are sized by the films left for them.
   const shown = new Set();
   const take = list => list.filter(film => !shown.has(filmKey(film))).map(film => { shown.add(filmKey(film)); return film; });
+  // `total` counts a linked row's films before that: the number its "See all" opens, not the cards it keeps.
+  const linked = list => ({films: take(sorted(list)), total: list.length});
   const rows = [
     {id: 'top', title: t('Top picks for tonight'), films: take(sorted(watchable.filter(film => tonightEnd && isRated(film) && endsBefore(film.runtime, now, tonightEnd))).slice(0, TOP_PICKS)), href: ''},
-    {id: 'new', title: t('New on your services'), films: take(sorted(newOnServices(watchable, services, now))), href: '/watchlist?changes=added'},
-    {id: 'free', title: t('Free'), films: take(sorted(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS))))), href: '/watchlist?cost=free'},
+    {id: 'new', title: t('New on your services'), ...linked(newOnServices(watchable, services, now)), href: '/watchlist?changes=added'},
+    {id: 'free', title: t('Free'), ...linked(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS)))), href: '/watchlist?cost=free'},
   ];
   if (!freeOnly) {
-    const left = [...services].map(service => ({service, films: watchable.filter(film => offeredAs(film, service, ['flatrate']))}));
+    const left = [...services].map(service => { const films = watchable.filter(film => offeredAs(film, service, ['flatrate'])); return {service, films, total: films.length}; });
     while (left.length) {
       left.forEach(row => { row.films = row.films.filter(film => !shown.has(filmKey(film))); });
       left.sort((a, b) => b.films.length - a.films.length || a.service.localeCompare(b.service));
       const row = left.shift();
       if (!row.films.length) break;
       rows.push({
-        id: `service:${row.service}`, title: t('On {service}', {service: row.service}), service: row.service, films: take(sorted(row.films)),
+        id: `service:${row.service}`, title: t('On {service}', {service: row.service}), service: row.service, films: take(sorted(row.films)), total: row.total,
         href: `/watchlist?providers=${encodeURIComponent(row.service)}&cost=subscription`,
       });
     }
