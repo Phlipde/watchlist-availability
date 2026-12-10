@@ -22,6 +22,12 @@ GERMAN_COMPLETE = {
     "static/js/problems.js",
     "static/js/country-hint.js",
     "static/js/country-picker.js",
+    "templates/about.html",
+    "templates/status.html",
+    "templates/not-found.html",
+    "templates/tile.html",
+    "templates/partials/base_extra.html",
+    "static/js/copy-link.js",
 }
 
 
