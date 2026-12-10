@@ -33,5 +33,11 @@
   "{failure} (offline?)": "{failure} (offline?)",
   "The film could not be added.": "Nie udało się dodać filmu.",
   "The film could not be removed.": "Nie udało się usunąć filmu.",
-  "The watchlist could not be loaded.": "Nie udało się wczytać listy do obejrzenia."
+  "The watchlist could not be loaded.": "Nie udało się wczytać listy do obejrzenia.",
+  "Not in the grid: set aside with Not now.": "Nie ma w siatce: odłożony przez „Nie teraz”.",
+  "Not in the grid: you have seen it.": "Nie ma w siatce: już obejrzany.",
+  "Not in the grid yet: coming soon.": "Jeszcze nie ma w siatce: wkrótce premiera.",
+  "Not in the grid: no streaming offer here. Filters › \"Also show films not available\" shows it.": "Nie ma w siatce: brak oferty streamingu. Filtry › „Pokaż także niedostępne filmy” go pokaże.",
+  "Not in the grid: only on services you have not ticked ({services}).": "Nie ma w siatce: tylko w serwisach, których nie zaznaczono ({services}).",
+  "Not in the grid: your filters hide it.": "Nie ma w siatce: ukrywają go twoje filtry."
 }

@@ -28,5 +28,6 @@
   "Last scan failed": "Ostatnie skanowanie nieudane",
   "Not synced yet": "Jeszcze nie zsynchronizowano",
   "Out of date · {ago}": "Nieaktualne · {ago}",
-  "Synced {ago}": "Zsynchronizowano {ago}"
+  "Synced {ago}": "Zsynchronizowano {ago}",
+  "Back to top": "Na górę"
 }

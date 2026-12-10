@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.browser.helpers import tick_all_services
+
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.browser
@@ -97,3 +99,31 @@ def test_an_other_film_goes_on_the_watchlist_kept_here_and_comes_off_again(app_s
     remove.click()
     expect(page.locator("#film-details-modal")).to_be_hidden()
     assert "111" not in page.evaluate(latest)
+
+
+def test_a_watchlist_film_without_a_card_says_why_in_the_search(app_server, page):
+    expect = playwright_api.expect
+    open_watchlist(page, app_server["url"])  # the first scan runs here
+    page.goto(app_server["url"] + "/watchlist")
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+
+    def note_for(query, title):
+        page.keyboard.press("/")
+        page.locator("#search-input").fill(query)
+        hit = page.locator("#search-results [role=option]").filter(has_text=title).first
+        expect(hit).to_be_visible()
+        return hit.locator(".search-why")
+
+    # Netflix not ticked: Heat runs only there, so it has no card and the search says why.
+    tick_all_services(page)
+    page.locator("#services-button").click()
+    page.locator('#services-menu input[value="Netflix"]').set_checked(False)
+    page.locator("#services-apply").click()
+    expect(page.locator('#results article.film[data-key="949"]')).to_have_count(0)
+    expect(note_for("heat", "Heat")).to_have_text(
+        "Not in the grid: only on services you have not ticked (Netflix)."
+    )
+    page.keyboard.press("Escape")
+    tick_all_services(page)
+    expect(page.locator('#results article.film[data-key="949"]')).to_have_count(1)
+    expect(note_for("heat", "Heat")).to_have_count(0)  # it has its card now: no note

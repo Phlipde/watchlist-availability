@@ -219,5 +219,12 @@
   "{tip} The table starts with the service that gives you the most.": "{tip} Die Tabelle beginnt mit dem Dienst, der dir am meisten bringt.",
   "Ø rating": "Ø Bewertung",
   "To cancel": "Kündigen",
-  "End the subscription": "Abo beenden"
+  "End the subscription": "Abo beenden",
+  "All your films on {service} are also on other services": "Alle deine Filme auf {service} gibt es auch bei anderen Diensten",
+  "None of your films is on {service}": "Keiner deiner Filme ist auf {service}",
+  "cancelling saves {price}/month": "Kündigen spart {price}/Monat",
+  "plural:{n} films only on {service}": {
+    "one": "{n} Film nur auf {service}",
+    "other": "{n} Filme nur auf {service}"
+  }
 }

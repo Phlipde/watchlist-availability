@@ -241,7 +241,7 @@ async function removeViewings(viewings, message) {
 async function restore(viewings) {
   try {
     for (const viewing of viewings) {
-      const saved = await addSeen(viewing, {seen_on: viewing.seen_on, rating: viewing.rating, note: viewing.note, added_at: viewing.added_at});
+      const saved = await addSeen(viewing, {seen_on: viewing.seen_on, rating: viewing.rating, note: viewing.note, added_at: viewing.added_at, source: viewing.source});
       state.viewings.push({...viewing, id: saved.id});
     }
     toast(viewings.length === 1 ? t('The viewing is back.') : t('The viewings are back.'));
@@ -275,6 +275,8 @@ async function removeSelected() {
     : t('Remove {films} from Seen?', {films: filmsText});
   if (!confirm(question)) return;
   state.selected.clear();
+  state.selecting = false;
+  $('seen-select').focus();
   await removeViewings(viewings, t('Removed {films} from Seen.', {films: filmsText}));
 }
 
@@ -296,12 +298,16 @@ function wire() {
     state.sort = validSort(event.target.value);
     savePrefs();
     draw();
+    $('seen-sort-pop').open = false;
+    $('seen-sort-button').focus();
   });
   $('seen-group-menu').addEventListener('change', event => {
     state.group = validGroup(event.target.value);
     state.jump = null;
     savePrefs();
     draw();
+    $('seen-group-pop').open = false;
+    $('seen-group-button').focus();
   });
   $('seen-filter-menu').addEventListener('click', event => {
     const button = event.target.closest('[data-filter]');

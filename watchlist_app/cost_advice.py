@@ -3,6 +3,7 @@
 from typing import Any
 
 from .base import service_group
+from .i18n import plural, t
 
 WATCH_KINDS = frozenset({"free", "ads", "flatrate"})  # watchable without paying per film
 CANCEL_FROM = 0.50  # € a month per film you would lose: from here on cancelling is worth a tip
@@ -108,18 +109,28 @@ def cancel_ranking(
     return [item["name"] for item in found]
 
 
-def cancel_hint(recommendations: list[dict], symbol: str = "€") -> str | None:
+def cancel_hint(recommendations: list[dict], symbol: str = "€", language: str = "en") -> str | None:
     """Tonight's line for a cancel tip ("54 films only on X · cancelling saves €8.99/month"), else None."""
     card = next((card for card in recommendations if card["type"] == "cancel"), None)
     if card is None:
         return None
+    service = card["name"]
+    if not card["loses_nothing"]:
+        first = plural(
+            card["films"],
+            language,
+            one="{n} film only on {service}",
+            other="{n} films only on {service}",
+            service=service,
+        )
+    elif not card.get("elsewhere"):
+        first = t("None of your films is on {service}", language, service=service)
+    else:
+        first = t("All your films on {service} are also on other services", language, service=service)
     price = card.get("own_share", card.get("price"))  # your share, as on the Subscriptions page
-    saves = f" · cancelling saves {symbol}{price:.2f}/month" if price else ""
-    if card["loses_nothing"]:
-        if not card.get("elsewhere"):
-            return f"None of your films is on {card['name']}{saves}"
-        return f"All your films on {card['name']} are also on other services{saves}"
-    return f"{card['films']} film{'' if card['films'] == 1 else 's'} only on {card['name']}{saves}"
+    if not price:
+        return first
+    return f"{first} · {t('cancelling saves {price}/month', language, price=f'{symbol}{price:.2f}')}"
 
 
 def _recommendations(

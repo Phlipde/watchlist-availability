@@ -70,3 +70,29 @@ def test_empty_seen_page_names_a_button_and_stats_say_select_a_bar(app_server, p
     lists = page.locator(".stats-list")
     right = lists.last.evaluate("el => el.getBoundingClientRect().right")
     assert right <= 390
+
+
+def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
+    expect = playwright_api.expect
+    for width, side in ((1280, "right"), (390, "left")):
+        page.set_viewport_size({"width": width, "height": 700})
+        page.goto(app_server["url"] + "/seen")
+        button = page.get_by_role("button", name="Back to top")
+        expect(button).to_be_hidden()
+        page.evaluate(
+            "document.querySelector('main').append(Object.assign(document.createElement('div'), "
+            "{style: 'height: 3000px'}))"
+        )
+        page.evaluate("scrollTo(0, 1500)")
+        expect(button).to_be_visible()
+        box = button.bounding_box()
+        assert (box["x"] > width / 2) == (side == "right")  # phones: left, Filters and Tonight sit right
+        button.click()
+        page.wait_for_function("scrollY === 0")
+        expect(button).to_be_hidden()
+        expect(page.locator("main")).to_be_focused()
+    # Phones: a tap on the current tab goes up too, without reloading.
+    page.evaluate("window.stay = true; scrollTo(0, 1500)")
+    page.locator('.page-nav a[aria-current="page"]').click()
+    page.wait_for_function("scrollY === 0")
+    assert page.evaluate("window.stay === true")

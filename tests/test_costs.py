@@ -181,6 +181,8 @@ class TestOverview:
         assert costs.cancel_hint([empty]) == expected
         assert costs.cancel_hint([{"type": "keep", "name": ""}]) is None
         assert costs.cancel_hint([]) is None
+        german = costs.cancel_hint([{**cancel, "films": 1}], language="de")
+        assert german == "1 Film nur auf Prime Video · Kündigen spart €8.99/Monat"
 
     def test_free_services_are_never_cancelled(self):
         prices = {"Netflix": {"price": 12.0}, "MUBI": {"price": 0}}

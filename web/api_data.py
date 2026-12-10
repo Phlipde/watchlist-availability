@@ -78,7 +78,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     @app.post("/api/seen")
     def add_seen():
         """One viewing. A film of the watchlist kept here leaves it; the answer says so, for an undo."""
-        entry = validation.clean_seen({**json_body(), "source": "app"})
+        entry = validation.clean_seen(json_body())  # source: "app" unless an undo puts a known one back
         if entry is None:
             return jsonify(
                 {"error": t("A film needs a TMDB id and a title; the day must not be ahead.")}

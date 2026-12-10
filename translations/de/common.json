@@ -28,5 +28,6 @@
   "Last scan failed": "Letzter Abgleich fehlgeschlagen",
   "Not synced yet": "Noch nicht abgeglichen",
   "Out of date · {ago}": "Veraltet · {ago}",
-  "Synced {ago}": "Abgeglichen {ago}"
+  "Synced {ago}": "Abgeglichen {ago}",
+  "Back to top": "Nach oben"
 }

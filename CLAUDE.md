@@ -295,6 +295,10 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 - 2026-12-09: [Gotchas] `hmac.compare_digest` on `str` raises TypeError for non-ASCII (a 500 on a feed token): compare bytes. The `csv` module raises `csv.Error`, not ValueError, for a field over 128 KB: `list_import._readable` turns it into a 400
 - 2026-12-09: [Gotchas] Node 24 prints `ℹ pass 178`, not `# pass`: a `grep "^# pass"` inside an `&&` chain fails and silently skips every later step (the browser suite); grep `(pass|fail) [0-9]+$`
 - 2026-12-09: [Patterns] Review subagents given an old commit range read the code as it was then; check each finding on current main before fixing (one "bug" had already been fixed later)
+- 2026-12-10: [Patterns] i18n: `translations/{de,pl}/<area>.json` are merged into one catalog per language (the area file does not matter); one key = one translation in every file; a plural key `plural:<other form>` needs every form of the language (Polish one/few/many/other). Run `.venv/Scripts/python.exe scripts/i18n_check.py` after adding texts; JS uses `t`/`plural` from `i18n.js`, server code `i18n.t(text, language, ...)`
+- 2026-12-10: [Gotchas] Server-built texts in a page route take `active_language(settings)`; `request_language()` before the page has rendered still falls back to Accept-Language and misses the profile's choice
+- 2026-12-10: [Gotchas] One syntax error in any `static/js` module stops every page (whole browser suite red); `tests/js/syntax.test.mjs` runs `node --check` on each file. Template strings with `${t(...)}` need backticks
+- 2026-12-10: [Patterns] Browser tests open film pages with `open_watchlist(page, url)` from `tests/browser/helpers.py` (waits for the first scan and its redraw); new tests use it instead of a bare `goto`
 
 ## graphify
 

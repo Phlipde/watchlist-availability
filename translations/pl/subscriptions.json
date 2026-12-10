@@ -235,5 +235,14 @@
   "{tip} The table starts with the service that gives you the most.": "{tip} Tabela zaczyna się od serwisu, który daje ci najwięcej.",
   "Ø rating": "Ø ocena",
   "To cancel": "Do anulowania",
-  "End the subscription": "Zakończ subskrypcję"
+  "End the subscription": "Zakończ subskrypcję",
+  "All your films on {service} are also on other services": "Wszystkie twoje filmy z {service} są też w innych serwisach",
+  "None of your films is on {service}": "Żaden z twoich filmów nie jest w {service}",
+  "cancelling saves {price}/month": "rezygnacja oszczędza {price}/mies.",
+  "plural:{n} films only on {service}": {
+    "one": "{n} film tylko w {service}",
+    "few": "{n} filmy tylko w {service}",
+    "many": "{n} filmów tylko w {service}",
+    "other": "{n} filmu tylko w {service}"
+  }
 }

@@ -16,6 +16,7 @@ from watchlist_app.tmdb import _TMDB_IMAGE_BASE_URL, _TMDB_LOGO_BASE_URL
 from watchlist_app.trends import monthly_trends
 from web.common import (
     SORTS,
+    active_language,
     active_profile_id,
     active_settings,
     page,
@@ -72,6 +73,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                     weekly_hours=s.weekly_hours,
                 )["recommendations"],
                 symbol=costs.currency(s.country),
+                language=active_language(settings),
             )
         # No list yet: no Letterboxd name, no films added here and no scan to show.
         needs_username = (

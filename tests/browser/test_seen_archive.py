@@ -22,6 +22,7 @@ def _seed(store) -> None:
             "seen_on": "2026-11-02",
             "rating": 4,
             "note": "Cinema",
+            "source": "letterboxd",
         },
         {"tmdb_id": 949, "title": "Heat", "year": 1995, "seen_on": "2025-03-01", "rating": 3},
         {"tmdb_id": 348, "title": "Alien", "year": 1979, "seen_on": "2025-10-01"},
@@ -100,8 +101,11 @@ def test_sort_is_kept_per_device_filters_combine_and_clear(app_server, page):
     expect(page.locator(".seen-row")).to_have_count(3)
     page.locator("#seen-sort-button").click()
     page.locator("#seen-sort-menu label", has_text="Title A–Z").click()
+    expect(page.locator("#seen-sort-pop")).not_to_have_attribute("open", "")  # a pick closes the menu
+    expect(page.locator("#seen-sort-button")).to_be_focused()
     page.locator("#seen-group-button").click()
     page.locator("#seen-group-menu label", has_text="None").click()
+    expect(page.locator("#seen-group-pop")).not_to_have_attribute("open", "")
     expect(page.locator(".seen-group")).to_have_count(0)
     assert _titles(page) == ["Alien", "Amélie", "Heat"]
     page.reload()
@@ -143,9 +147,11 @@ def test_remove_a_film_with_undo_and_watched_again(app_server, page):
     page.locator("#seen-toast-undo").click()
     expect(page.locator(".seen-row")).to_have_count(3)
     back = sorted(
-        (e["seen_on"], e["rating"], e["note"]) for e in store.list_seen(profile_id=1) if e["tmdb_id"] == 949
-    )
-    assert back == [("2025-03-01", 3.0, ""), ("2026-11-02", 4.0, "Cinema")]
+        (e["seen_on"], e["rating"], e["note"], e["source"])
+        for e in store.list_seen(profile_id=1)
+        if e["tmdb_id"] == 949
+    )  # put back as they were, a Letterboxd viewing stays one
+    assert back == [("2025-03-01", 3.0, "", "app"), ("2026-11-02", 4.0, "Cinema", "letterboxd")]
     # Watched again today: one more viewing, the row says so; Undo takes it back.
     alien = _row(page, "Alien")
     alien.get_by_label("Actions for Alien").click()
@@ -176,11 +182,14 @@ def test_select_several_and_remove_them_with_confirm_and_undo_then_empty_state(a
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Remove 2").click()
     expect(page.locator(".seen-row")).to_have_count(1)
+    expect(page.locator("#seen-selectbar")).to_be_hidden()  # the remove ends Select mode
     assert [entry["tmdb_id"] for entry in store.list_seen(profile_id=1)] == [11]
     page.locator("#seen-toast-undo").click()
     expect(page.locator(".seen-row")).to_have_count(3)
+    expect(page.locator(".seen-check")).to_have_count(0)
     assert len(store.list_seen(profile_id=1)) == 4
     # Everything gone: the empty state says how to log a viewing.
+    page.get_by_role("button", name="Select", exact=True).click()
     page.locator("#seen-select-all").click()
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Remove 3").click()

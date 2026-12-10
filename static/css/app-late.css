@@ -521,3 +521,16 @@ p, .hint, .meta, li { text-wrap: pretty; }
 /* Search: phones and touch screens close with an X; a keyboard sees the Esc hint. */
 .search-close-x { display: none; font-size: 1.25rem; }
 @media (pointer: coarse), (max-width: 575.98px) { .search-close { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; color: var(--text); } .search-close-key { display: none; } .search-close-x { display: inline; } }
+
+/* Back to top: bottom right on wide screens; on phones bottom left above the tab bar (Filters and Tonight's buttons sit right). */
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 1030; display: grid; place-items: center; width: var(--h-lg); height: var(--h-lg); padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-raised); font-size: 1.25rem; cursor: pointer; }
+.to-top[hidden] { display: none; }
+.to-top:hover { border-color: rgb(255 255 255 / .45); }
+.to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 800px) {
+  .to-top { right: auto; left: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); }
+  body:has(.compare-bar:not([hidden])) .to-top { bottom: calc(64px + 56px + 12px + env(safe-area-inset-bottom)); }
+}
+
+/* Search: why a film of the list has no card in the grid (wraps, it is the one line that explains). */
+.search-why { color: var(--accent); font: var(--fs-small)/1.35 system-ui, sans-serif; }

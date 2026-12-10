@@ -37,7 +37,7 @@ def seen_stats(
     }
 
 
-# What a viewing carries to the Seen page; the source stays on the server.
+# What a viewing carries to the Seen page; the source lets an undo store it back unchanged.
 _VIEWING_FIELDS = (
     "id",
     "tmdb_id",
@@ -49,6 +49,7 @@ _VIEWING_FIELDS = (
     "rating",
     "note",
     "added_at",
+    "source",
 )
 _CAST_SHOWN = 10  # the search on /seen looks through these
 
