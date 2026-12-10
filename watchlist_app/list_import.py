@@ -6,6 +6,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 
 from . import letterboxd, tmdb
+from .i18n import t
 from .lookup import film_key
 from .results import scan_workers
 from .store import Store
@@ -20,7 +21,7 @@ def _readable(text: str) -> None:
         for _ in csv.reader(io.StringIO(text)):
             pass
     except csv.Error as error:
-        raise ValueError("This file cannot be read as CSV.") from error
+        raise ValueError(t("This file cannot be read as CSV.")) from error
 
 
 def parse_list_csv(text: str) -> list[dict]:
@@ -47,11 +48,11 @@ def parse_list_csv(text: str) -> list[dict]:
             for entry in letterboxd.parse_watchlist_csv(text)
         ]
     else:
-        raise ValueError("This is not a watchlist export from Letterboxd or IMDb.")
+        raise ValueError(t("This is not a watchlist export from Letterboxd or IMDb."))
     if not films:
-        raise ValueError("No films found in this file.")
+        raise ValueError(t("No films found in this file."))
     if len(films) > MAX_ROWS:
-        raise ValueError(f"At most {MAX_ROWS} films can be imported at once.")
+        raise ValueError(t("At most {MAX_ROWS} films can be imported at once.", MAX_ROWS=MAX_ROWS))
     return films
 
 
@@ -102,11 +103,11 @@ def parse_seen_csv(text: str) -> list[dict]:
             if (row.get("Name") or "").strip()
         ]
     else:
-        raise ValueError("This is not a diary, watched or ratings export from Letterboxd or IMDb.")
+        raise ValueError(t("This is not a diary, watched or ratings export from Letterboxd or IMDb."))
     if not films:
-        raise ValueError("No films found in this file.")
+        raise ValueError(t("No films found in this file."))
     if len(films) > MAX_ROWS:
-        raise ValueError(f"At most {MAX_ROWS} films can be imported at once.")
+        raise ValueError(t("At most {MAX_ROWS} films can be imported at once.", MAX_ROWS=MAX_ROWS))
     return films
 
 

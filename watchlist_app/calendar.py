@@ -2,6 +2,8 @@
 
 import datetime
 
+from .i18n import t
+
 PRODUCT = "-//Watchlist Availability//Subscriptions//EN"
 
 
@@ -23,23 +25,25 @@ def _fold(line: str) -> list[str]:
     return parts
 
 
-def build_ics(costs_by_country: dict[str, dict[str, dict]], now: datetime.datetime | None = None) -> str:
+def build_ics(
+    costs_by_country: dict[str, dict[str, dict]], now: datetime.datetime | None = None, language: str = "en"
+) -> str:
     """One all-day event per renewal date; with a notice period also one for the last day to cancel."""
     stamp = (now or datetime.datetime.now(datetime.UTC)).strftime("%Y%m%dT%H%M%SZ")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{PRODUCT}", "CALSCALE:GREGORIAN"]
-    lines.append("X-WR-CALNAME:Subscriptions")
+    lines.append(f"X-WR-CALNAME:{_escape(t('Subscriptions', language))}")
     for country, costs in sorted(costs_by_country.items()):
         for name, entry in sorted(costs.items()):
             if not entry.get("remind_on"):
                 continue
             date = datetime.date.fromisoformat(entry["remind_on"])
-            events = [("renewal", date, f"{name}: renewal or cancellation date")]
+            events = [("renewal", date, t("{name}: renewal or cancellation date", language, name=name))]
             if entry.get("notice_days"):
                 events.append(
                     (
                         "cancel-by",
                         date - datetime.timedelta(days=int(entry["notice_days"])),
-                        f"{name}: last day to cancel",
+                        t("{name}: last day to cancel", language, name=name),
                     )
                 )
             for kind, day, summary in events:

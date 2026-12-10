@@ -21,6 +21,7 @@ from web.common import (
     page,
     provider_logos,
     status_overview,
+    t,
     to_check_count,
 )
 
@@ -307,5 +308,5 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def dev_ui():
         """Every button variant in its states, to check them by eye; only in development."""
         if not (app.debug or os.getenv("WATCHLIST_DEV") == "1"):
-            return jsonify({"error": "Not found."}), 404
+            return jsonify({"error": t("Not found.")}), 404
         return render_template("dev-ui.html")

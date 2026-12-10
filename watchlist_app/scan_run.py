@@ -10,6 +10,7 @@ from functools import partial
 
 from . import history, letterboxd, matches, providers, tmdb
 from .config import valid_country
+from .i18n import t
 from .lookup import film_key, lookup_film
 from .models import Film, WatchlistEntry
 from .results import build_results
@@ -176,9 +177,11 @@ def _outside_watchlist(settings: AppSettings) -> tuple[list[WatchlistEntry], str
         if error:
             raise error
         if username:
-            raise ValueError(f"The Letterboxd watchlist of @{username} is empty.")
+            raise ValueError(t("The Letterboxd watchlist of @{username} is empty.", username=username))
         raise ValueError(
-            "Add your Letterboxd username in Settings, add films with the search, or import a watchlist CSV."
+            t(
+                "Add your Letterboxd username in Settings, add films with the search, or import a watchlist CSV."  # noqa: E501
+            )
         )
     try:
         csv_path = letterboxd.find_watchlist_csv(settings.downloads_dir)

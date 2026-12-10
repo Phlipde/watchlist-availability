@@ -51,10 +51,29 @@ def fill(text: str, values: dict[str, object]) -> str:
     return _PLACEHOLDER.sub(lambda m: str(values[m[1]]) if m[1] in values else m[0], text)
 
 
+class Text(str):
+    """A text that remembers its English template and values, so the route that answers a request can
+    say an error raised deep down (`raise ValueError(t("Unknown country."))`) in the request's language."""
+
+    template: str
+    values: dict[str, object]
+
+
 def t(text: str, language: str = DEFAULT_LANGUAGE, **values: object) -> str:
     """The text in the language, with `{name}` placeholders filled; English when there is no entry."""
     found = catalog(language).get(text)
-    return fill(found if isinstance(found, str) and found else text, values)
+    result = Text(fill(found if isinstance(found, str) and found else text, values))
+    result.template, result.values = text, values
+    return result
+
+
+def localize(error: object, language: str) -> str:
+    """The message of an exception (made with t()) in the language; other messages stay as they are."""
+    args = getattr(error, "args", None)
+    message = args[0] if args else error
+    if isinstance(message, Text):
+        return t(message.template, language, **message.values)
+    return str(error)
 
 
 def plural_category(count: int, language: str) -> str:

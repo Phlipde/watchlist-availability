@@ -11,7 +11,7 @@ from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, is_admin, json_body, together_partners
+from web.common import active_profile_id, active_settings, is_admin, json_body, say, t, together_partners
 
 
 def revalidated(response: Response, profile_id: int) -> Response:
@@ -32,7 +32,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         s, pid = active_settings(settings), active_profile_id()
         country = request.args.get("country") or s.country
         if not valid_country(country):
-            return jsonify({"error": "Unknown country."}), 400
+            return jsonify({"error": t("Unknown country.")}), 400
         scan = store.latest_scan(country, profile_id=pid)
         # The country's own services come along, so a country switch needs no reload.
         own = s.subscriptions(country)
@@ -54,14 +54,14 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         try:
             asked = [int(part) for part in (request.args.get("with") or "").split(",") if part.strip()]
         except ValueError:
-            return jsonify({"error": "Name the other profiles by id, e.g. ?with=2,3."}), 400
+            return jsonify({"error": t("Name the other profiles by id, e.g. ?with=2,3.")}), 400
         partners = [member for member in dict.fromkeys(asked) if member != pid]
         # A friend gets the same answer for an unknown profile as for one that did not agree (no probing).
         allowed = {profile["id"] for profile in together_partners(store)}
         if not is_admin() and any(member not in allowed for member in partners):
-            return jsonify({"error": "Choose profiles that show their watchlist in Together."}), 403
+            return jsonify({"error": t("Choose profiles that show their watchlist in Together.")}), 403
         if not partners or any(member not in names for member in partners):
-            return jsonify({"error": "Choose one or more other profiles."}), 400
+            return jsonify({"error": t("Choose one or more other profiles.")}), 400
         country = s.country
         fresh_seconds = max(s.scan_interval_hours, 24) * 3600
         now = time.time()
@@ -135,11 +135,11 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             )
         s, pid = active_settings(settings), active_profile_id()
         if not s.tmdb_api_key:
-            return jsonify({"error": "TMDB_API_KEY is missing."}), 400
+            return jsonify({"error": t("TMDB_API_KEY is missing.")}), 400
         source = json_body() if request.is_json else request.form
         country = source.get("country", s.country)
         if not valid_country(country):
-            return jsonify({"error": "Unsupported country."}), 400
+            return jsonify({"error": t("Unsupported country.")}), 400
         entries = None
         source_name = None
         uploaded_file = request.files.get("watchlist")
@@ -148,7 +148,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 entries = letterboxd.parse_watchlist_csv(uploaded_file.read().decode("utf-8"))
                 source_name = uploaded_file.filename
             except (UnicodeDecodeError, ValueError) as exc:
-                return jsonify({"error": f"Could not read CSV: {exc}"}), 400
+                return jsonify({"error": t("Could not read CSV: {reason}", reason=say(exc))}), 400
         job_id, reconnected = service.start(country, entries=entries, source_name=source_name, profile_id=pid)
         return jsonify({"job_id": job_id, "reconnected": True} if reconnected else {"job_id": job_id})
 
@@ -158,13 +158,13 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             job_id, start=request.args.get("from", 0, type=int), profile_id=active_profile_id()
         )
         if status is None:
-            return jsonify({"error": "Scan not found."}), 404
+            return jsonify({"error": t("Scan not found.")}), 404
         return jsonify(status)
 
     @app.post("/api/scan/<job_id>/cancel")
     def cancel_scan(job_id: str):
         if not service.cancel(job_id, profile_id=active_profile_id()):
-            return jsonify({"error": "Scan not found."}), 404
+            return jsonify({"error": t("Scan not found.")}), 404
         return jsonify({"ok": True})
 
     # ----- title matches -----
@@ -178,13 +178,13 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def search_matches():
         query = (request.args.get("q") or "").strip()
         if not query:
-            return jsonify({"error": "Enter a title to search for."}), 400
+            return jsonify({"error": t("Enter a title to search for.")}), 400
         if not settings.tmdb_api_key:
-            return jsonify({"error": "TMDB_API_KEY is missing."}), 400
+            return jsonify({"error": t("TMDB_API_KEY is missing.")}), 400
         try:
             found = tmdb.search_movies(query, request.args.get("year") or None, settings.tmdb_api_key)
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         return jsonify(found)
 
     @app.put("/api/matches/<path:film_key>")
@@ -192,21 +192,21 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         body = json_body()
         tmdb_id = matches.parse_tmdb_reference(body.get("tmdb_id"))
         if tmdb_id is None:
-            return jsonify({"error": "Enter a TMDB id or a themoviedb.org film link."}), 400
+            return jsonify({"error": t("Enter a TMDB id or a themoviedb.org film link.")}), 400
         if not settings.tmdb_api_key:
-            return jsonify({"error": "TMDB_API_KEY is missing."}), 400
+            return jsonify({"error": t("TMDB_API_KEY is missing.")}), 400
         try:
             corrected = matches.correct_match(store, film_key, tmdb_id, settings.tmdb_api_key)
         except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": say(exc)}), 400
         except tmdb.TmdbError as exc:
-            return jsonify({"error": str(exc)}), 502
+            return jsonify({"error": say(exc)}), 502
         return jsonify({"ok": True, **corrected})
 
     @app.delete("/api/matches/<path:film_key>")
     def reset_match(film_key: str):
         if store.get_id(film_key) is None:
-            return jsonify({"error": "This watchlist entry is unknown."}), 404
+            return jsonify({"error": t("This watchlist entry is unknown.")}), 404
         matches.reset_match(store, film_key)
         return jsonify({"ok": True})
 

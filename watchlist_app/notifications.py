@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 import requests
 
 from . import config, costs
+from .i18n import plural, t
 from .settings import DEFAULT_NOTIFY_EVENTS, AppSettings
 from .store import Store
 
@@ -52,17 +53,19 @@ def check_public(url: str) -> None:
     """
     host = urlsplit(url).hostname
     if not host:
-        raise requests.exceptions.InvalidURL("The notification address has no host name.")
+        raise requests.exceptions.InvalidURL(t("The notification address has no host name."))
     try:
         addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
     except OSError:
-        raise requests.exceptions.ConnectionError(f"The host {host} could not be found.") from None
+        raise requests.exceptions.ConnectionError(
+            t("The host {host} could not be found.", host=host)
+        ) from None
     for address in addresses:
         ip = ipaddress.ip_address(str(address).split("%")[0])
         if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
             ip = ip.ipv4_mapped
         if not ip.is_global:
-            raise requests.exceptions.InvalidURL("The notification address points into a private network.")
+            raise requests.exceptions.InvalidURL(t("The notification address points into a private network."))
 
 
 def send(
@@ -118,6 +121,7 @@ def build_message(
     ]
     lines: list[str] = []
     click = None
+    language = settings.language or "en"
     if events["favorite_gone"]:
         gone = sorted(
             {
@@ -126,36 +130,51 @@ def build_message(
                 if change["change"] == "removed" and change["film_key"] in favorites
             }
         )
-        lines += [f"{title} left {provider}" for title, provider in gone]
+        lines += [
+            t("{title} left {provider}", language, title=title, provider=provider) for title, provider in gone
+        ]
         if gone:
             click = f"{base_url}/watchlist?changes=removed" if base_url else None
     if events["now_paid"]:
         paid = sorted(
             {(change["title"], change["provider"]) for change in changes if change["change"] == "now_paid"}
         )
-        lines += [f"{title} is no longer free on {provider}" for title, provider in paid[:10]]
+        lines += [
+            t("{title} is no longer free on {provider}", language, title=title, provider=provider)
+            for title, provider in paid[:10]
+        ]
         if len(paid) > 10:
-            lines.append(f"… and {len(paid) - 10} more")
+            lines.append(t("… and {count} more", language, count=len(paid) - 10))
     if events["new_available"]:
-        wording = {"added": "is new on", "now_free": "is now free on"}
         new = sorted(
             {
-                (change["title"], wording[change["change"]], change["provider"])
+                (change["title"], change["change"], change["provider"])
                 for change in changes
-                if change["change"] in wording
+                if change["change"] in ("added", "now_free")
             }
         )
-        lines += [f"{title} {verb} {provider}" for title, verb, provider in new[:10]]
+        for title, kind, provider in new[:10]:
+            if kind == "added":
+                lines.append(t("{title} is new on {provider}", language, title=title, provider=provider))
+            else:
+                lines.append(t("{title} is now free on {provider}", language, title=title, provider=provider))
         if len(new) > 10:
-            lines.append(f"… and {len(new) - 10} more")
+            lines.append(t("… and {count} more", language, count=len(new) - 10))
     if events["deadline"]:
         today = datetime.date.fromtimestamp(now)
         sent = set(_state(store, settings.profile_id).get("deadlines", []))
         for item in costs.upcoming_deadlines(settings.costs(country), today, days=3):
             marker = f"{item['name']}|{item['date']}|{1 if item['days'] <= 1 else 3}"
             if item["days"] in (1, 3) and marker not in sent:
-                unit = "day" if item["days"] == 1 else "days"
-                lines.append(f"{item['name']}: renewal or cancellation date in {item['days']} {unit}")
+                lines.append(
+                    plural(
+                        item["days"],
+                        language,
+                        one="{name}: renewal or cancellation date in {n} day",
+                        other="{name}: renewal or cancellation date in {n} days",
+                        name=item["name"],
+                    )
+                )
                 if (
                     base_url and not click
                 ):  # a favorite that left wins; else the tap opens the subscriptions page
@@ -175,15 +194,20 @@ def weekly_message(store: Store, settings: AppSettings, now: float) -> dict:
     ]
     added = sorted({c["title"] for c in changes if c["change"] == "added"})
     removed = sorted({c["title"] for c in changes if c["change"] == "removed"})
+    language = settings.language or "en"
+
+    def names(titles: list[str]) -> str:
+        return ", ".join(titles[:5]) + (" …" if len(titles) > 5 else "")
+
     lines = [
-        f"New on your services: {len(added)}"
-        + (f" ({', '.join(added[:5])}{' …' if len(added) > 5 else ''})" if added else "")
+        t("New on your services: {count} ({titles})", language, count=len(added), titles=names(added))
+        if added
+        else t("New on your services: {count}", language, count=0),
+        t("Gone: {count} ({titles})", language, count=len(removed), titles=names(removed))
+        if removed
+        else t("Gone: {count}", language, count=0),
     ]
-    lines.append(
-        f"Gone: {len(removed)}"
-        + (f" ({', '.join(removed[:5])}{' …' if len(removed) > 5 else ''})" if removed else "")
-    )
-    return {"title": "Your week", "body": "\n".join(lines), "click": None}
+    return {"title": t("Your week", language), "body": "\n".join(lines), "click": None}
 
 
 def run_notifications(

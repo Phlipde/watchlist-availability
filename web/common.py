@@ -221,6 +221,20 @@ def active_language(settings: AppSettings) -> str:
     return g.language
 
 
+def t(text: str, **values: object) -> str:
+    """A text in the request's language (for API errors and notifications); `active_language` sets it."""
+    return i18n.t(
+        text, g.get("language") or i18n.pick_language(request.headers.get("Accept-Language")), **values
+    )
+
+
+def say(error: Exception) -> str:
+    """The message of an exception made with `i18n.t()` in the request's language."""
+    return i18n.localize(
+        error, g.get("language") or i18n.pick_language(request.headers.get("Accept-Language"))
+    )
+
+
 def template_t(language: str):
     """`t()` for Jinja: the escaped translation as Markup, so a value may be Markup (a `{% set %}` block)."""
 
