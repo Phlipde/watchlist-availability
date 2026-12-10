@@ -1,7 +1,8 @@
 // Filter, sort and URL state of the stats page's service table. Pure functions, tested without a page.
+import {t} from './i18n.js';
 
 export const TYPES = [
-  ['sub-free', 'Subscription and free'], ['all', 'All'], ['sub', 'Subscription'], ['free', 'Free or ads'], ['store', 'Rent or buy'],
+  ['sub-free', t('Subscription and free')], ['all', t('All')], ['sub', t('Subscription')], ['free', t('Free or ads')], ['store', t('Rent or buy')],
 ];
 export const DEFAULTS = {q: '', type: 'sub-free', mine: false, exclusive: false, min: 1, sort: 'films', dir: 'desc', all: false};
 
