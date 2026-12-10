@@ -158,6 +158,10 @@ class TestHeader:
         menu = html[html.index('id="profile-pop"') :]
         assert '<a class="menu-item" href="/settings" aria-current="page">' in menu
         assert 'href="/settings" aria-current' not in client.get("/").get_data(as_text=True)
+        assert 'Switch profile" data-current="settings"' in html
+        manage = client.get("/settings/profiles").get_data(as_text=True)
+        assert 'href="/settings/profiles" aria-current="page"' in manage
+        assert 'href="/settings" aria-current' not in manage  # one current link, not two
 
     def test_sort_menu_groups_the_sorts_with_a_line_each(self, client):
         html = client.get("/watchlist").get_data(as_text=True)
