@@ -7,6 +7,7 @@ import {serviceGroup} from './catalog.js';
 import {filmHref, renderResults, runtimeText} from './rendering.js';
 import './register-sw.js';
 import './icons.js';
+import './to-top.js';
 import './profile-switch.js';
 import {noteFilters, renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';

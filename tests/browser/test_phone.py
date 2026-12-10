@@ -96,6 +96,14 @@ def test_phone_sheet_follows_a_swipe_up_in_its_content_without_a_jump(app_server
     assert tops[-1] == pytest.approx(0, abs=1)
     assert max(b - a for a, b in zip(tops, tops[1:], strict=False)) <= 1  # only upwards
     assert tops[0] > 1  # still on its way at the first frame
+    # With reduced motion the sheet goes straight to its place: no glide after the finger lets go.
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate(swipe, 120)  # from full screen down: back to 80 %
+    expect(modal).not_to_have_class(re.compile("is-full"))
+    assert (
+        page.evaluate("document.querySelector('#film-details-modal .modal-dialog').style.transition")
+        == "none"
+    )
 
 
 def test_plus_n_on_a_card_opens_the_phone_sheet_full_screen(app_server, page):

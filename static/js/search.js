@@ -82,7 +82,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     return `<span class="search-way${way.muted ? ' is-muted' : ''}">${logo ? `<img class="search-logo" src="${escapeHtml(logo)}" alt="">` : ''}<span>${escapeHtml(wayText(way))}</span></span>`;
   }
   let optionId = 0;
-  const option = (attrs, picture, title, sub, extra = '', kind = '', note = '') => `<div class="search-option${kind ? ` is-${kind}` : ''}" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span>${note ? `<span class="search-why">${escapeHtml(note)}</span>` : ''}</span>${extra}</div>`;
+  const option = (attrs, picture, title, sub, extra = '', kind = '', note = '') => `<div class="search-option${kind ? ` is-${kind}` : ''}" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span>${note ? `<span class="search-why"><i class="ti ti-eye-off" aria-hidden="true"></i>${escapeHtml(note)}</span>` : ''}</span>${extra}</div>`;
   // S1: a heading with the number of results on the right; a quiet line above every group but the first.
   const group = (id, heading, options, tool = '') => `<div class="search-group" role="group" aria-labelledby="search-group-${id}"><div class="search-heading" role="presentation"><span id="search-group-${id}">${heading}</span><span class="search-count" aria-hidden="true">${options.length}</span>${tool}</div>${options.join('')}</div>`;
   const yearText = year => (year ? numberText(year) : '');
