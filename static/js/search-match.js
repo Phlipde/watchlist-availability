@@ -4,6 +4,7 @@ import {filmKey} from './filtering.js';
 import {AVAILABILITY} from './statistics.js';
 import {ratingText, ratingsOf} from './rating.js';
 import {numberText as year} from './ui.js';
+import {plural, t} from './i18n.js';
 
 export function fold(text) {
   return String(text || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -107,14 +108,14 @@ export const keywordHref = word => `/watchlist?${new URLSearchParams({keyword: w
 
 // Second lines of the results. Watchlist film: "1979 · ★ 4.2 LB"; other film: "1979 · Horror · ★ 7.2 TMDB";
 // a person: "Director · 2 films in your watchlist". Only values that exist are shown.
-const films = count => `${count} film${count === 1 ? '' : 's'}`;
+const ROLES = {Director: () => t('Director'), Cast: () => t('Cast')};
 export const watchlistLine = film => [year(film.year), ratingText(ratingsOf(film)[0])].filter(Boolean).join(' · ');
 export const otherFilmLine = film => [year(film.year), (film.genres || [])[0] || '', ratingText(ratingsOf({rating: film.rating})[0])].filter(Boolean).join(' · ');
-export const personLine = person => [person.roles.join(', '), `${films(person.count)} in your watchlist`].filter(Boolean).join(' · ');
-export const countLine = count => `${films(count)} in your watchlist`;
+export const personLine = person => [person.roles.map(role => ROLES[role]()).join(', '), countLine(person.count)].filter(Boolean).join(' · ');
+export const countLine = count => plural(count, {one: '{n} film in your watchlist', other: '{n} films in your watchlist'});
 
 // S6: the empty state names the query and gives a hint.
-export const emptyState = query => ({title: `No results for "${query}"`, hint: 'Check the spelling, try fewer words, or search for a director or actor.'});
+export const emptyState = query => ({title: t('No results for "{query}"', {query}), hint: t('Check the spelling, try fewer words, or search for a director or actor.')});
 
 // S5: a recent search taken out of the list (the list holds texts).
 export const withoutSearch = (list, text) => list.filter(item => item !== text);

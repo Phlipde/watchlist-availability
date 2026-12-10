@@ -4,6 +4,7 @@
 // app.js passes the details drawer in; on the other pages (header.js) a watchlist film opens on /watchlist and
 // an other film in a small panel inside the dialog. The app never writes to Letterboxd: "Add on Letterboxd" is a link.
 import {escapeHtml, numberText} from './ui.js';
+import {t} from './i18n.js';
 import {
   countLine, emptyState, otherFilmLine, personLine, searchCollections, searchFilms, searchKeywords, searchPeople,
   collectionHref, keywordHref, watchlistLine, withoutSearch,
@@ -98,19 +99,19 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     const keywords = short ? [] : searchKeywords(all, query);
     const others = other.query === query && other.state === 'done' ? other.films : [];
     const groups = [];
-    if (hits.length) groups.push(group('watchlist', 'In your watchlist', hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, escapeHtml(watchlistLine(film)), wayHtml(film, mine, logos)))));
-    if (people.length) groups.push(group('people', 'People', people.map(person => option(`data-person="${escapeHtml(person.name)}"`, icon('user'), person.name, escapeHtml(personLine(person)), '', 'compact'))));
-    if (collections.length) groups.push(group('collections', 'Collections', collections.map(item => option(`data-collection="${escapeHtml(item.name)}"`, icon('stack-2'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
-    if (keywords.length) groups.push(group('keywords', 'Keywords', keywords.map(item => option(`data-keyword="${escapeHtml(item.name)}"`, icon('tag'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
-    if (others.length) groups.push(group('other', 'Other films', others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, escapeHtml(otherFilmLine(film))))));
+    if (hits.length) groups.push(group('watchlist', t('In your watchlist'), hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, escapeHtml(watchlistLine(film)), wayHtml(film, mine, logos)))));
+    if (people.length) groups.push(group('people', t('People'), people.map(person => option(`data-person="${escapeHtml(person.name)}"`, icon('user'), person.name, escapeHtml(personLine(person)), '', 'compact'))));
+    if (collections.length) groups.push(group('collections', t('Collections'), collections.map(item => option(`data-collection="${escapeHtml(item.name)}"`, icon('stack-2'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
+    if (keywords.length) groups.push(group('keywords', t('Keywords'), keywords.map(item => option(`data-keyword="${escapeHtml(item.name)}"`, icon('tag'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
+    if (others.length) groups.push(group('other', t('Other films'), others.map(film => option(`data-tmdb="${escapeHtml(film.tmdb_id)}"`, thumb(film.poster_path), film.title, escapeHtml(otherFilmLine(film))))));
     if (!query) {
       const viewed = readRecent('viewed');
       const searched = readRecent('searches');
-      const clear = (kind, what) => `<button class="search-clear" type="button" data-clear="${kind}" aria-label="Clear ${what}">Clear</button>`;
+      const clear = (kind, label) => `<button class="search-clear" type="button" data-clear="${kind}" aria-label="${escapeHtml(label)}">${escapeHtml(t('Clear'))}</button>`;
       // S5: each recent search has its own remove button (Tab reaches it; Delete removes the highlighted one).
-      const remove = text => `<button class="search-remove" type="button" data-remove="${escapeHtml(text)}" aria-label="Remove &quot;${escapeHtml(text)}&quot; from recent searches"><i class="ti ti-x" aria-hidden="true"></i></button>`;
-      if (viewed.length) groups.push(group('viewed', 'Recently viewed', viewed.map(film => option(`data-key="${escapeHtml(film.key)}"`, thumb(film.poster_path), film.title, yearText(film.year))), clear('viewed', 'recently viewed')));
-      if (searched.length) groups.push(group('searches', 'Recent searches', searched.map(text => option(`data-search="${escapeHtml(text)}"`, icon('history'), text, '', remove(text), 'compact')), clear('searches', 'recent searches')));
+      const remove = text => `<button class="search-remove" type="button" data-remove="${escapeHtml(text)}" aria-label="${escapeHtml(t('Remove "{text}" from recent searches', {text}))}"><i class="ti ti-x" aria-hidden="true"></i></button>`;
+      if (viewed.length) groups.push(group('viewed', t('Recently viewed'), viewed.map(film => option(`data-key="${escapeHtml(film.key)}"`, thumb(film.poster_path), film.title, yearText(film.year))), clear('viewed', t('Clear recently viewed'))));
+      if (searched.length) groups.push(group('searches', t('Recent searches'), searched.map(text => option(`data-search="${escapeHtml(text)}"`, icon('history'), text, '', remove(text), 'compact')), clear('searches', t('Clear recent searches'))));
     }
     list.innerHTML = groups.join('');
     input.setAttribute('aria-expanded', String(groups.length > 0));
@@ -119,7 +120,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     const error = other.query === query && other.state === 'error' ? other.message : '';
     const empty = !short && !groups.length && !loading ? emptyState(query) : null;
     status.innerHTML = [
-      loading ? '<span class="search-loading">Searching other films on TMDB…</span>' : '',
+      loading ? `<span class="search-loading">${escapeHtml(t('Searching other films on TMDB…'))}</span>` : '',
       empty ? `<span class="search-empty"><span class="search-empty-title">${escapeHtml(empty.title)}</span><span class="search-empty-hint">${escapeHtml(empty.hint)}</span></span>` : '',
       error ? `<span class="search-error">${escapeHtml(error)}</span>` : '',
     ].filter(Boolean).join('');
@@ -132,9 +133,9 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       try {
         const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
         const data = await response.json();
-        answer = response.ok ? {state: 'done', films: data.films || []} : {state: 'error', films: [], message: data.error || 'The search failed.'};
+        answer = response.ok ? {state: 'done', films: data.films || []} : {state: 'error', films: [], message: data.error || t('The search failed.')};
       } catch {
-        answer = {state: 'error', films: [], message: 'Other films could not be loaded (offline?).'};
+        answer = {state: 'error', films: [], message: t('Other films could not be loaded (offline?).')};
       }
       if (answer.state === 'done') searches.set(query.toLowerCase(), answer);
     }
@@ -228,15 +229,15 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     if (outsideFilms.has(id)) return outsideFilms.get(id);
     const sub = item.querySelector('.search-sub');
     const before = sub.innerHTML;
-    sub.textContent = 'Loading where it streams…';
+    sub.textContent = t('Loading where it streams…');
     try {
       const response = await fetch(`/api/film/${encodeURIComponent(id)}`);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'This film could not be loaded.');
+      if (!response.ok) throw new Error(data.error || t('This film could not be loaded.'));
       outsideFilms.set(id, data);
       return data;
     } catch (error) {
-      status.textContent = error.message.startsWith('Failed') ? 'This film could not be loaded (offline?).' : error.message;
+      status.textContent = error.message.startsWith('Failed') ? t('This film could not be loaded (offline?).') : error.message;
       status.hidden = false;
       return null;
     } finally {
@@ -246,10 +247,10 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
   // Pages without the drawer: the best way, the offers page and Letterboxd, right in the dialog.
   async function showPanel(film) {
     const {own: mine} = await load();
-    panel.innerHTML = `<button class="film-link search-back" type="button"><i class="ti ti-chevron-left" aria-hidden="true"></i> Back to the results</button>`
+    panel.innerHTML = `<button class="film-link search-back" type="button"><i class="ti ti-chevron-left" aria-hidden="true"></i> ${escapeHtml(t('Back to the results'))}</button>`
       + `<div class="search-film">${thumb(film.poster_path)}<span class="search-text"><span class="search-title">${escapeHtml(film.title)}</span><span class="search-sub">${yearText(film.year)}</span></span></div>`
       + `<p class="search-panel-way">${wayHtml(film, mine, film.logos || {})}</p>`
-      + `<p><a class="film-link" href="${escapeHtml(watchUrl(film, document.getElementById('country-select').value))}" target="_blank" rel="noreferrer">Where to watch ↗</a></p>`
+      + `<p><a class="film-link" href="${escapeHtml(watchUrl(film, document.getElementById('country-select').value))}" target="_blank" rel="noreferrer">${escapeHtml(t('Where to watch ↗'))}</a></p>`
       + outsideNote(film);
     list.hidden = true;
     status.hidden = true;
@@ -263,7 +264,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       seen.disabled = true;
       try {
         await addSeen(outsideFilms.get(seen.dataset.tmdb));
-        seen.outerHTML = '<span class="pill pill-ok">Watched today</span>';
+        seen.outerHTML = `<span class="pill pill-ok">${escapeHtml(t('Watched today'))}</span>`;
       } catch (error) {
         status.textContent = error.message;
         status.hidden = false;
@@ -276,7 +277,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
       add.disabled = true;
       try {
         await addToWatchlist(add.dataset.watchlistAdd);
-        add.closest('.outside-note').innerHTML = '<span class="pill pill-ok">On your watchlist</span>';
+        add.closest('.outside-note').innerHTML = `<span class="pill pill-ok">${escapeHtml(t('On your watchlist'))}</span>`;
       } catch (error) {
         status.textContent = error.message;
         status.hidden = false;

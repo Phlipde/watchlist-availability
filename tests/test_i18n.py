@@ -15,6 +15,10 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "static/js/search.js",
+    "static/js/search-match.js",
+    "static/js/recent.js",
+    "static/js/own-list.js",
 }
 
 
