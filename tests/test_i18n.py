@@ -15,6 +15,14 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "templates/partials/tonight.html",
+    "templates/vote.html",
+    "static/js/tonight-page.js",
+    "static/js/events.js",
+    "static/js/pick.js",
+    "static/js/vote.js",
+    "static/js/vote-page.js",
+    "static/js/plan-page.js",
 }
 
 

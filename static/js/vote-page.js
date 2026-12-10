@@ -74,7 +74,7 @@ function render() {
   if (now === 'vote') {
     const film = state.films[index];
     $('vote-progress').textContent = T.progress(index + 1, state.films.length);
-    $('vote-progress').setAttribute('aria-label', `Film ${index + 1} of ${state.films.length}, ${answered(state.films, state.mine)} answered`);
+    $('vote-progress').setAttribute('aria-label', T.cardLabel(index + 1, state.films.length, answered(state.films, state.mine)));
     $('vote-card').innerHTML = cardHtml(film);
     $('vote-card').style.transform = '';
     const answer = state.mine[String(film.tmdb_id)];
@@ -197,7 +197,7 @@ async function copyLink() {
     let field = document.querySelector('#vote-share .copy-field');
     if (!field) {
       field = Object.assign(document.createElement('input'), {className: 'form-control form-control-sm copy-field', readOnly: true, value: location.href});
-      field.setAttribute('aria-label', 'Link to copy');
+      field.setAttribute('aria-label', T.linkToCopy);
       note.before(field);
     }
     field.select();

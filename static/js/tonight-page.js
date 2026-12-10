@@ -1,5 +1,5 @@
 // Tonight (the start page): rows of films, a context line, quick chips, "Pick for me" and the films that just left.
-import {locale} from './i18n.js';
+import {locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {ago, escapeHtml, initials, numberText} from './ui.js';
 import {showDeadlines} from './deadlines.js';
@@ -12,6 +12,9 @@ import {runtimeText} from './endtime.js';
 import {ratingText, ratingsOf} from './rating.js';
 import {decideCandidates, decidePicks, rentOn} from './decide.js';
 import {serviceLinksHtml} from './service-links.js';
+
+const filmCount = n => plural(n, {one: '{n} film', other: '{n} films'});
+const serviceCount = n => plural(n, {one: '{n} service', other: '{n} services'});
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
   // Only "Fits tonight" is left on the page; older saved chips (moods, "Free only", ...) would filter with no way off.
@@ -43,7 +46,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       .then(data => { if (togetherFor === wanted) { together = data; renderTonightPage(); } }, () => {
         if (togetherFor !== wanted) return;
         setTogether([]);
-        showToast('Together could not load. Showing your list.', true);
+        showToast(t('Together could not load. Showing your list.'), true);
       });
   }
   function setTogether(ids) {
@@ -61,18 +64,18 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   function showTogetherControls(on) {
     if (!document.getElementById('together-pop')) return;
     const names = picks().filter(box => box.checked).map(box => box.dataset.name);
-    document.getElementById('together-label').textContent = on ? `Together with ${names.join(', ')}` : 'Watch together';
+    document.getElementById('together-label').textContent = on ? t('Together with {names}', {names: names.join(', ')}) : t('Watch together');
     document.getElementById('together-pop').toggleAttribute('data-active', on);
     document.getElementById('together-off').hidden = !on;
     const missing = members().filter(member => (together?.missing || []).includes(member.id));
     const country = document.getElementById('country-select').value;
     const note = document.getElementById('together-note');
-    note.textContent = on ? missing.map(member => `${member.name} has no recent scan for ${country} — their list may be out of date.`).join(' ') : '';
+    note.textContent = on ? missing.map(member => t('{name} has no recent scan for {country} — their list may be out of date.', {name: member.name, country})).join(' ') : '';
     note.hidden = !note.textContent;
   }
   // Favorites come first in every row (sortFilms 'priority'); say so when the row has one.
-  const favoritesFirst = row => (row.films.some(film => state.favorites.has(filmKey(film))) ? '<span class="row-hint">Favorites first</span>' : '');
-  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.films.length}</span></h2>${favoritesFirst(row)}${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">See all</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="Scroll ${escapeHtml(row.title)} back" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="Scroll ${escapeHtml(row.title)} on" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
+  const favoritesFirst = row => (row.films.some(film => state.favorites.has(filmKey(film))) ? `<span class="row-hint">${escapeHtml(t('Favorites first'))}</span>` : '');
+  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.films.length}</span></h2>${favoritesFirst(row)}${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">${escapeHtml(t('See all'))}</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="${escapeHtml(t('Scroll {title} back', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="${escapeHtml(t('Scroll {title} on', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
   // The service logos under the context line link to the grid filtered to that service (service-links.js).
   const logoOptions = () => ({logos: window.WATCHLIST_CONFIG.providerLogos || {}, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl || ''});
   // Together replaces the rows with "On both lists" and "One of you, unseen"; abroad and "Recently gone" are yours alone.
@@ -80,22 +83,22 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const box = document.getElementById('tonight-rows');
     document.getElementById('tonight-gone').hidden = true;
     tonightAvailable = [];
-    if (!together) { box.innerHTML = '<p class="empty" role="status">Loading your lists…</p>'; return; }
-    if (!together.available) { box.innerHTML = '<p class="empty">Your list has no scan yet. Once it has synced, Together shows your films.</p>'; return; }
+    if (!together) { box.innerHTML = `<p class="empty" role="status">${escapeHtml(t('Loading your lists…'))}</p>`; return; }
+    if (!together.available) { box.innerHTML = `<p class="empty">${escapeHtml(t('Your list has no scan yet. Once it has synced, Together shows your films.'))}</p>`; return; }
     const services = new Set(together.subscriptions);
     const everyone = members().length > 2;
     const {rows: [both, one], available} = togetherRows(together.results, {services, members: members().length, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
     tonightAvailable = available;
     both.href = one.href = `/watchlist?together=${togetherIds().join(',')}`;  // the grid in Together
     const ownersOfService = service => { const owners = ownersFor(service); return {owners, text: ownerText(owners, members()[0]?.id)}; };
-    document.getElementById('context-text').innerHTML = `${available.length} films available on the <a href="/subscriptions">${services.size} services</a> you have between you`
+    document.getElementById('context-text').innerHTML = t('{films} available on the {services} you have between you', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(services.size)}</a>`})
       + serviceLinksHtml(services, available, {...logoOptions(), togetherIds: togetherIds(), ownersOf: ownersOfService});
     const cardContext = {...context, selected: services, whose: togetherMode()?.whose, ownersOf: ownersOfService};
     const card = film => filmCard(film, 'Paid', cardContext);
-    const lists = everyone ? "everyone's list" : 'both lists';
-    const empty = together.together.groups.both.length
-      ? `No film on ${lists} fits: none runs on your services, or the quick filters keep them out.`
-      : `No film is on ${lists}.`;
+    const onList = together.together.groups.both.length > 0;
+    const empty = escapeHtml(everyone
+      ? (onList ? t("No film on everyone's list fits: none runs on your services, or the quick filters keep them out.") : t("No film is on everyone's list."))
+      : (onList ? t('No film on both lists fits: none runs on your services, or the quick filters keep them out.') : t('No film is on both lists.')));
     box.innerHTML = (both.films.length ? rowHtml(both, card) : `<p class="empty together-empty">${empty}</p>`) + (one.films.length ? rowHtml(one, card) : '');
     applyTonightRoving();
   }
@@ -138,9 +141,9 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const shown = new Set([...available.map(filmKey), ...watchedKeys(), ...hiddenKeys()]);
       const checks = TONIGHT_CHIPS.filter(([id, , check]) => tonightChips.has(id) && check).map(([, , check]) => check);
       const list = sortFilms(abroadCandidates(shown).filter(film => checks.every(check => check(film, {services: state.selected, now: Date.now() / 1000, tonightEnd}))), 'priority', {favorites: state.favorites});
-      if (list.length) rows.push({id: 'abroad', title: 'On your services abroad', films: list, href: '/watchlist?where=abroad'});
+      if (list.length) rows.push({id: 'abroad', title: t('On your services abroad'), films: list, href: '/watchlist?where=abroad'});
     }
-    document.getElementById('context-text').innerHTML = `${available.length} films available on <a href="/subscriptions">${state.selected.size} services</a>${state.lastScan ? ` · synced ${ago(state.lastScan)}` : ''}`
+    document.getElementById('context-text').innerHTML = t('{films} available on {services}', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(state.selected.size)}</a>`}) + (state.lastScan ? ` · ${escapeHtml(t('synced {time}', {time: ago(state.lastScan)}))}` : '')
       + serviceLinksHtml(state.selected, available, logoOptions());
     // Films that left a ticked service lately, with the service names ("Just left", the Top picks' reason line).
     const gone = recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000);
@@ -160,8 +163,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     const [first, more] = splitRows(rows, 'IntersectionObserver' in window ? shownRows : rows.length);
     document.getElementById('tonight-rows').innerHTML = draw(first)
       + (more.length ? '<div class="rows-sentinel" id="rows-sentinel" aria-hidden="true"></div>' : '')
-      || (state.films.length ? '<p class="empty">No film fits. Tick more services or turn a quick filter off.</p>'
-        : '<p class="empty">No films yet. They appear here once your watchlist has synced.</p>');
+      || (state.films.length ? `<p class="empty">${escapeHtml(t('No film fits. Tick more services or turn a quick filter off.'))}</p>`
+        : `<p class="empty">${escapeHtml(t('No films yet. They appear here once your watchlist has synced.'))}</p>`);
     applyTonightRoving();
     watchRows(more, draw);
     document.getElementById('tonight-gone').hidden = gone.length === 0;
@@ -169,7 +172,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     document.getElementById('tonight-gone-list').innerHTML = gone.map(entry => {
       const title = escapeHtml(entry.title) + (entry.year ? ` (${numberText(entry.year)})` : '');
       const name = entry.film ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, entry.key))}" data-key="${escapeHtml(entry.key)}">${title}</a>` : title;
-      return `<li>${name} · Gone from ${escapeHtml(entry.providers.join(', '))} ${new Date(entry.created * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'})} · ${escapeHtml(nowOnText(entry))}</li>`;
+      return `<li>${name} · ${t('Gone from {services} {date}', {services: escapeHtml(entry.providers.join(', ')), date: new Date(entry.created * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'})})} · ${escapeHtml(nowOnText(entry))}</li>`;
     }).join('');
     startPendingVote();
   }
@@ -210,7 +213,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     // Films that left a ticked service lately, with the service names (the same data as "Just left").
     const gone = new Map(recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000).map(entry => [entry.key, entry.providers]));
     const film = pickFilm(tonightAvailable, picked, Math.random, {favorites: state.favorites, gone, skipped});
-    if (!film) { showToast('No film fits the quick filters.', true); return; }
+    if (!film) { showToast(t('No film fits the quick filters.'), true); return; }
     current = filmKey(film);
     picked.add(filmKey(film));
     sessionStorage.setItem('pickedFilms', JSON.stringify([...picked]));
@@ -218,7 +221,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     // The drawer covers the button, so the reason and "Pick another" sit inside it.
     const where = includedOn(film, togetherMode()?.own || state.selected);
     const reason = pickReason(film, where ? `on ${where}` : '', members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites, gone});
-    document.getElementById('film-details-content').insertAdjacentHTML('afterbegin', `<p class="pick-reason"><span>Picked for you${reason ? `: ${escapeHtml(reason)}` : ''}</span><button class="film-link pick-again" type="button"><i class="ti ti-dice-5" aria-hidden="true"></i> Pick another</button></p>`);
+    document.getElementById('film-details-content').insertAdjacentHTML('afterbegin', `<p class="pick-reason"><span>${reason ? t('Picked for you: {reason}', {reason: escapeHtml(reason)}) : t('Picked for you')}</span><button class="film-link pick-again" type="button"><i class="ti ti-dice-5" aria-hidden="true"></i> ${escapeHtml(t('Pick another'))}</button></p>`);
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
     if (event.target.closest('.pick-again')) pickForMe(detailsOpener(), true);
@@ -248,8 +251,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     document.getElementById('decide-result').hidden = false;
     document.getElementById('decide-again').hidden = candidates.length <= films.length;
     document.getElementById('decide-count').textContent = films.length
-      ? `${films.length === 1 ? 'The one film' : `${films.length} of ${candidates.length} films`} that fit${films.length === 1 ? 's' : ''} your answers:`
-      : 'No film fits these answers. Change an answer, for example the time or the mood.';
+      ? (films.length === 1 ? t('The one film that fits your answers:') : t('{n} of {total} films that fit your answers:', {n: films.length, total: candidates.length}))
+      : t('No film fits these answers. Change an answer, for example the time or the mood.');
     document.getElementById('decide-films').innerHTML = films.map(film => {
       // The same on every row: runtime and rating, the service as logos, then what sets the film apart.
       const included = includedOn(film, services);
@@ -258,8 +261,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const logo = name => (logos[name]
         ? `<img class="logo-sm" src="${escapeHtml(window.WATCHLIST_CONFIG.logoBaseUrl + logos[name])}" alt="" loading="lazy">`
         : `<span class="logo-sm logo-fallback" aria-hidden="true">${escapeHtml(initials(name))}</span>`);
-      const tip = `${included ? 'On' : 'To rent on'} ${names.join(', ')}`;
-      const where = names.length ? `<span class="decide-where" role="img" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}">${names.map(logo).join('')}${included ? '' : '<span>Rent</span>'}</span>` : '';
+      const tip = included ? t('On {services}', {services: names.join(', ')}) : t('To rent on {services}', {services: names.join(', ')});
+      const where = names.length ? `<span class="decide-where" role="img" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}">${names.map(logo).join('')}${included ? '' : `<span>${escapeHtml(t('Rent'))}</span>`}</span>` : '';
       const facts = [runtimeText(film.runtime), ratingText(ratingsOf(film)[0])].filter(Boolean).map(escapeHtml).join(' · ');
       const notes = pickNotes(film, members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites}).join(' · ');
       const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
@@ -302,12 +305,12 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   // ---- "Vote with someone": ten of tonight's films (Together: of everyone's) behind a link for two people.
   // The same weighted pick as "Pick for me"; the server checks each film and keeps a snapshot (web/api_vote.py).
   const VOTE_TEXT = {
-    tooFew: 'Not enough films for a vote. Turn a quick filter off or tick more services.',
-    failed: 'The vote could not be made.',
-    ready: count => `Your vote with ${count} films is ready. Send the link to the other person and vote yourself; it works for 24 hours.`,
-    copied: 'Link copied.',
-    copyBlocked: 'Copying is blocked here. Copy the selected link yourself.',
-    shareTitle: 'Vote on a film with me',
+    tooFew: t('Not enough films for a vote. Turn a quick filter off or tick more services.'),
+    failed: t('The vote could not be made.'),
+    ready: count => t('Your vote with {n} films is ready. Send the link to the other person and vote yourself; it works for 24 hours.', {n: count}),
+    copied: t('Link copied.'),
+    copyBlocked: t('Copying is blocked here. Copy the selected link yourself.'),
+    shareTitle: t('Vote on a film with me'),
   };
   const VOTE_SIZE = 10;
   async function startVote() {

@@ -1,4 +1,5 @@
 // The planner of the subscriptions page: the best services for a budget, what to book month by month, a what-if.
+import {locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {bestCombinations, coverage, rotation} from './planner.js';
 
@@ -6,7 +7,7 @@ const data = window.PLAN_DATA;
 const section = document.getElementById('planner');
 if (data && section && Object.keys(data.services).length) {
   section.hidden = false;
-  const money = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const money = value => value.toLocaleString(locale(), {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const escape = text => String(text).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
   const KEY = 'candidatePrices';
   const symbol = document.body.dataset.currency ? `${document.body.dataset.currency} ` : '';  // none outside the eurozone
@@ -18,7 +19,7 @@ if (data && section && Object.keys(data.services).length) {
 
   // Prices of every service that has none yet.
   const unpriced = Object.keys(data.services).filter(name => data.prices[name] === undefined);
-  document.getElementById('candidate-prices').innerHTML = unpriced.map(name => `<label class="menu-field"><span>${escape(name)} per month</span><input class="form-control form-control-sm" data-price="${escape(name)}" inputmode="decimal" placeholder="${document.body.dataset.currency || 'Price'} / month" value="${stored()[name] ?? ''}"></label>`).join('');
+  document.getElementById('candidate-prices').innerHTML = unpriced.map(name => `<label class="menu-field"><span>${escape(t('{name} per month', {name}))}</span><input class="form-control form-control-sm" data-price="${escape(name)}" inputmode="decimal" placeholder="${escape(document.body.dataset.currency ? t('{currency} / month', {currency: document.body.dataset.currency}) : t('Price / month'))}" value="${stored()[name] ?? ''}"></label>`).join('');
   document.getElementById('candidate-prices').addEventListener('change', event => {
     const name = event.target.dataset.price;
     if (!name) return;
@@ -35,12 +36,12 @@ if (data && section && Object.keys(data.services).length) {
     document.getElementById('budget-value').textContent = budget.value;
     const found = bestCombinations(data, prices(), Number(budget.value));
     result.innerHTML = found.length
-      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> = ${symbol}${money(item.cost)} → ${item.percent} % of your watchlist${index === 0 ? ` (${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent} % against now)` : ''}</li>`).join('') + '</ol>'
-      : '<p class="hint">Nothing fits this budget: enter prices above or raise it. The months below need no prices.</p>';
+      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> ${escape(t('= {cost} → {percent} % of your watchlist', {cost: `${symbol}${money(item.cost)}`, percent: item.percent}))}${index === 0 ? ` ${escape(t('({change} % against now)', {change: `${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent}`}))}` : ''}</li>`).join('') + '</ol>'
+      : `<p class="hint">${escape(t('Nothing fits this budget: enter prices above or raise it. The months below need no prices.'))}</p>`;
     const steps = rotation(data, 3, [], data.owned);
     document.getElementById('rotation').innerHTML = steps.length
-      ? steps.map(step => `<li><strong>Month ${step.month}: ${escape(step.name)}</strong> adds ${step.films} film${step.films === 1 ? '' : 's'} (to ${step.percent} %)${prices()[step.name] ? `, ${symbol}${money(prices()[step.name])}` : ''}</li>`).join('')
-      : '<li class="hint">Nothing more to add: your services cover everything the others have.</li>';
+      ? steps.map(step => `<li><strong>${escape(t('Month {month}: {name}', {month: step.month, name: step.name}))}</strong> ${escape(plural(step.films, {one: 'adds {n} film (to {percent} %)', other: 'adds {n} films (to {percent} %)'}, {percent: step.percent}))}${prices()[step.name] ? `, ${symbol}${money(prices()[step.name])}` : ''}</li>`).join('')
+      : `<li class="hint">${escape(t('Nothing more to add: your services cover everything the others have.'))}</li>`;
   }
 
   // What if: a checkbox per service, the coverage next to what you have now.
@@ -48,13 +49,13 @@ if (data && section && Object.keys(data.services).length) {
   const selected = new Set(data.owned);
   // Yours first, then the services with the most films; the rest waits behind "Show all".
   const names = Object.keys(data.services).sort((a, b) => (data.owned.includes(b) - data.owned.includes(a)) || data.services[b].length - data.services[a].length);
-  whatif.innerHTML = names.map(name => `<label class="check-field"><input type="checkbox" value="${escape(name)}"${selected.has(name) ? ' checked' : ''}> ${escape(name)}${data.owned.includes(name) ? ' <span class="pill pill-ok">yours</span>' : ''}</label>`).join('');
+  whatif.innerHTML = names.map(name => `<label class="check-field"><input type="checkbox" value="${escape(name)}"${selected.has(name) ? ' checked' : ''}> ${escape(name)}${data.owned.includes(name) ? ` <span class="pill pill-ok">${escape(t('yours'))}</span>` : ''}</label>`).join('');
   const FIRST = 5;
   const more = document.getElementById('whatif-more');
   const fields = [...whatif.children];
   fields.forEach((field, index) => { field.hidden = index >= FIRST && !field.querySelector('input').checked; });
   more.hidden = fields.every(field => !field.hidden);
-  more.textContent = `Show all ${fields.length}`;
+  more.textContent = t('Show all {n}', {n: fields.length});
   more.addEventListener('click', () => { fields.forEach(field => { field.hidden = false; }); more.hidden = true; });
   function drawWhatIf() {
     const chosen = [...selected];
@@ -63,8 +64,10 @@ if (data && section && Object.keys(data.services).length) {
     const missing = chosen.filter(name => prices()[name] === undefined).length;  // not counted as 0: named instead
     const changed = chosen.length !== data.owned.length || chosen.some(name => !data.owned.includes(name));
     document.getElementById('whatif-result').textContent = changed
-      ? `What-if, nothing saved: ${next.percent} % of your watchlist (now ${now.percent} %), ${symbol}${money(cost)} a month with the prices you entered${missing ? ` (${missing} without price)` : ''}.`
-      : `As it is: ${now.percent} % of your watchlist.`;
+      ? (missing
+        ? t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered ({missing} without price).', {percent: next.percent, now: now.percent, cost: `${symbol}${money(cost)}`, missing})
+        : t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered.', {percent: next.percent, now: now.percent, cost: `${symbol}${money(cost)}`}))
+      : t('As it is: {percent} % of your watchlist.', {percent: now.percent});
     section.classList.toggle('is-whatif', changed);
   }
   whatif.addEventListener('change', event => {
@@ -84,7 +87,7 @@ if (data && section && Object.keys(data.services).length) {
     const pairs = [];
     mine.forEach((a, i) => mine.slice(i + 1).forEach(b => pairs.push({a, b, count: shared(a, b)})));
     pairs.sort((x, y) => y.count - x.count);
-    document.getElementById('overlap-text').textContent = pairs[0].count ? `${pairs[0].a} and ${pairs[0].b} share ${pairs[0].count} films.` : 'Your services share no film.';
+    document.getElementById('overlap-text').textContent = pairs[0].count ? plural(pairs[0].count, {one: '{a} and {b} share {n} film.', other: '{a} and {b} share {n} films.'}, {a: pairs[0].a, b: pairs[0].b}) : t('Your services share no film.');
     const link = (a, b) => `/watchlist?providers=${encodeURIComponent(a)}%2C${encodeURIComponent(b)}&match=all`;
     document.getElementById('overlap-table').innerHTML = `<thead><tr><th scope="col"></th>${mine.map(name => `<th scope="col">${escape(name)}</th>`).join('')}</tr></thead><tbody>${mine.map(a => `<tr><th scope="row">${escape(a)}</th>${mine.map(b => (a === b ? `<td class="num">${data.services[a].length}</td>` : `<td class="num"><a class="film-link" href="${link(a, b)}">${shared(a, b)}</a></td>`)).join('')}</tr>`).join('')}</tbody>`;
   } else {

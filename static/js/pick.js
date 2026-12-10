@@ -1,5 +1,6 @@
 // "Pick for me": a weighted random film, a memory of skipped ones and the reason line. Pure, no browser needed.
 import {filmKey} from './filtering.js';
+import {t} from './i18n.js';
 import {runtimeText} from './endtime.js';
 import {ratingText, ratingsOf} from './rating.js';
 
@@ -51,20 +52,20 @@ export function pickFilm(candidates, picked, random = Math.random, options = {})
 }
 
 // What sets a film apart for this person: "On both lists · Favorite · Left Netflix recently" (empty for a plain film).
-export function pickNotes(film, bothText = 'On both lists', {favorites = new Map(), gone = new Map()} = {}) {
+export function pickNotes(film, bothText = t('On both lists'), {favorites = new Map(), gone = new Map()} = {}) {
   const key = filmKey(film);
   const parts = film.group === 'both' ? [bothText] : [];
-  if (favorites.has(key)) parts.push('Favorite');
-  if (gone.has(key)) parts.push(`Left ${gone.get(key).slice(0, 2).join(', ')} recently`);
+  if (favorites.has(key)) parts.push(t('Favorite'));
+  if (gone.has(key)) parts.push(t('Left {services} recently', {services: gone.get(key).slice(0, 2).join(', ')}));
   return parts;
 }
 
 // Why this film was picked, from data only: "Favorite · Left Netflix recently · ★ 4.3 LB · 1h 47m · on Netflix".
 // `bothText` names the Together row of a film on every list ("On everyone's list" with three or more).
 // options: favorites (Map), gone (Map film key -> services), rating (false where the rating is already shown: the cards).
-export function pickReason(film, serviceText, bothText = 'On both lists', {favorites = new Map(), gone = new Map(), rating = true} = {}) {
+export function pickReason(film, serviceText, bothText = t('On both lists'), {favorites = new Map(), gone = new Map(), rating = true} = {}) {
   const parts = pickNotes(film, bothText, {favorites, gone});
-  if (rating && isHighlyRated(film)) parts.push(ratingText(ratingsOf(film)[0]) || 'Highly rated');
+  if (rating && isHighlyRated(film)) parts.push(ratingText(ratingsOf(film)[0]) || t('Highly rated'));
   if (runtimeText(film.runtime)) parts.push(runtimeText(film.runtime));
   if (serviceText) parts.push(serviceText);
   return parts.join(' · ');

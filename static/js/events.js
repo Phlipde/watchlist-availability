@@ -2,11 +2,12 @@
 import {filmKey, sortFilms} from './filtering.js';
 import {endsBefore} from './endtime.js';
 import {MOODS, hasMood} from './moods.js';
+import {t} from './i18n.js';
 
 const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
 const FREE_KINDS = ['free', 'ads'];
 const DAY = 24 * 3600;
-const KIND_NAMES = {free: 'free', ads: 'with ads', flatrate: 'subscription', rent: 'rent'};
+const KIND_NAMES = {free: t('free'), ads: t('with ads'), flatrate: t('subscription'), rent: t('rent')};
 
 // Ticked services on which the film can be watched without paying per film.
 export function watchableOn(film, services) {
@@ -55,19 +56,19 @@ export function recentlyGone(changes, films, services, now, days = 30) {
 
 // "now on Prime Video (subscription)", "rent only on Apple TV", "not streaming anywhere".
 export function nowOnText(entry) {
-  if (!entry.nowOn.length) return 'not streaming anywhere';
+  if (!entry.nowOn.length) return t('not streaming anywhere');
   const watch = entry.nowOn.filter(item => item.kind !== 'rent');
-  if (!watch.length) return `rent only on ${entry.nowOn.map(item => item.service).slice(0, 2).join(', ')}`;
-  return `now on ${watch.slice(0, 2).map(item => `${item.service} (${item.kind})`).join(', ')}`;
+  if (!watch.length) return t('rent only on {services}', {services: entry.nowOn.map(item => item.service).slice(0, 2).join(', ')});
+  return t('now on {services}', {services: watch.slice(0, 2).map(item => `${item.service} (${item.kind})`).join(', ')});
 }
 
 // Quick filters of the Tonight page; a check gets the film and {services, now, tonightEnd}.
 export const TONIGHT_CHIPS = [
-  ['fits', 'Fits tonight', (film, {now, tonightEnd}) => endsBefore(film.runtime, now, tonightEnd)],
-  ['tonight', 'Under 2 h', film => film.runtime > 0 && film.runtime <= 120],
-  ['week', 'New this week', (film, {services, now}) => newOnServices([film], services, now, 7).length > 0],
-  ['rated', 'Highly rated', film => (Number(film.letterboxd_rating) ? Number(film.letterboxd_rating) >= 3.7 : Number(film.rating) >= 7.5)],
-  ['free', 'Free only', null],
+  ['fits', t('Fits tonight'), (film, {now, tonightEnd}) => endsBefore(film.runtime, now, tonightEnd)],
+  ['tonight', t('Under 2 h'), film => film.runtime > 0 && film.runtime <= 120],
+  ['week', t('New this week'), (film, {services, now}) => newOnServices([film], services, now, 7).length > 0],
+  ['rated', t('Highly rated'), film => (Number(film.letterboxd_rating) ? Number(film.letterboxd_rating) >= 3.7 : Number(film.rating) >= 7.5)],
+  ['free', t('Free only'), null],
   ...Object.entries(MOODS).map(([mood, {label}]) => [`mood-${mood}`, label, film => hasMood(film, mood)]),
 ];
 
@@ -95,9 +96,9 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
   const shown = new Set();
   const take = list => list.filter(film => !shown.has(filmKey(film))).map(film => { shown.add(filmKey(film)); return film; });
   const rows = [
-    {id: 'top', title: 'Top picks for tonight', films: take(sorted(watchable.filter(film => tonightEnd && isRated(film) && endsBefore(film.runtime, now, tonightEnd))).slice(0, TOP_PICKS)), href: ''},
-    {id: 'new', title: 'New on your services', films: take(sorted(newOnServices(watchable, services, now))), href: '/watchlist?changes=added'},
-    {id: 'free', title: 'Free', films: take(sorted(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS))))), href: '/watchlist?cost=free'},
+    {id: 'top', title: t('Top picks for tonight'), films: take(sorted(watchable.filter(film => tonightEnd && isRated(film) && endsBefore(film.runtime, now, tonightEnd))).slice(0, TOP_PICKS)), href: ''},
+    {id: 'new', title: t('New on your services'), films: take(sorted(newOnServices(watchable, services, now))), href: '/watchlist?changes=added'},
+    {id: 'free', title: t('Free'), films: take(sorted(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS))))), href: '/watchlist?cost=free'},
   ];
   if (!freeOnly) {
     const left = [...services].map(service => ({service, films: watchable.filter(film => offeredAs(film, service, ['flatrate']))}));
@@ -107,7 +108,7 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
       const row = left.shift();
       if (!row.films.length) break;
       rows.push({
-        id: `service:${row.service}`, title: `On ${row.service}`, service: row.service, films: take(sorted(row.films)),
+        id: `service:${row.service}`, title: t('On {service}', {service: row.service}), service: row.service, films: take(sorted(row.films)),
         href: `/watchlist?providers=${encodeURIComponent(row.service)}&cost=subscription`,
       });
     }
@@ -132,8 +133,8 @@ export function togetherRows(films, {services, members = 2, favorites = new Map(
   const watchable = watchableFor(films, {services, skip, chips, now, tonightEnd});
   const sorted = list => sortFilms(list, 'priority', {favorites});
   const rows = [
-    {id: 'both', title: members > 2 ? "On everyone's list" : 'On both lists', films: sorted(watchable.filter(film => film.group === 'both')), href: ''},
-    {id: 'one', title: members > 2 ? 'Some of you, unseen' : 'One of you, unseen', films: sorted(watchable.filter(film => film.group !== 'both')), href: ''},
+    {id: 'both', title: members > 2 ? t("On everyone's list") : t('On both lists'), films: sorted(watchable.filter(film => film.group === 'both')), href: ''},
+    {id: 'one', title: members > 2 ? t('Some of you, unseen') : t('One of you, unseen'), films: sorted(watchable.filter(film => film.group !== 'both')), href: ''},
   ];
   return {rows, available: watchable};
 }
