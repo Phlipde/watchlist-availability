@@ -48,7 +48,7 @@
     <h3 class="h5">{{ t("Errors in the last 7 days") }}</h3>
     {% if status.errors %}
     <ul class="meta" id="recent-errors">
-      {% for error in status.errors %}<li>{{ error.ago }}: <span class="pill status-{{ error.status if error.status in ('error', 'interrupted') else 'error' }}">{{ error.status }}</span>{% if error.message and error.status in ('error', 'interrupted') %} {{ error.message }}{% endif %}{% if error.failed %} · {{ plural(error.failed|length, one="{n} film failed", other="{n} films failed") }}{% endif %}</li>
+      {% for error in status.errors %}<li>{{ error.ago }}: <span class="pill status-{{ error.status if error.status in ('error', 'interrupted') else 'error' }}">{{ error.status_text }}</span>{% if error.message and error.status in ('error', 'interrupted') %} {{ error.message }}{% endif %}{% if error.failed %} · {{ plural(error.failed|length, one="{n} film failed", other="{n} films failed") }}{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -124,7 +124,7 @@
             <td class="time" data-time="{{ job.started_at }}"></td>
             <td>{{ {'manual': t('page'), 'schedule': t('schedule'), 'resume': t('after restart')}.get(job.trigger, job.trigger) }}</td>
             <td>{{ job.country }}</td>
-            <td><span class="pill status-{{ job.status }}">{{ job.status }}</span>{% if job.reused %} · {{ t("reused") }}{% endif %}{% if job.status in ('error', 'interrupted') and job.message %}<br><small>{{ job.message }}</small>{% endif %}</td>
+            <td><span class="pill status-{{ job.status }}">{{ job.status_text }}</span>{% if job.reused %} · {{ t("reused") }}{% endif %}{% if job.status in ('error', 'interrupted') and job.message %}<br><small>{{ job.message }}</small>{% endif %}</td>
             <td>{{ job.duration_seconds }} s</td>
             <td>{{ job.completed }}/{{ job.total }}</td>
             <td>{{ job.available }}</td>
