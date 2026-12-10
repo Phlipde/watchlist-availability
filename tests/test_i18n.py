@@ -28,6 +28,10 @@ GERMAN_COMPLETE = {
     "templates/tile.html",
     "templates/partials/base_extra.html",
     "static/js/copy-link.js",
+    "static/js/search.js",
+    "static/js/search-match.js",
+    "static/js/recent.js",
+    "static/js/own-list.js",
 }
 
 
