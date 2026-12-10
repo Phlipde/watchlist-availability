@@ -218,6 +218,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     picked.add(filmKey(film));
     sessionStorage.setItem('pickedFilms', JSON.stringify([...picked]));
     showFilmDetails(filmKey(film), opener);
+    // A pick is not a place in the rows: no previous / next film (showFilmDetails shows them again for the next film).
+    document.querySelector('#film-details-modal .drawer-nav').hidden = true;
     // The drawer covers the button, so the reason and "Pick another" sit inside it.
     const where = includedOn(film, togetherMode()?.own || state.selected);
     const reason = pickReason(film, where ? t('on {service}', {service: where}) : '', members().length > 2 ? t("On everyone's list") : undefined, {favorites: state.favorites, gone});
