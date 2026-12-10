@@ -257,13 +257,19 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
     @app.context_processor
     def header_context():
         """The header is the same on every page: profile, country and the state of the data."""
-        if request.endpoint in auth.VOTE:  # the vote page shows nothing of a profile
-            return {}
+        if request.endpoint in auth.VOTE:  # a guest: no profile, the browser's language only
+            guest = i18n.pick_language(request.headers.get("Accept-Language"))
+            return {
+                "lang": guest,
+                "i18n_catalog": i18n.catalog(guest),
+                "t": template_t(guest),
+                "plural": template_plural(guest),
+            }
         s = active_settings(settings)
-        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time())
+        lang = active_language(settings)
+        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time(), lang)
         # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
         seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
-        lang = active_language(settings)
         return {
             "lang": lang,
             "languages": i18n.LANGUAGES,

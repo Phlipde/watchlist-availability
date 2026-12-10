@@ -28,23 +28,35 @@ SORTS = [
 ]
 
 
-def ago_text(seconds: float) -> str:
+def ago_text(seconds: float, lang: str = "en") -> str:
     """ "12 min ago", "3 h ago" or "4 days ago", the same words as ago() in static/js/ui.js."""
     minutes = int(seconds // 60)
     if minutes < 1:
-        return "just now"
+        return i18n.t("just now", lang)
     if minutes < 60:
-        return f"{minutes} min ago"
-    return f"{minutes // 60} h ago" if minutes < 48 * 60 else f"{minutes // 1440} days ago"
+        return i18n.t("{n} min ago", lang, n=minutes)
+    if minutes < 48 * 60:
+        return i18n.t("{n} h ago", lang, n=minutes // 60)
+    return i18n.t("{n} days ago", lang, n=minutes // 1440)
 
 
-def short_date(seconds: float) -> str:
-    """ "29 Nov", the same as shortDate() in static/js/ui.js (strftime's %-d does not work on Windows)."""
+# Short month names as Intl.DateTimeFormat writes them (de-DE "29. Nov.", pl-PL "29 lis"), so the
+# server's header reads like shortDate() in static/js/ui.js; strftime's %b follows the machine's locale.
+_MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.".split(),
+    "pl": "sty lut mar kwi maj cze lip sie wrz paź lis gru".split(),
+}
+
+
+def short_date(seconds: float, lang: str = "en") -> str:
+    """ "29 Nov" ("29. Nov." in German), the same as shortDate() in static/js/ui.js."""
     moment = time.localtime(seconds)
-    return f"{moment.tm_mday} {time.strftime('%b', moment)}"
+    month = _MONTHS.get(lang, _MONTHS["en"])[moment.tm_mon - 1]
+    return f"{moment.tm_mday}. {month}" if lang == "de" else f"{moment.tm_mday} {month}"
 
 
-def sync_status(store: Store, country: str, profile_id: int, now: float) -> tuple[str, str]:
+def sync_status(store: Store, country: str, profile_id: int, now: float, lang: str = "en") -> tuple[str, str]:
     """The header's sync dot and words, the same as updateSyncLabel in static/js/scan-flow.js."""
     created = store.latest_scan_created(country, profile_id=profile_id)
     finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
@@ -52,14 +64,16 @@ def sync_status(store: Store, country: str, profile_id: int, now: float) -> tupl
     if last and last["status"] == "error":
         return (
             "error",
-            f"Last scan failed · data from {short_date(created)}" if created else "Last scan failed",
+            i18n.t("Last scan failed · data from {date}", lang, date=short_date(created, lang))
+            if created
+            else i18n.t("Last scan failed", lang),
         )
     if created is None:
-        return "stale", "Not synced yet"
-    age = now - created
-    return (
-        ("stale", f"Out of date · {ago_text(age)}") if age > 24 * 3600 else ("ok", f"Synced {ago_text(age)}")
-    )
+        return "stale", i18n.t("Not synced yet", lang)
+    ago = ago_text(now - created, lang)
+    if now - created > 24 * 3600:
+        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago)
+    return "ok", i18n.t("Synced {ago}", lang, ago=ago)
 
 
 ERROR_DAYS = 7

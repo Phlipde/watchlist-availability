@@ -19,5 +19,14 @@
   "Offline": "Offline",
   "You seem to be in {country}. Show what you can watch there?": "Wygląda na to, że jesteś w kraju: {country}. Pokazać, co możesz tam obejrzeć?",
   "Switch to {country}": "Przełącz na {country}",
-  "Keep {country}": "Zostaw {country}"
+  "Keep {country}": "Zostaw {country}",
+  "just now": "przed chwilą",
+  "{n} min ago": "{n} min temu",
+  "{n} h ago": "{n} godz. temu",
+  "{n} days ago": "{n} dni temu",
+  "Last scan failed · data from {date}": "Ostatnie skanowanie nieudane · dane z {date}",
+  "Last scan failed": "Ostatnie skanowanie nieudane",
+  "Not synced yet": "Jeszcze nie zsynchronizowano",
+  "Out of date · {ago}": "Nieaktualne · {ago}",
+  "Synced {ago}": "Zsynchronizowano {ago}"
 }

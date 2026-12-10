@@ -1,6 +1,6 @@
 // The country picker (partials/country-picker.html): a menu with a search field and one flag per country.
 // countryMatches is pure (tested in node); the rest runs only when a page calls it.
-import {lang} from './i18n.js';
+import {lang, t} from './i18n.js';
 
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -19,7 +19,7 @@ const jsonRequest = (method, body) => ({method, headers: {'Content-Type': 'appli
 export async function saveCountry(code) {
   const response = await fetch('/api/settings', jsonRequest('PUT', {country: code}));
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'Could not save the country.');
+  if (!response.ok) throw new Error(data.error || t('Could not save the country.'));
   return data;
 }
 
@@ -54,7 +54,7 @@ export function initCountryPicker(root, {onPick}) {
     const summary = root.querySelector('summary');
     summary.querySelector('img').src = `/static/flags/${code.toLowerCase()}.svg`;
     summary.querySelector('.country-code').textContent = code;
-    summary.setAttribute('aria-label', `Country: ${names.of(code) || code}. Change country`);
+    summary.setAttribute('aria-label', t('Country: {country}. Change country', {country: names.of(code) || code}));
     options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.code === code)));
   };
   const list = root.querySelector('.country-list');
