@@ -1,4 +1,5 @@
 // Pure filtering over the film data. No DOM access, so it can be tested with `node --test`.
+import {t} from './i18n.js';
 import {linkMatches} from './link-filters.js';
 
 export const SECTION_KINDS = {
@@ -144,8 +145,8 @@ export function baseCounts(films, unavailable, today) {
 
 // The groups counted apart, in the same words on every page (" · +4 coming soon · +18 to check"; partials/base_extra.html).
 export function baseExtra(comingSoon, toCheck, link = true) {
-  const check = link ? `<a href="/settings/matches">+${toCheck} to check</a>` : `+${toCheck} to check`;
-  return [comingSoon ? `+${comingSoon} coming soon` : '', toCheck ? check : ''].filter(Boolean).map(part => ` · ${part}`).join('');
+  const check = link ? `<a href="/settings/matches">${t('+{n} to check', {n: toCheck})}</a>` : t('+{n} to check', {n: toCheck});
+  return [comingSoon ? t('+{n} coming soon', {n: comingSoon}) : '', toCheck ? check : ''].filter(Boolean).map(part => ` · ${part}`).join('');
 }
 
 // Matches to check of films on this list (and those TMDB did not find); as web/common.to_check_count.
@@ -254,11 +255,11 @@ export function relaxationCounts(films, filters, context, candidates) {
 export function searchReason(film, query) {
   if (!query || String(film.title || '').toLowerCase().includes(query)) return '';
   const hit = values => (values || []).find(value => String(value).toLowerCase().includes(query));
-  if (film.director && String(film.director).toLowerCase().includes(query)) return `Director: ${film.director}`;
+  if (film.director && String(film.director).toLowerCase().includes(query)) return t('Director: {name}', {name: film.director});
   const actor = hit(film.cast);
-  if (actor) return `Cast: ${actor}`;
+  if (actor) return t('Cast: {name}', {name: actor});
   const keyword = hit(film.keywords);
-  return keyword ? `Keyword: ${keyword}` : '';
+  return keyword ? t('Keyword: {word}', {word: keyword}) : '';
 }
 
 export function filterFilms(films, unavailable, filters, context) {

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#101412">
   <link rel="icon" href="/static/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>{{ 'Tonight' if view == 'tonight' else 'Watchlist' }} · Watchlist Availability</title>
+  <title>{{ t('Tonight') if view == 'tonight' else t('Watchlist') }} · Watchlist Availability</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
@@ -17,26 +17,26 @@
   {% for name in ['abroad', 'bar-fit', 'bestway', 'bulk-select', 'catalog', 'changes-tab', 'compare', 'country-hint', 'country-picker', 'deadlines', 'drawer', 'endtime', 'events', 'film-details', 'film-flags', 'film-meta', 'filter-panels', 'filterbar', 'filtering', 'filters', 'gridnav', 'icons', 'keyboard-nav', 'keyword', 'link-filters', 'logo-stack', 'moods', 'owners', 'phone-sheet', 'places', 'popovers', 'problems', 'register-sw', 'rendering', 'saved-views', 'scan-flow', 'scans', 'search', 'search-match', 'service-picker', 'similar', 'state', 'statistics', 'toast', 'tonight-page', 'ui'] %}<link rel="modulepreload" href="{{ url_for('static', filename='js/' ~ name ~ '.js') }}">{% endfor %}
 </head>
 <body class="view-{{ view }}" data-profile="{{ active_profile.id }}">
-  <a class="skip-link" href="#results">Skip to films</a>
+  <a class="skip-link" href="#results">{{ t("Skip to films") }}</a>
 
   <main>
   {% include "partials/header.html" %}
-  <h1 class="visually-hidden">{{ "Tonight" if view == "tonight" else "Watchlist" }}</h1>
-    <div class="state-banner" id="state-banner" role="status" hidden><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long"></span><span class="state-short" id="state-short"></span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">Scan again</button><a class="film-link" id="state-link" href="/settings/data" hidden></a><button class="banner-close" id="state-dismiss" type="button" aria-label="Dismiss" title="Dismiss for this session"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
+  <h1 class="visually-hidden">{{ t("Tonight") if view == "tonight" else t("Watchlist") }}</h1>
+    <div class="state-banner" id="state-banner" role="status" hidden><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long"></span><span class="state-short" id="state-short"></span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">{{ t("Scan again") }}</button><a class="film-link" id="state-link" href="/settings/data" hidden></a><button class="banner-close" id="state-dismiss" type="button" aria-label="{{ t('Dismiss') }}" title="{{ t('Dismiss for this session') }}"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
     <div class="workspace">
       <section>
         {% if view == 'tonight' %}{% include "partials/tonight.html" %}{% endif %}
         {# The watchlist's controls stay in the page on Tonight too (hidden): app.js wires them either way. #}
         <div id="watchlist-view"{% if view == 'tonight' %} hidden{% endif %}>
-        <div class="phone-filters"><button class="btn btn-outline-secondary tools-toggle" id="tools-toggle" type="button" aria-controls="film-filters" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filters<span id="tools-count"></span></button></div>
+        <div class="phone-filters"><button class="btn btn-outline-secondary tools-toggle" id="tools-toggle" type="button" aria-controls="film-filters" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> {{ t("Filters") }}<span id="tools-count"></span></button></div>
         <div class="watch-bar">
         {% include "partials/film-filters.html" %}
         {% include "partials/result-tools.html" %}
         </div>
         {% include "partials/results.html" %}
         {# Select mode (bulk-select.js moves the button beside the view switch). #}
-        <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="Select several films to hide, set aside or favorite"><i class="ti ti-checkbox" aria-hidden="true"></i><span class="select-label"> Select</span></button>
-        <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="Selected films" hidden><button class="btn btn-ghost btn-icon" id="select-cancel" type="button" aria-label="Cancel selection" title="Cancel selection"><i class="ti ti-x" aria-hidden="true"></i></button><span id="select-count" aria-live="polite">0 selected</span><button class="btn btn-sm btn-outline-secondary" id="select-all" type="button">Select all shown</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">Hide</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">Not now</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">Favorite</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="compare" title="Compare 2 to 4 films">Compare</button></div>
+        <button class="btn btn-ghost select-toggle" id="select-toggle" type="button" aria-pressed="false" hidden title="{{ t('Select several films to hide, set aside or favorite') }}"><i class="ti ti-checkbox" aria-hidden="true"></i><span class="select-label"> {{ t("Select") }}</span></button>
+        <div class="compare-bar select-bar" id="select-bar" role="region" aria-label="{{ t('Selected films') }}" hidden><button class="btn btn-ghost btn-icon" id="select-cancel" type="button" aria-label="{{ t('Cancel selection') }}" title="{{ t('Cancel selection') }}"><i class="ti ti-x" aria-hidden="true"></i></button><span id="select-count" aria-live="polite">{{ t("{n} selected", n=0) }}</span><button class="btn btn-sm btn-outline-secondary" id="select-all" type="button">{{ t("Select all shown") }}</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="watched">{{ t("Hide") }}</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="not_now">{{ t("Not now") }}</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="favorite">{{ t("Favorite") }}</button><button class="btn btn-sm btn-outline-secondary" type="button" data-bulk="compare" title="{{ t('Compare 2 to 4 films') }}">{{ t("Compare") }}</button></div>
         {% include "partials/statistics.html" %}
         </div>
       </section>

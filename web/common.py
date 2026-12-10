@@ -13,18 +13,48 @@ from watchlist_app.store import Store
 
 # The sorts of the filter bar, default first; static/js/filtering.js sortFilms implements them.
 SORTS = [
-    ("priority", "Priority", "Best rated", "Favorites first, then the Letterboxd rating."),
-    ("letterboxd", "Letterboxd rating", "Best rated", "Highest average rating on Letterboxd first."),
-    ("rating", "TMDB rating", "Best rated", "Highest TMDB score first."),
-    ("popularity", "Popularity", "By film", "Most popular on TMDB first."),
-    ("runtime", "Shortest first", "By film", "Shortest runtime first."),
-    ("year-desc", "Newest first", "By film", "Latest release year first."),
-    ("title", "A–Z", "By film", "Alphabetical by title."),
-    ("recent", "Recently added", "By availability", "Last added to your Letterboxd watchlist first."),
-    ("oldest", "Longest on the list", "By availability", "First added to your Letterboxd watchlist first."),
-    ("new", "Newly added", "By availability", "Newest on one of your services first."),
-    ("services", "Most of your services", "By availability", "Films on more of your ticked services first."),
-    ("random", "Random", "Other", "Shuffled; the order stays while you browse."),
+    (
+        "priority",
+        i18n.t("Priority"),
+        i18n.t("Best rated"),
+        i18n.t("Favorites first, then the Letterboxd rating."),
+    ),
+    (
+        "letterboxd",
+        i18n.t("Letterboxd rating"),
+        i18n.t("Best rated"),
+        i18n.t("Highest average rating on Letterboxd first."),
+    ),
+    ("rating", i18n.t("TMDB rating"), i18n.t("Best rated"), i18n.t("Highest TMDB score first.")),
+    ("popularity", i18n.t("Popularity"), i18n.t("By film"), i18n.t("Most popular on TMDB first.")),
+    ("runtime", i18n.t("Shortest first"), i18n.t("By film"), i18n.t("Shortest runtime first.")),
+    ("year-desc", i18n.t("Newest first"), i18n.t("By film"), i18n.t("Latest release year first.")),
+    ("title", i18n.t("A–Z"), i18n.t("By film"), i18n.t("Alphabetical by title.")),
+    (
+        "recent",
+        i18n.t("Recently added"),
+        i18n.t("By availability"),
+        i18n.t("Last added to your Letterboxd watchlist first."),
+    ),
+    (
+        "oldest",
+        i18n.t("Longest on the list"),
+        i18n.t("By availability"),
+        i18n.t("First added to your Letterboxd watchlist first."),
+    ),
+    (
+        "new",
+        i18n.t("Newly added"),
+        i18n.t("By availability"),
+        i18n.t("Newest on one of your services first."),
+    ),
+    (
+        "services",
+        i18n.t("Most of your services"),
+        i18n.t("By availability"),
+        i18n.t("Films on more of your ticked services first."),
+    ),
+    ("random", i18n.t("Random"), i18n.t("Other"), i18n.t("Shuffled; the order stays while you browse.")),
 ]
 
 

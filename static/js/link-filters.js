@@ -1,6 +1,7 @@
 // Filters that only links set (the stats page uses them): best way to watch, a person, a film series.
 // The old ?runtimeMin= is read into the runtime filter's ?min= (filterbar.js).
 // They live in the address, show as chips with a small x and are cleared by "Clear filters". Pure functions.
+import {t} from './i18n.js';
 import {AVAILABILITY, AVAILABILITY_LABEL} from './statistics.js';
 
 export const emptyLink = () => ({availability: [], person: '', collection: ''});
@@ -27,9 +28,9 @@ export function writeLink(link, searchParams) {
 // [{key, text}] for the chips.
 export function linkChips(link) {
   return [
-    ...(link.availability.length ? [{key: 'availability', text: `Best way: ${link.availability.length === AVAILABILITY.length ? 'any' : link.availability.map(kind => AVAILABILITY_LABEL[kind]).join(' or ')}`}] : []),
-    ...(link.person ? [{key: 'person', text: `Person: ${link.person}`}] : []),
-    ...(link.collection ? [{key: 'collection', text: `Series: ${link.collection}`}] : []),
+    ...(link.availability.length ? [{key: 'availability', text: t('Best way: {way}', {way: link.availability.length === AVAILABILITY.length ? t('any') : link.availability.map(kind => AVAILABILITY_LABEL[kind]).reduce((a, b) => t('{a} or {b}', {a, b}))})}] : []),
+    ...(link.person ? [{key: 'person', text: t('Person: {name}', {name: link.person})}] : []),
+    ...(link.collection ? [{key: 'collection', text: t('Series: {name}', {name: link.collection})}] : []),
   ];
 }
 

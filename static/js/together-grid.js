@@ -1,5 +1,6 @@
 // The watchlist grid in Together (/watchlist?together=2,3): your list merged with the other profiles' lists
 // (/api/together), the members' services ticked, whose each service is on the logos. "Back to my list" leaves it.
+import {t} from './i18n.js';
 import {ownerText, ownersOf, whose} from './owners.js';
 import {escapeHtml} from './ui.js';
 
@@ -35,10 +36,10 @@ export function createTogetherGrid({state, view, filterBar, populateGenres, rend
     }
     const others = members().slice(1);
     // The source line names whose lists these are, not only your Letterboxd name.
-    document.getElementById('source-name').textContent = `Lists of ${members().map(member => member.name).join(', ')}`;
+    document.getElementById('source-name').textContent = t('Lists of {names}', {names: members().map(member => member.name).join(', ')});
     const missing = others.filter(member => (data.missing || []).includes(member.id));
-    element.innerHTML = `Together with ${escapeHtml(others.map(member => member.name).join(', '))} · <a class="film-link" href="${escapeHtml(myListHref(location.href))}">Back to my list</a>`
-      + missing.map(member => ` · ${escapeHtml(member.name)} has no recent scan for ${escapeHtml(country())} — their list may be out of date.`).join('');
+    element.innerHTML = `${escapeHtml(t('Together with {names}', {names: others.map(member => member.name).join(', ')}))} · <a class="film-link" href="${escapeHtml(myListHref(location.href))}">${escapeHtml(t('Back to my list'))}</a>`
+      + missing.map(member => ` · ${escapeHtml(t('{name} has no recent scan for {country} — their list may be out of date.', {name: member.name, country: country()}))}`).join('');
   }
   function apply() {
     state.films = data.results;
@@ -66,10 +67,10 @@ export function createTogetherGrid({state, view, filterBar, populateGenres, rend
       .then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then(answer => {
         if (loadedFor !== wanted || !ids.length) return;
-        if (!answer.available) { leave('Your list has no scan yet. Showing your list.'); return; }
+        if (!answer.available) { leave(t('Your list has no scan yet. Showing your list.')); return; }
         data = answer;
         apply();
-      }, () => { if (loadedFor === wanted) leave('Together could not load. Showing your list.'); });
+      }, () => { if (loadedFor === wanted) leave(t('Together could not load. Showing your list.')); });
     return true;
   }
   const on = () => ids.length > 0 && data !== null;
