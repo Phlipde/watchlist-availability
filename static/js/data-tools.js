@@ -108,8 +108,8 @@ button?.addEventListener('click', async () => {
   const response = await fetch('/api/greyouts/reset', {method: 'POST'});
   if (response.ok) {
     const done = await response.json();
-    const parts = [plural(done.flags, {one: '{n} film unhidden', other: '{n} films unhidden'})];
-    if (done.favorites) parts.push(plural(done.favorites, {one: '{n} favorite set back to Plan', other: '{n} favorites set back to Plan'}));
+    const parts = [plural(done.flags, {one: '{n} films unhidden', other: '{n} films unhidden'})];
+    if (done.favorites) parts.push(plural(done.favorites, {one: '{n} favorites set back to Plan', other: '{n} favorites set back to Plan'}));
     text.textContent = t('Reset: {details}.', {details: parts.join(', ')});
     button.disabled = true;
     showList();

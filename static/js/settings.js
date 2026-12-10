@@ -142,7 +142,7 @@ document.getElementById('backup-file')?.addEventListener('change', async event =
   event.target.value = '';
   if (!response.ok) return show('backup-message', data.error || t('Could not restore the backup.'), true);
   const counts = data.imported;
-  const skipped = counts.skipped ? ` ${plural(counts.skipped, {one: '{n} unusable entry was skipped.', other: '{n} unusable entries were skipped.'})}` : '';
+  const skipped = counts.skipped ? ` ${plural(counts.skipped, {one: '{n} unusable entries were skipped.', other: '{n} unusable entries were skipped.'})}` : '';
   const restored = t('Restored: {favorites} favorites, {changes} changes, {scans} scans.', counts);
   show('backup-message', `${restored}${skipped} ${t('Reloading…')}`);
   setTimeout(() => location.reload(), 1200);
