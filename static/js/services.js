@@ -1,4 +1,6 @@
 // Settings -> My services: ticking saves at once; "Undo" puts the previous list back.
+import {t} from './i18n.js';
+
 const root = document.getElementById('services-sections');
 const country = root.dataset.country;
 const boxes = () => [...root.querySelectorAll('input[type=checkbox]')];
@@ -23,7 +25,7 @@ async function save(names) {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({subscriptions_country: country, subscriptions: names}),
   });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Could not save.');
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t('Could not save.'));
 }
 
 root.addEventListener('change', async event => {
@@ -32,15 +34,15 @@ root.addEventListener('change', async event => {
   try {
     await save(names);
     saved = names;
-    say('Saved', async () => {
+    say(t('Saved'), async () => {
       await save(before);
       saved = before;
       boxes().forEach(box => { box.checked = before.includes(box.value); });
-      say('Undone');
+      say(t('Undone'));
     });
   } catch (error) {
     event.target.checked = !event.target.checked;  // the list on the page must match what is saved
-    say(error instanceof TypeError ? 'Could not reach the app.' : error.message);
+    say(error instanceof TypeError ? t('Could not reach the app.') : error.message);
   }
 });
 

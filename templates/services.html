@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>My services · Settings · Watchlist Availability</title>
+  <title>{{ t("My services") }} · {{ t("Settings") }} · Watchlist Availability</title>
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
@@ -16,22 +16,24 @@
 <body data-profile="{{ active_profile.id }}">
   {% include "partials/header.html" %}
   <main class="page">
-    <h1 class="page-title">Settings</h1>
+    <h1 class="page-title">{{ t("Settings") }}</h1>
     {% include "partials/settings-nav.html" %}
-    <p class="hint">The services you pay for or use for free in {{ country }}. Every page works from this list; the filter on the watchlist can only narrow it for a moment. Changes are saved as you tick. Prices, renewal dates and cancelling to an end date are on <a href="/subscriptions">Subscriptions</a>, where you can also add a service. The number next to a service counts every watchlist film it offers, also to rent or buy and also films your other services have.</p>
-    {% if not sections %}<p class="hint" id="services-empty">No services are known for {{ country }} yet. The first scan of this country loads them; then tick the ones you use.</p>{% elif not selected %}<p class="hint" id="services-empty">No services chosen for {{ country }} yet: tick the ones you use.</p>{% endif %}
-    <input class="form-control mb-3" id="services-find" type="search" placeholder="Find a service…" aria-label="Find a service">
+    {% set subs_link %}<a href="/subscriptions">{{ t("Subscriptions") }}</a>{% endset %}
+    <p class="hint">{{ t("The services you pay for or use for free in {country}.", country=country) }} {{ t("Every page works from this list; the filter on the watchlist can only narrow it for a moment.") }} {{ t("Changes are saved as you tick.") }} {{ t("Prices, renewal dates and cancelling to an end date are on {link}, where you can also add a service.", link=subs_link) }} {{ t("The number next to a service counts every watchlist film it offers, also to rent or buy and also films your other services have.") }}</p>
+    {% if not sections %}<p class="hint" id="services-empty">{{ t("No services are known for {country} yet. The first scan of this country loads them; then tick the ones you use.", country=country) }}</p>{% elif not selected %}<p class="hint" id="services-empty">{{ t("No services chosen for {country} yet: tick the ones you use.", country=country) }}</p>{% endif %}
+    <input class="form-control mb-3" id="services-find" type="search" placeholder="{{ t('Find a service…') }}" aria-label="{{ t('Find a service') }}">
     <div id="services-sections" data-country="{{ country }}">
+      {% set section_names = {"My subscriptions": t("My subscriptions"), "Free and ad-supported": t("Free and ad-supported"), "Subscriptions": t("Subscriptions"), "Rental shops": t("Rental shops"), "Amazon Channels": t("Amazon Channels"), "More services": t("More services")} %}
       {% for title, names, opened in sections %}
       <details class="settings-group" data-section="{{ title }}"{% if opened %} open{% endif %}>
-        <summary>{{ title }} <span class="pill pill-neutral">{{ names|length }}</span></summary>
+        <summary>{{ section_names.get(title, title) }} <span class="pill pill-neutral">{{ names|length }}</span></summary>
         <ul class="service-list">
           {% for name in names %}<li><label class="service-row"><input type="checkbox" value="{{ name }}"{% if name in selected %} checked{% endif %}>{% if logos.get(name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[name] }}" alt="" loading="lazy">{% else %}<span class="provider-logo"></span>{% endif %}<span class="service-name">{{ name }}</span><span class="option-count">{{ counts.get(name, 0) }}</span></label></li>{% endfor %}
         </ul>
       </details>
       {% endfor %}
     </div>
-    <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>Undo</button></div>
+    <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>{{ t("Undo") }}</button></div>
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/services.js') }}" type="module"></script>
