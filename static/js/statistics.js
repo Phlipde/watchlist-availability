@@ -23,10 +23,10 @@ const kindsOf = film => Object.values(film.providers || {}).flat();
 export const AVAILABILITY = ['own_subscription', 'free', 'ads', 'other_subscription', 'rent_buy', 'coming_soon', 'unavailable'];
 
 // own_subscription: free, ad-supported or subscription on a service you have; then free, ads, a subscription you
-// do not have, rent or buy; no offer at all: coming soon (future release date) or unavailable.
+// do not have, rent (maybe also buy); no offer to stream or rent: coming soon (future release date) or unavailable.
 export const AVAILABILITY_LABEL = {
   own_subscription: t('On your services (incl. free ones)'), free: t('Free elsewhere'), ads: t('Free with ads elsewhere'), other_subscription: t('In a subscription you do not have'),
-  rent_buy: t('Rent or buy only'), coming_soon: t('Coming soon'), unavailable: t('Not available'),
+  rent_buy: t('Rent only'), coming_soon: t('Coming soon'), unavailable: t('Not available'),
 };
 
 // `own` holds service groups (a Netflix subscription covers every Netflix plan).
@@ -37,7 +37,8 @@ export function bestAvailability(film, own, today) {
   if (kinds.includes('free')) return 'free';
   if (kinds.includes('ads')) return 'ads';
   if (kinds.includes('flatrate')) return 'other_subscription';
-  if (kinds.some(kind => kind === 'rent' || kind === 'buy')) return 'rent_buy';
+  // Buying alone is not streaming: the scan files a buy-only film as not available (results.py, base.py).
+  if (kinds.includes('rent')) return 'rent_buy';
   return [film.cinema_date, film.home_date].some(date => date && date >= today) ? 'coming_soon' : 'unavailable';
 }
 

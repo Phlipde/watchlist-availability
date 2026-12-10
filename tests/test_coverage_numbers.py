@@ -1,6 +1,9 @@
 """One truth for the coverage numbers: headline, bar, planner and "Not on your services" agree."""
 
-from watchlist_app import costs
+import json
+from pathlib import Path
+
+from watchlist_app import base, costs
 
 
 def film(title, **providers):
@@ -48,3 +51,15 @@ def test_not_on_your_services_names_the_part_in_a_subscription_you_do_not_have()
 
 def test_whole_percents_can_share_out_a_part():
     assert costs.whole_percents([144, 35], 39) == [31, 8]
+
+
+def test_subscriptions_counts_match_the_stats_page():
+    # The same data set is checked against the stats page in tests/js/statistics.test.mjs.
+    case = json.loads((Path(__file__).parent / "count_agreement_cases.json").read_text(encoding="utf-8"))
+    counts = base.base_counts(case, today=case["today"])
+    coverage = costs.overview(case["results"], case["subscriptions"], {}, counts["not_available"])["coverage"]
+    films = {item["id"]: item["films"] for item in coverage["segments"]}
+    expected = case["expected"]
+    assert (counts["watchlist"], counts["coming_soon"]) == (expected["watchlist"], expected["coming_soon"])
+    assert (coverage["total"], coverage["covered"]) == (expected["watchlist"], expected["covered"])
+    assert (films["rent"], films["other"]) == (expected["rent_only"], expected["not_on_your_services"])
