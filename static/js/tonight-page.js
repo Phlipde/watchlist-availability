@@ -75,9 +75,23 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
   }
   // Favorites come first in every row (sortFilms 'priority'); say so when the row has one.
   const favoritesFirst = row => (row.films.some(film => state.favorites.has(filmKey(film))) ? `<span class="row-hint">${escapeHtml(t('Favorites first'))}</span>` : '');
-  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.films.length}</span></h2>${favoritesFirst(row)}${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">${escapeHtml(t('See all'))}</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="${escapeHtml(t('Scroll {title} back', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="${escapeHtml(t('Scroll {title} on', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
+  const rowHtml = (row, card) => `<section class="film-row" aria-labelledby="row-${escapeHtml(row.id)}"><div class="film-row-head"><h2 id="row-${escapeHtml(row.id)}">${escapeHtml(row.title)} <span class="row-count">${row.total ?? row.films.length}</span></h2>${favoritesFirst(row)}${row.href ? `<a class="film-link" href="${escapeHtml(row.href)}">${escapeHtml(t('See all'))}</a>` : ''}</div><div class="row-scroller"><button class="row-arrow row-prev" type="button" aria-label="${escapeHtml(t('Scroll {title} back', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><div class="row-track films">${row.films.slice(0, 24).map(card).join('')}</div><button class="row-arrow row-next" type="button" aria-label="${escapeHtml(t('Scroll {title} on', {title: row.title}))}" tabindex="-1"><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div></section>`;
   // The service logos under the context line link to the grid filtered to that service (service-links.js).
   const logoOptions = () => ({logos: window.WATCHLIST_CONFIG.providerLogos || {}, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl || ''});
+  // Logos, Together and "Fits tonight" share one strip that scrolls sideways on a phone; the cut edges fade.
+  const strip = document.getElementById('tonight-strip');
+  const fadeStrip = () => {
+    if (!strip) return;
+    strip.classList.toggle('fade-start', strip.scrollLeft > 4);
+    strip.classList.toggle('fade-end', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 4);
+  };
+  strip?.addEventListener('scroll', fadeStrip, {passive: true});
+  addEventListener('resize', fadeStrip);
+  function showServiceLinks(html) {
+    const slot = document.getElementById('tonight-services');
+    if (slot) slot.innerHTML = html;
+    fadeStrip();
+  }
   // Together replaces the rows with "On both lists" and "One of you, unseen"; abroad and "Recently gone" are yours alone.
   function renderTogether(context) {
     const box = document.getElementById('tonight-rows');
@@ -91,8 +105,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     tonightAvailable = available;
     both.href = one.href = `/watchlist?together=${togetherIds().join(',')}`;  // the grid in Together
     const ownersOfService = service => { const owners = ownersFor(service); return {owners, text: ownerText(owners, members()[0]?.id)}; };
-    document.getElementById('context-text').innerHTML = t('{films} available on the {services} you have between you', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(services.size)}</a>`})
-      + serviceLinksHtml(services, available, {...logoOptions(), togetherIds: togetherIds(), ownersOf: ownersOfService});
+    document.getElementById('context-text').innerHTML = t('{films} available on the {services} you have between you', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(services.size)}</a>`});
+    showServiceLinks(serviceLinksHtml(services, available, {...logoOptions(), togetherIds: togetherIds(), ownersOf: ownersOfService}));
     const cardContext = {...context, selected: services, whose: togetherMode()?.whose, ownersOf: ownersOfService};
     const card = film => filmCard(film, 'Paid', cardContext);
     const onList = together.together.groups.both.length > 0;
@@ -143,8 +157,8 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const list = sortFilms(abroadCandidates(shown).filter(film => checks.every(check => check(film, {services: state.selected, now: Date.now() / 1000, tonightEnd}))), 'priority', {favorites: state.favorites});
       if (list.length) rows.push({id: 'abroad', title: t('On your services abroad'), films: list, href: '/watchlist?where=abroad'});
     }
-    document.getElementById('context-text').innerHTML = t('{films} available on {services}', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(state.selected.size)}</a>`}) + (state.lastScan ? ` · ${escapeHtml(t('synced {time}', {time: ago(state.lastScan)}))}` : '')
-      + serviceLinksHtml(state.selected, available, logoOptions());
+    document.getElementById('context-text').innerHTML = t('{films} available on {services}', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(state.selected.size)}</a>`}) + (state.lastScan ? ` · ${escapeHtml(t('synced {time}', {time: ago(state.lastScan)}))}` : '');
+    showServiceLinks(serviceLinksHtml(state.selected, available, logoOptions()));
     // Films that left a ticked service lately, with the service names ("Just left", the Top picks' reason line).
     const gone = recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000);
     const goneFrom = new Map(gone.map(entry => [entry.key, entry.providers]));

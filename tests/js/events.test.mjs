@@ -58,6 +58,8 @@ test('tonight rows: new, free, one per subscription by size, each film once; chi
   ]);
   assert.equal(available.length, 3);
   assert.equal(rows[2].href, '/watchlist?providers=Netflix&cost=subscription');
+  // The count is what "See all" opens: Alien sits in Free, but "On Netflix" still counts it.
+  assert.deepEqual(rows.map(row => row.total), [1, 1, 2]);
   const short = tonightRows(films, {services, chips: new Set(['tonight', 'rated']), now: NOW}).rows;
   assert.deepEqual(short.map(row => [row.title, titles(row.films)]), [['Free', ['Alien']]]);
   assert.deepEqual(tonightRows(films, {services, chips: new Set(['free']), now: NOW}).rows.map(row => row.title), ['Free']);
