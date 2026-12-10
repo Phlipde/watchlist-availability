@@ -8,6 +8,7 @@ import datetime
 
 from .base import base_counts, service_group
 from .costs import WATCH_KINDS
+from .i18n import month_label
 
 # shortcut: a sentinel "service" in service_history instead of a new table (no migration); a real
 # provider never has this name, and readers of the history look services up by name.
@@ -30,8 +31,8 @@ def coverage_counts(
     return base_counts({"results": results, "unavailable": unavailable})["watchlist"], covered
 
 
-def _label(month: str) -> str:
-    return f"{datetime.date(int(month[:4]), int(month[5:7]), 1):%b %Y}"
+def _label(month: str, language: str = "en") -> str:
+    return month_label(datetime.date(int(month[:4]), int(month[5:7]), 1), language)
 
 
 def _by_month(rows: list[dict]) -> dict[str, dict]:
@@ -42,7 +43,9 @@ def _by_month(rows: list[dict]) -> dict[str, dict]:
     return months
 
 
-def monthly_trends(history: dict[str, list[dict]], seen: list[dict], subscriptions: list[str]) -> dict:
+def monthly_trends(
+    history: dict[str, list[dict]], seen: list[dict], subscriptions: list[str], language: str = "en"
+) -> dict:
     """history: store.service_history; seen: store.list_seen rows; subscriptions: the own services now.
 
     Each trend holds a list of months; fewer than two months means "not enough data yet".
@@ -50,7 +53,7 @@ def monthly_trends(history: dict[str, list[dict]], seen: list[dict], subscriptio
     watchlist = _by_month(history.get(WATCHLIST_ROW, []))
     coverage = [
         {
-            "label": _label(month),
+            "label": _label(month, language),
             "films": row["films"],
             "covered": row["only_here"],
             "percent": round(row["only_here"] / row["films"] * 100) if row["films"] else 0,
@@ -64,7 +67,7 @@ def monthly_trends(history: dict[str, list[dict]], seen: list[dict], subscriptio
     months = list(watchlist)
     growth = [
         {
-            "label": _label(month),
+            "label": _label(month, language),
             "added": watchlist[month]["films"] - watchlist[before]["films"],
             "seen": seen_by_month.get(month, 0),
         }
@@ -77,7 +80,7 @@ def monthly_trends(history: dict[str, list[dict]], seen: list[dict], subscriptio
             exclusives.append(
                 {
                     "service": name,
-                    "months": [(_label(month), row["only_here"]) for month, row in rows.items()],
+                    "months": [(_label(month, language), row["only_here"]) for month, row in rows.items()],
                     "now": list(rows.values())[-1]["only_here"],
                     "peak": max(row["only_here"] for row in rows.values()),
                 }

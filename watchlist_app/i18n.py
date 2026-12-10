@@ -7,6 +7,7 @@ Plural entries have the key `plural:` + the English "other" form and an object o
 
 import json
 import re
+from datetime import date
 from functools import cache
 from pathlib import Path
 
@@ -98,6 +99,20 @@ def plural(count: int, language: str = DEFAULT_LANGUAGE, *, one: str, other: str
         forms = found
     chosen = forms.get(plural_category(count, language)) or forms.get("other") or other
     return fill(str(chosen), {"n": count, **values})
+
+
+# Short month names as Intl.DateTimeFormat writes them (de-DE "Dez.", pl-PL "gru"); strftime's %b follows
+# the machine's locale, so the labels of the stats bars come from here.
+MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.".split(),
+    "pl": "sty lut mar kwi maj cze lip sie wrz paź lis gru".split(),
+}
+
+
+def month_label(day: date, language: str = DEFAULT_LANGUAGE) -> str:
+    """The month of a date as "Dec 2026" ("Dez. 2026", "gru 2026")."""
+    return f"{MONTHS.get(language, MONTHS['en'])[day.month - 1]} {day.year}"
 
 
 def pick_language(accept_language: str | None) -> str:

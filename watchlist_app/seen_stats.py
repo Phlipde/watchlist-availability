@@ -4,8 +4,12 @@ data of the Seen page (seen_archive)."""
 import datetime
 from collections import Counter
 
+from .i18n import month_label
 
-def seen_stats(entries: list[dict], details: dict[int, dict], today: datetime.date) -> dict:
+
+def seen_stats(
+    entries: list[dict], details: dict[int, dict], today: datetime.date, language: str = "en"
+) -> dict:
     """entries: store.list_seen rows; details: stored TMDB details by id (runtime and director fill gaps)."""
     rated = [entry["rating"] for entry in entries if entry["rating"]]
     minutes = sum(
@@ -16,7 +20,7 @@ def seen_stats(entries: list[dict], details: dict[int, dict], today: datetime.da
     for back in range(11, -1, -1):
         year, month = divmod(today.year * 12 + today.month - 1 - back, 12)
         first = datetime.date(year, month + 1, 1)
-        months.append((f"{first:%b %Y}", by_month[f"{first:%Y-%m}"], f"{first:%Y-%m}"))
+        months.append((month_label(first, language), by_month[f"{first:%Y-%m}"], f"{first:%Y-%m}"))
     directors = Counter(
         details[film]["director"]
         for film in {entry["tmdb_id"] for entry in entries}

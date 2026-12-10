@@ -79,18 +79,28 @@ def sync_status(store: Store, country: str, profile_id: int, now: float, lang: s
 ERROR_DAYS = 7
 
 
-def _syncs(jobs: list[dict], watched_at: float | None, catalog_at: float | None, now: float) -> list[dict]:
+def _syncs(
+    jobs: list[dict], watched_at: float | None, catalog_at: float | None, now: float, lang: str = "en"
+) -> list[dict]:
     """Last sync per source with an ok/failed state; only the scan records failures."""
     finished = [job for job in jobs if job["status"] != "running"]
     last = finished[0] if finished else None
-    rows = [("Letterboxd watchlist and TMDB offers (scan)", last["started_at"] if last else None, last)]
-    rows += [("Letterboxd watched list", watched_at, None), ("TMDB service catalog", catalog_at, None)]
+    rows = [
+        (
+            i18n.t("Letterboxd watchlist and TMDB offers (scan)", lang),
+            last["started_at"] if last else None,
+            last,
+        ),
+        (i18n.t("Letterboxd watched list", lang), watched_at, None),
+        (i18n.t("TMDB service catalog", lang), catalog_at, None),
+    ]
     out = []
     for name, at, job in rows:
         failed = bool(job and job["status"] in ("error", "interrupted"))
         tone = "danger" if failed else "ok" if at else "neutral"
         word = (job["status"] if job and failed else "ok") if at else "never"
-        out.append({"name": name, "ago": ago_text(now - at) if at else "", "tone": tone, "word": word})
+        ago = ago_text(now - at, lang) if at else ""
+        out.append({"name": name, "ago": ago, "tone": tone, "word": status_word(word, lang)})
     return out
 
 
@@ -119,6 +129,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
     `settings` is bound to the profile shown (common.active_settings)."""
     pid = settings.profile_id
     now = time.time()
+    lang = request_language()
     all_jobs = store.list_jobs(limit=200, profile_id=pid)
     # The matches cover every profile's watchlist: only the admin sees them (web/auth.py).
     uncertain = _uncertain_matches(store, now) if is_admin() else []
@@ -129,10 +140,11 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             {
                 "id": job["id"],
                 "status": job["status"],
+                "status_text": status_word(job["status"], lang),
                 "trigger": job["trigger"],
                 "country": job["country"],
                 "source_name": job["source_name"],
-                "message": job["message"],
+                "message": i18n.t(job["message"], lang),  # stored in English; fixed messages have entries
                 "started_at": job["started_at"],
                 "duration_seconds": round(end - job["started_at"], 1),
                 "completed": job["completed"],
@@ -155,12 +167,14 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             store.watched_fetched_at(profile_id=pid),
             max((item["fetched_at"] for item in catalog), default=None),
             now,
+            lang,
         ),
         "errors": [
             {
-                "ago": ago_text(now - job["started_at"]),
+                "ago": ago_text(now - job["started_at"], lang),
                 "status": job["status"],
-                "message": job["message"],
+                "status_text": status_word(job["status"], lang),
+                "message": i18n.t(job["message"], lang),
                 "failed": job["failed"],
             }
             for job in all_jobs
@@ -235,18 +249,33 @@ def active_language(settings: AppSettings) -> str:
     return g.language
 
 
+def request_language() -> str:
+    """The language `active_language` chose for this request (Accept-Language before one was chosen)."""
+    return g.get("language") or i18n.pick_language(request.headers.get("Accept-Language"))
+
+
 def t(text: str, **values: object) -> str:
     """A text in the request's language (for API errors and notifications); `active_language` sets it."""
-    return i18n.t(
-        text, g.get("language") or i18n.pick_language(request.headers.get("Accept-Language")), **values
-    )
+    return i18n.t(text, request_language(), **values)
 
 
 def say(error: Exception) -> str:
     """The message of an exception made with `i18n.t()` in the request's language."""
-    return i18n.localize(
-        error, g.get("language") or i18n.pick_language(request.headers.get("Accept-Language"))
-    )
+    return i18n.localize(error, request_language())
+
+
+def status_word(status: str, lang: str) -> str:
+    """A scan job's or sync's state as a word for people; the raw state stays the CSS class and the key."""
+    words = {
+        "running": i18n.t("running", lang),
+        "complete": i18n.t("complete", lang),
+        "error": i18n.t("error", lang),
+        "interrupted": i18n.t("interrupted", lang),
+        "cancelled": i18n.t("cancelled", lang),
+        "ok": i18n.t("ok", lang),
+        "never": i18n.t("never", lang),
+    }
+    return words.get(status, status)
 
 
 def template_t(language: str):

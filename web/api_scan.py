@@ -6,12 +6,21 @@ import time
 from flask import Flask, jsonify, request
 from werkzeug.wrappers import Response
 
-from watchlist_app import costs, letterboxd, matches, providers, tmdb, together
+from watchlist_app import costs, i18n, letterboxd, matches, providers, tmdb, together
 from watchlist_app.config import valid_country
 from watchlist_app.scan_service import ScanService, with_changes
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, is_admin, json_body, say, t, together_partners
+from web.common import (
+    active_profile_id,
+    active_settings,
+    is_admin,
+    json_body,
+    request_language,
+    say,
+    t,
+    together_partners,
+)
 
 
 def revalidated(response: Response, profile_id: int) -> Response:
@@ -159,6 +168,12 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         )
         if status is None:
             return jsonify({"error": t("Scan not found.")}), 404
+        # The panel shows phase and message as they are; an error message stays English because
+        # static/js/problems.js reads it (the status page translates it).
+        lang = request_language()
+        status = {**status, "phase": i18n.t(status.get("phase") or "", lang)}
+        if status.get("status") != "error":
+            status["message"] = i18n.t(status.get("message") or "", lang)
         return jsonify(status)
 
     @app.post("/api/scan/<job_id>/cancel")
