@@ -533,4 +533,5 @@ p, .hint, .meta, li { text-wrap: pretty; }
 }
 
 /* Search: why a film of the list has no card in the grid (wraps, it is the one line that explains). */
-.search-why { color: var(--accent); font: var(--fs-small)/1.35 system-ui, sans-serif; }
+.search-why { display: flex; gap: 4px; align-items: baseline; color: var(--ink); font: var(--fs-small)/1.35 system-ui, sans-serif; }
+.search-why .ti { flex: none; color: var(--text-2); }

@@ -65,6 +65,7 @@
     .feedback { margin: 0 0 12px; min-height: 1.2em; }
     .toolbar, .stats { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin: 14px 0; }
     .toolbar select, .toolbar button { cursor: pointer; }
+    .toolbar > * { margin: 0; }  /* Tabler adds a side gutter on top of our gap: wrapped rows started indented */
     /* Controls in one row share one height (36px), so they sit on one line. */
     #result-tools .btn, #result-tools .form-select, .tonight-controls .btn, .tonight-controls .form-select { min-height: 36px; }
     .btn, .form-control, .form-select, .filter-chip { border-radius: .375rem; }

@@ -51,9 +51,10 @@ export function initPhoneSheet({results, filterBar}) {
     // Where the sheet is drawn right now, also halfway through a transition: a drag starts from there, not from a jump.
     const shownY = () => new DOMMatrix(getComputedStyle(dialog).transform).m42;
     const hold = y => { dialog.style.transition = 'none'; dialog.style.transform = `translateY(${Math.max(0, y)}px)`; };
-    // On release the sheet glides from where the finger left it to the place its classes give.
+    // On release the sheet glides from where the finger left it to the place its classes give (at once with reduced motion).
+    const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const settle = () => {
-      dialog.style.transition = 'transform .3s cubic-bezier(.2, .8, .2, 1)';
+      dialog.style.transition = still() ? 'none' : 'transform .3s cubic-bezier(.2, .8, .2, 1)';
       dialog.style.transform = '';
       setTimeout(() => { if (!dialog.style.transform) dialog.style.transition = ''; }, 320);
     };
@@ -87,7 +88,7 @@ export function initPhoneSheet({results, filterBar}) {
     // follows the finger; past 28 % or with a quick flick it closes, else it springs back. Horizontal rows of posters
     // keep their own scrolling, and the gesture starts in the panel, never at the screen edge (Safari's back swipe).
     function closeBySwipe(axis) {
-      dialog.style.transition = 'transform .2s ease-in';
+      dialog.style.transition = still() ? 'none' : 'transform .2s ease-in';
       dialog.style.transform = axis === 'x' ? 'translateX(100%)' : 'translateY(100%)';
       setTimeout(() => modal.querySelector('.btn-close').click(), 180);
     }

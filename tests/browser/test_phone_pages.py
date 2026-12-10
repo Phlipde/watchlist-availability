@@ -74,9 +74,14 @@ def test_empty_seen_page_names_a_button_and_stats_say_select_a_bar(app_server, p
 
 def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
     expect = playwright_api.expect
-    for width, side in ((1280, "right"), (390, "left")):
+    # /seen loads header.js, the film pages load app.js: both bring the button.
+    for width, side, path in (
+        (1280, "right", "/watchlist"),
+        (390, "left", "/watchlist"),
+        (390, "left", "/seen"),
+    ):
         page.set_viewport_size({"width": width, "height": 700})
-        page.goto(app_server["url"] + "/seen")
+        page.goto(app_server["url"] + path)
         button = page.get_by_role("button", name="Back to top")
         expect(button).to_be_hidden()
         page.evaluate(
