@@ -15,6 +15,10 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "templates/seen.html",
+    "static/js/seen-page.js",
+    "static/js/seen.js",
+    "static/js/seen-archive.js",
 }
 
 

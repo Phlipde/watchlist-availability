@@ -3,9 +3,10 @@
 // and a Select mode for removing several. The logic is pure in seen-archive.js.
 import {addSeen, removeSeen, stars, today as localToday} from './seen.js';
 import {escapeHtml} from './ui.js';
+import {genreLabel, locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {
-  GROUPS, SORTS, UNKNOWN, activeCount, archiveFilms, dayText, emptyFilters, figures, filterChips, filterFilms,
+  GROUPS, SORTS, UNKNOWN, activeCount, archiveFilms, dayText, decadeText, emptyFilters, figures, filterChips, filterFilms,
   filterOptions, groupFilms, groupText, monthFromHash, readPrefs, sortFilms, starsAtLeast, subline, toggleFilter,
   validGroup, validSort, watchedText,
 } from './seen-archive.js';
@@ -73,7 +74,7 @@ function draw() {
   drawFilterState();
   const shown = sortFilms(filterFilms(all, state.filters), state.sort);
   const filtered = activeCount(state.filters) > 0 || state.filters.q.trim();
-  $('seen-shown').textContent = filtered ? `${shown.length} of ${all.length} film${all.length === 1 ? '' : 's'} match` : '';
+  $('seen-shown').textContent = filtered ? plural(all.length, {one: '{shown} of {n} film match', other: '{shown} of {n} films match'}, {shown: shown.length}) : '';
   $('seen-none').hidden = shown.length > 0;
   const group = state.jump ? 'month' : state.group;
   $('seen-list').innerHTML = groupFilms(shown, group, state.sort, state.jump).map(item => groupHtml(item, group)).join('');
@@ -83,10 +84,10 @@ function draw() {
 function drawFigures(numbers) {
   const year = (page.dataset.today || localToday()).slice(0, 4);
   const tiles = [
-    ['Films', numbers.films, `${numbers.viewings} viewing${numbers.viewings === 1 ? '' : 's'}`],
-    [`In ${year}`, numbers.thisYear, numbers.thisYear === 1 ? 'film' : 'films'],
-    ['Hours', numbers.hours, 'where the runtime is known'],
-    ...(numbers.stars === null ? [] : [['Your stars', numbers.stars, 'on average, out of 5']]),
+    [t('Films'), numbers.films, plural(numbers.viewings, {one: '{n} viewing', other: '{n} viewings'})],
+    [t('In {year}', {year}), numbers.thisYear, plural(numbers.thisYear, {one: 'film', other: 'films'})],
+    [t('Hours'), numbers.hours, t('where the runtime is known')],
+    ...(numbers.stars === null ? [] : [[t('Your stars'), numbers.stars.toLocaleString(locale()), t('on average, out of 5')]]),
   ];
   $('seen-figures').innerHTML = tiles.map(([label, value, note]) => `<div class="seen-figure"><dt>${esc(label)}</dt><dd><strong>${esc(String(value))}</strong><small>${esc(note)}</small></dd></div>`).join('');
 }
@@ -105,28 +106,28 @@ function posterHtml(film) {
     : `<span class="seen-poster seen-poster-none" aria-hidden="true"><i class="ti ti-movie"></i></span>`;
 }
 
-const starsHtml = rating => (rating ? `<span class="seen-stars" aria-label="${esc(String(rating))} stars">${stars(rating)}</span>` : '');
+const starsHtml = rating => (rating ? `<span class="seen-stars" aria-label="${esc(plural(rating, {one: '{n} star', other: '{n} stars'}, {n: rating.toLocaleString(locale())}))}">${stars(rating)}</span>` : '');
 const tmdbUrl = film => `https://www.themoviedb.org/movie/${encodeURIComponent(film.tmdb_id)}`;
 
 function rowHtml(film) {
   const key = esc(film.key);
   const open = state.expanded.has(film.key) && !state.selecting;
   const checked = state.selected.has(film.key);
-  const removeText = film.count > 1 ? `Remove all ${film.count} viewings` : 'Remove from Seen';
+  const removeText = film.count > 1 ? plural(film.count, {one: 'Remove all {n} viewings', other: 'Remove all {n} viewings'}) : t('Remove from Seen');
   return `<li class="seen-row${checked ? ' is-selected' : ''}" data-key="${key}">`
     + `<div class="seen-row-main">`
-    + (state.selecting ? `<input class="seen-check" type="checkbox" data-check="${key}" aria-label="Select ${esc(film.title)}"${checked ? ' checked' : ''}>` : '')
+    + (state.selecting ? `<input class="seen-check" type="checkbox" data-check="${key}" aria-label="${esc(t('Select {title}', {title: film.title}))}"${checked ? ' checked' : ''}>` : '')
     + `<button class="seen-row-open" type="button" data-open="${key}" aria-expanded="${open}" aria-controls="seen-more-${key}">`
     + posterHtml(film)
     + `<span class="seen-row-text"><span class="seen-row-title">${esc(film.title)}</span>`
     + `<span class="seen-row-sub">${esc(subline(film))}</span>`
     + `<span class="seen-row-meta">${starsHtml(film.rating)}<span class="seen-row-day">${esc(watchedText(film))}</span></span></span></button>`
-    + `<details class="card-menu seen-row-menu"><summary class="btn btn-ghost btn-icon seen-row-more-button" aria-label="Actions for ${esc(film.title)}"><i class="ti ti-dots" aria-hidden="true"></i></summary>`
+    + `<details class="card-menu seen-row-menu"><summary class="btn btn-ghost btn-icon seen-row-more-button" aria-label="${esc(t('Actions for {title}', {title: film.title}))}"><i class="ti ti-dots" aria-hidden="true"></i></summary>`
     + `<div class="menu filter-menu seen-row-actions">`
-    + `<button class="menu-item" type="button" data-again="${key}"><i class="ti ti-repeat" aria-hidden="true"></i>Watched again today</button>`
-    + (film.onWatchlist ? `<a class="menu-item" href="/watchlist?film=${encodeURIComponent(film.key)}"><i class="ti ti-info-circle" aria-hidden="true"></i>Open details</a>` : '')
-    + `<a class="menu-item" href="${tmdbUrl(film)}" target="_blank" rel="noreferrer"><i class="ti ti-external-link" aria-hidden="true"></i>Open on TMDB</a>`
-    + `<button class="menu-item" type="button" data-remove-film="${key}"><i class="ti ti-trash" aria-hidden="true"></i>${removeText}</button>`
+    + `<button class="menu-item" type="button" data-again="${key}"><i class="ti ti-repeat" aria-hidden="true"></i>${esc(t('Watched again today'))}</button>`
+    + (film.onWatchlist ? `<a class="menu-item" href="/watchlist?film=${encodeURIComponent(film.key)}"><i class="ti ti-info-circle" aria-hidden="true"></i>${esc(t('Open details'))}</a>` : '')
+    + `<a class="menu-item" href="${tmdbUrl(film)}" target="_blank" rel="noreferrer"><i class="ti ti-external-link" aria-hidden="true"></i>${esc(t('Open on TMDB'))}</a>`
+    + `<button class="menu-item" type="button" data-remove-film="${key}"><i class="ti ti-trash" aria-hidden="true"></i>${esc(removeText)}</button>`
     + `</div></details></div>`
     + `<div class="seen-row-more" id="seen-more-${key}"${open ? '' : ' hidden'}>${open ? moreHtml(film) : ''}</div></li>`;
 }
@@ -135,16 +136,16 @@ function rowHtml(film) {
 function moreHtml(film) {
   const visits = film.viewings.map(viewing => `<li><span class="seen-visit-day">${esc(dayText(viewing.seen_on))}</span>${starsHtml(viewing.rating)}`
     + `${viewing.note ? `<span class="seen-visit-note">${esc(viewing.note)}</span>` : ''}`
-    + `<button class="btn btn-sm btn-ghost seen-visit-remove" type="button" data-remove-viewing="${esc(String(viewing.id))}" aria-label="Remove the viewing of ${esc(dayText(viewing.seen_on))}">Remove</button></li>`).join('');
+    + `<button class="btn btn-sm btn-ghost seen-visit-remove" type="button" data-remove-viewing="${esc(String(viewing.id))}" aria-label="${esc(t('Remove the viewing of {day}', {day: dayText(viewing.seen_on)}))}">${esc(t('Remove'))}</button></li>`).join('');
   const credits = [
-    film.director ? `Directed by ${esc(film.director)}` : '',
-    film.cast.length ? `With ${esc(film.cast.slice(0, 4).join(', '))}` : '',
+    film.director ? esc(t('Directed by {name}', {name: film.director})) : '',
+    film.cast.length ? esc(t('With {names}', {names: film.cast.slice(0, 4).join(', ')})) : '',
   ].filter(Boolean).join(' · ');
   const links = [
-    film.onWatchlist ? `<a class="film-link" href="/watchlist?film=${encodeURIComponent(film.key)}">Open details on the watchlist</a>` : '',
-    `<a class="film-link" href="${tmdbUrl(film)}" target="_blank" rel="noreferrer">Open on TMDB ↗</a>`,
+    film.onWatchlist ? `<a class="film-link" href="/watchlist?film=${encodeURIComponent(film.key)}">${esc(t('Open details on the watchlist'))}</a>` : '',
+    `<a class="film-link" href="${tmdbUrl(film)}" target="_blank" rel="noreferrer">${esc(t('Open on TMDB'))} ↗</a>`,
   ].filter(Boolean).join('');
-  return `<p class="seen-visits-head">${film.count === 1 ? 'Watched once' : `Watched ${film.count}×`}</p><ul class="seen-visits">${visits}</ul>`
+  return `<p class="seen-visits-head">${esc(film.count === 1 ? t('Watched once') : t('Watched {count}×', {count: film.count}))}</p><ul class="seen-visits">${visits}</ul>`
     + (credits ? `<p class="seen-credits">${credits}</p>` : '')
     + `<p class="seen-links">${links}</p>`;
 }
@@ -157,13 +158,13 @@ function drawMenus() {
   $('seen-group-menu').innerHTML = radios('seen-group', GROUPS, state.group);
   const options = filterOptions(state.films);
   const chip = (kind, value, text, count) => `<button class="chip" type="button" data-filter="${kind}" data-value="${esc(String(value))}" aria-pressed="false">${esc(text)}<span class="option-count">${count}</span></button>`;
-  const section = (title, chips) => (chips.length ? `<p class="menu-group">${title}</p><div class="seen-filter-chips">${chips.join('')}</div>` : '');
+  const section = (title, chips) => (chips.length ? `<p class="menu-group">${esc(title)}</p><div class="seen-filter-chips">${chips.join('')}</div>` : '');
   $('seen-filter-menu').innerHTML = [
-    section('Genre', options.genres.map(([genre, n]) => chip('genres', genre, genre, n))),
-    section('Released', options.decades.map(([decade, n]) => chip('decades', decade, `${decade}s`, n))),
-    section('Your stars', options.stars.map(([step, n]) => chip('stars', step, starsAtLeast(step), n))),
-    section('Watched in', options.watched.map(([year, n]) => chip('watched', year, year === UNKNOWN ? 'Day unknown' : year, n))),
-  ].join('') || '<p class="hint">Nothing to filter by yet.</p>';
+    section(t('Genre'), options.genres.map(([genre, n]) => chip('genres', genre, genreLabel(genre), n))),
+    section(t('Released'), options.decades.map(([decade, n]) => chip('decades', decade, decadeText(decade), n))),
+    section(t('Your stars'), options.stars.map(([step, n]) => chip('stars', step, starsAtLeast(step), n))),
+    section(t('Watched in'), options.watched.map(([year, n]) => chip('watched', year, year === UNKNOWN ? t('Day unknown') : year, n))),
+  ].join('') || `<p class="hint">${esc(t('Nothing to filter by yet.'))}</p>`;
 }
 
 function drawFilterState() {
@@ -178,7 +179,7 @@ function drawFilterState() {
   $('seen-filter-pop').toggleAttribute('data-active', count > 0);
   const chips = filterChips(filters);
   $('seen-active').hidden = !chips.length && !filters.q.trim();
-  $('seen-chips').innerHTML = chips.map(({kind, value, text}) => `<span class="filter-chip"><span class="chip-open">${esc(text)}</span><button class="chip-remove" type="button" data-filter="${kind}" data-value="${esc(String(value))}" aria-label="Remove filter ${esc(text)}"><i class="ti ti-x" aria-hidden="true"></i></button></span>`).join('');
+  $('seen-chips').innerHTML = chips.map(({kind, value, text}) => `<span class="filter-chip"><span class="chip-open">${esc(text)}</span><button class="chip-remove" type="button" data-filter="${kind}" data-value="${esc(String(value))}" aria-label="${esc(t('Remove filter {name}', {name: text}))}"><i class="ti ti-x" aria-hidden="true"></i></button></span>`).join('');
   $('seen-sort-summary').textContent = SORTS.find(([value]) => value === state.sort)[1];
   $('seen-group-summary').textContent = GROUPS.find(([value]) => value === (state.jump ? 'month' : state.group))[1];
 }
@@ -188,10 +189,10 @@ function drawSelection() {
   $('seen-select').setAttribute('aria-pressed', String(state.selecting));
   $('seen-selectbar').hidden = !state.selecting;
   page.classList.toggle('is-selecting', state.selecting);
-  $('seen-selected').textContent = `${count} selected`;
+  $('seen-selected').textContent = plural(count, {one: '{n} selected', other: '{n} selected'});
   const remove = $('seen-remove-many');
   remove.disabled = count === 0;
-  remove.textContent = count ? `Remove ${count}` : 'Remove';
+  remove.textContent = count ? t('Remove {count}', {count}) : t('Remove');
 }
 
 // ----- the toast (no Bootstrap JS on this page: the class "show" is enough) -----
@@ -243,7 +244,7 @@ async function restore(viewings) {
       const saved = await addSeen(viewing, {seen_on: viewing.seen_on, rating: viewing.rating, note: viewing.note, added_at: viewing.added_at});
       state.viewings.push({...viewing, id: saved.id});
     }
-    toast(viewings.length === 1 ? 'The viewing is back.' : 'The viewings are back.');
+    toast(viewings.length === 1 ? t('The viewing is back.') : t('The viewings are back.'));
   } catch (error) {
     toast(error.message, {error: true});
   }
@@ -258,22 +259,23 @@ async function watchedAgain(film) {
     state.viewings.push(viewing);
     rebuild();
     draw();
-    toast(`Logged ${film.title} as watched today.`, {undo: () => removeViewings([viewing], 'The viewing for today is gone.')});
+    toast(t('Logged {title} as watched today.', {title: film.title}), {undo: () => removeViewings([viewing], t('The viewing for today is gone.'))});
   } catch (error) {
     toast(error.message, {error: true});
   }
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 async function removeSelected() {
   const films = [...state.selected].map(filmOf).filter(Boolean);
   const viewings = films.flatMap(film => film.viewings);
   if (!films.length) return;
-  const more = viewings.length > films.length ? ` (${plural(viewings.length, 'viewing')})` : '';
-  if (!confirm(`Remove ${plural(films.length, 'film')}${more} from Seen?`)) return;
+  const filmsText = plural(films.length, {one: '{n} film', other: '{n} films'});
+  const question = viewings.length > films.length
+    ? t('Remove {films} ({viewings}) from Seen?', {films: filmsText, viewings: plural(viewings.length, {one: '{n} viewing', other: '{n} viewings'})})
+    : t('Remove {films} from Seen?', {films: filmsText});
+  if (!confirm(question)) return;
   state.selected.clear();
-  await removeViewings(viewings, `Removed ${plural(films.length, 'film')} from Seen.`);
+  await removeViewings(viewings, t('Removed {films} from Seen.', {films: filmsText}));
 }
 
 // Focus stays near where it was after a redraw: the same row's control, else the search.
@@ -382,7 +384,7 @@ function wire() {
     const removeFilm = event.target.closest('[data-remove-film]');
     if (removeFilm) {
       const film = filmOf(removeFilm.dataset.removeFilm);
-      if (film) await removeViewings(film.viewings, `Removed ${film.title} from Seen.`);
+      if (film) await removeViewings(film.viewings, t('Removed {title} from Seen.', {title: film.title}));
       $('seen-search').focus();
       return;
     }
@@ -391,7 +393,7 @@ function wire() {
       const id = Number(removeViewing.dataset.removeViewing);
       const viewing = state.viewings.find(item => item.id === id);
       const key = removeViewing.closest('.seen-row')?.dataset.key;
-      if (viewing) await removeViewings([viewing], `Removed the viewing of ${dayText(viewing.seen_on)}.`);
+      if (viewing) await removeViewings([viewing], t('Removed the viewing of {day}.', {day: dayText(viewing.seen_on)}));
       refocus(key, '.seen-visit-remove');
     }
   });

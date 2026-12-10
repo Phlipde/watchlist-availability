@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Seen · Watchlist Availability</title>
+  <title>{{ t("Seen") }} · Watchlist Availability</title>
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
@@ -16,28 +16,28 @@
 <body data-profile="{{ active_profile.id }}">
   {% include "partials/header.html" %}
   <main class="page seen-page" data-today="{{ today }}" data-poster-base="{{ poster_base }}">
-    <h1 class="page-title">Seen</h1>
+    <h1 class="page-title">{{ t("Seen") }}</h1>
     {% if viewings %}
     {# seen-page.js draws the figures, the menus and the list from #seen-data (static/js/seen-archive.js). #}
-    <dl class="seen-figures" id="seen-figures" aria-label="Your archive in numbers"></dl>
+    <dl class="seen-figures" id="seen-figures" aria-label="{{ t('Your archive in numbers') }}"></dl>
     <div class="seen-tools" id="seen-tools">
-      <label class="visually-hidden" for="seen-search">Search title, director or cast</label>
-      <input class="form-control seen-search" id="seen-search" type="search" placeholder="Title, director or cast" autocomplete="off">
-      <details class="filter-pop seen-sort-pop" id="seen-sort-pop"><summary class="filter-button" id="seen-sort-button">Sort: <span id="seen-sort-summary">Latest watched</span></summary><div class="filter-menu" id="seen-sort-menu" role="radiogroup" aria-label="Sort by"></div></details>
-      <details class="filter-pop seen-group-pop" id="seen-group-pop"><summary class="filter-button" id="seen-group-button">Group: <span id="seen-group-summary">Month</span></summary><div class="filter-menu" id="seen-group-menu" role="radiogroup" aria-label="Group by"></div></details>
-      <details class="filter-pop seen-filter-pop" id="seen-filter-pop"><summary class="filter-button" id="seen-filter-button">Filters<span class="filter-value" id="seen-filter-count"></span></summary><div class="filter-menu seen-filter-menu" id="seen-filter-menu"></div></details>
-      <button class="btn btn-outline-secondary seen-select-toggle" id="seen-select" type="button" aria-pressed="false">Select</button>
+      <label class="visually-hidden" for="seen-search">{{ t("Search title, director or cast") }}</label>
+      <input class="form-control seen-search" id="seen-search" type="search" placeholder="{{ t('Title, director or cast') }}" autocomplete="off">
+      <details class="filter-pop seen-sort-pop" id="seen-sort-pop"><summary class="filter-button" id="seen-sort-button">{{ t("Sort:") }} <span id="seen-sort-summary">{{ t("Latest watched") }}</span></summary><div class="filter-menu" id="seen-sort-menu" role="radiogroup" aria-label="{{ t('Sort by') }}"></div></details>
+      <details class="filter-pop seen-group-pop" id="seen-group-pop"><summary class="filter-button" id="seen-group-button">{{ t("Group:") }} <span id="seen-group-summary">{{ t("Month") }}</span></summary><div class="filter-menu" id="seen-group-menu" role="radiogroup" aria-label="{{ t('Group by') }}"></div></details>
+      <details class="filter-pop seen-filter-pop" id="seen-filter-pop"><summary class="filter-button" id="seen-filter-button">{{ t("Filters") }}<span class="filter-value" id="seen-filter-count"></span></summary><div class="filter-menu seen-filter-menu" id="seen-filter-menu"></div></details>
+      <button class="btn btn-outline-secondary seen-select-toggle" id="seen-select" type="button" aria-pressed="false">{{ t("Select") }}</button>
     </div>
-    <div class="seen-active" id="seen-active" hidden><div class="filter-chips seen-chips" id="seen-chips"></div><button class="btn btn-sm btn-ghost" id="seen-clear" type="button">Clear filters</button></div>
-    <div class="seen-selectbar" id="seen-selectbar" role="region" aria-label="Selection" hidden><span id="seen-selected" role="status">0 selected</span><button class="btn btn-sm btn-outline-secondary" id="seen-select-all" type="button">Select all shown</button><button class="btn btn-sm btn-outline-secondary seen-remove-many" id="seen-remove-many" type="button" disabled>Remove</button><button class="btn btn-sm btn-ghost" id="seen-select-done" type="button">Done</button></div>
+    <div class="seen-active" id="seen-active" hidden><div class="filter-chips seen-chips" id="seen-chips"></div><button class="btn btn-sm btn-ghost" id="seen-clear" type="button">{{ t("Clear filters") }}</button></div>
+    <div class="seen-selectbar" id="seen-selectbar" role="region" aria-label="{{ t('Selection') }}" hidden><span id="seen-selected" role="status">{{ plural(0, one="{n} selected", other="{n} selected") }}</span><button class="btn btn-sm btn-outline-secondary" id="seen-select-all" type="button">{{ t("Select all shown") }}</button><button class="btn btn-sm btn-outline-secondary seen-remove-many" id="seen-remove-many" type="button" disabled>{{ t("Remove") }}</button><button class="btn btn-sm btn-ghost" id="seen-select-done" type="button">{{ t("Done") }}</button></div>
     <p class="hint seen-shown" id="seen-shown" role="status"></p>
     <div class="seen-list" id="seen-list"></div>
-    <div class="empty seen-empty seen-none" id="seen-none" hidden><p>No film you have seen matches these filters.</p><button class="btn btn-sm btn-outline-secondary" id="seen-none-clear" type="button">Clear filters</button></div>
+    <div class="empty seen-empty seen-none" id="seen-none" hidden><p>{{ t("No film you have seen matches these filters.") }}</p><button class="btn btn-sm btn-outline-secondary" id="seen-none-clear" type="button">{{ t("Clear filters") }}</button></div>
     <script type="application/json" id="seen-data">{{ archive|tojson }}</script>
     {% endif %}
-    <div class="empty seen-empty" id="seen-empty"{% if viewings %} hidden{% endif %}><p>No film marked as watched yet. To log one, open a film and tap Watched in its details; you can add the day, your stars and a note.</p><a class="btn btn-sm btn-outline-secondary" href="/watchlist">Open the watchlist</a></div>
+    <div class="empty seen-empty" id="seen-empty"{% if viewings %} hidden{% endif %}><p>{{ t("No film marked as watched yet. To log one, open a film and tap Watched in its details; you can add the day, your stars and a note.") }}</p><a class="btn btn-sm btn-outline-secondary" href="/watchlist">{{ t("Open the watchlist") }}</a></div>
   </main>
-  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="seen-toast" class="toast" role="status" aria-live="polite"><div class="toast-body d-flex align-items-center gap-2"><span id="seen-toast-message"></span><button class="btn btn-sm btn-outline-secondary ms-auto" id="seen-toast-undo" type="button" hidden>Undo</button></div></div></div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="seen-toast" class="toast" role="status" aria-live="polite"><div class="toast-body d-flex align-items-center gap-2"><span id="seen-toast-message"></span><button class="btn btn-sm btn-outline-secondary ms-auto" id="seen-toast-undo" type="button" hidden>{{ t("Undo") }}</button></div></div></div>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/seen-page.js') }}" type="module"></script>
 </body>
