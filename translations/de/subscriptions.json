@@ -16,7 +16,6 @@
   "Average Letterboxd rating of its films": "Durchschnittliche Letterboxd-Bewertung seiner Filme",
   "Based on the film count only: its price is not known here.": "Nur nach der Zahl der Filme: Den Preis kennen wir hier nicht.",
   "Based on the film count only: the price is missing, so the saving is not known.": "Nur nach der Zahl der Filme: Der Preis fehlt, also ist die Ersparnis unbekannt.",
-  "Cancel": "Kündigen",
   "Cancel subscription": "Abo kündigen",
   "Cancel {name}": "{name} kündigen",
   "Cancellation page": "Kündigungsseite",
@@ -116,7 +115,7 @@
   "Saving…": "Speichern…",
   "Search services": "Dienste suchen",
   "Search services…": "Dienste suchen…",
-  "See all": "Alle ansehen",
+  "See all": "Alle anzeigen",
   "Service": "Dienst",
   "Services": "Dienste",
   "Services you do not have, by the watchlist films none of your services has. Open a service to see what it would add.": "Dienste, die du nicht hast, nach Watchlist-Filmen, die keiner deiner Dienste hat. Öffne einen Dienst, um zu sehen, was er dazugeben würde.",
@@ -218,5 +217,7 @@
   "{percent} of your watchlist is watchable without extra cost ({counts}).": "{percent} deiner Watchlist kannst du ohne Zusatzkosten schauen ({counts}).",
   "{percent} percent covered": "{percent} Prozent abgedeckt",
   "{tip} The table starts with the service that gives you the most.": "{tip} Die Tabelle beginnt mit dem Dienst, der dir am meisten bringt.",
-  "Ø rating": "Ø Bewertung"
+  "Ø rating": "Ø Bewertung",
+  "To cancel": "Kündigen",
+  "End the subscription": "Abo beenden"
 }

@@ -16,7 +16,6 @@
   "Average Letterboxd rating of its films": "Średnia ocena jego filmów w Letterboxd",
   "Based on the film count only: its price is not known here.": "Tylko według liczby filmów: ceny tutaj nie znamy.",
   "Based on the film count only: the price is missing, so the saving is not known.": "Tylko według liczby filmów: brakuje ceny, więc oszczędność jest nieznana.",
-  "Cancel": "Anuluj",
   "Cancel subscription": "Anuluj subskrypcję",
   "Cancel {name}": "Anuluj {name}",
   "Cancellation page": "Strona anulowania",
@@ -234,5 +233,7 @@
   "{percent} of your watchlist is watchable without extra cost ({counts}).": "{percent} twojej listy do obejrzenia obejrzysz bez dodatkowych kosztów ({counts}).",
   "{percent} percent covered": "pokryto {percent} procent",
   "{tip} The table starts with the service that gives you the most.": "{tip} Tabela zaczyna się od serwisu, który daje ci najwięcej.",
-  "Ø rating": "Ø ocena"
+  "Ø rating": "Ø ocena",
+  "To cancel": "Do anulowania",
+  "End the subscription": "Zakończ subskrypcję"
 }

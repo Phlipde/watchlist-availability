@@ -45,7 +45,7 @@
         {% for card in costs.recommendations %}
         <li class="answer-row" data-rec="{{ card.type }}:{{ card.name }}">
           {% if card.type == 'cancel' %}{% set svc = costs.services|selectattr('name', 'equalto', card.name)|first %}
-          <span class="pill pill-warn">{{ t('Cancel') }}</span>
+          <span class="pill pill-warn">{{ t('To cancel') }}</span>
           <div class="answer-text">
             <h3>{{ t('Cancel {name}', name=card.name) }}</h3>
             <p>{% if card.loses_nothing %}{{ t('You lose no watchlist film.') }}{% else %}<strong>{{ card.films }}</strong> {{ plural(card.films, one='film only there', other='films only there') }}{% if card.hours %} ({{ est('hours') }}{{ card.hours|round(0)|int }} h){% endif %}.{% endif %}{% if card.own_share %} {% if card.own_share != card.price %}{{ t('Saves {amount} a month (your share)', amount=money(card.own_share)) }}{% else %}{{ t('Saves {amount} a month', amount=money(card.own_share)) }}{% endif %}{% if card.per_film %} {{ t('= {amount} per film you would lose', amount=money(card.per_film, 'perfilm')) }}{% endif %}.{% endif %}{% if card.weeks %} {{ t('At your pace you would watch them in about') }} {{ est('pace') }}{{ plural([card.weeks|round(0)|int, 1]|max, one='{n} week', other='{n} weeks') }}.{% endif %}</p>
@@ -205,7 +205,7 @@
   <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>{{ t('Undo') }}</button></div>
   <dialog class="small-dialog" id="cancel-dialog" aria-labelledby="cancel-title">
     <form method="dialog">
-      <h2 class="h5" id="cancel-title">{{ t('Cancel') }}</h2>
+      <h2 class="h5" id="cancel-title">{{ t('End the subscription') }}</h2>
       <p class="hint">{{ t('It stays on your services until this day is over, then it drops out of your lists and counts.') }}</p>
       <label class="menu-field"><span>{{ t('Last day') }}</span><input class="form-control form-control-sm" type="date" id="cancel-date" required></label>
       <div class="dialog-actions"><button class="btn btn-sm btn-ghost" value="no" formnovalidate>{{ t('Keep it') }}</button><button class="btn btn-sm btn-accent" id="cancel-confirm" value="yes">{{ t('Cancel subscription') }}</button></div>

@@ -15,7 +15,7 @@
   "Films on {name} you can already watch on a service of yours.": "Filme auf {name}, die du schon bei einem deiner Dienste schauen kannst.",
   "No watchlist film on {name} is on your services.": "Kein Watchlist-Film auf {name} läuft bei deinen Diensten.",
   "Show all {n}": "Alle {n} zeigen",
-  "Show the films on {name}": "Die Filme auf {name} zeigen",
+  "Show the films on {name}": "Filme bei {name} zeigen",
   "plural:{n} of them are favorites": {
     "one": "{n} davon ist ein Favorit",
     "other": "{n} davon sind Favoriten"
@@ -143,7 +143,7 @@
     "one": "{n} Film zu Favoriten hinzugefügt",
     "other": "{n} Filme zu Favoriten hinzugefügt"
   },
-  "Free": "Gratis",
+  "Free": "Kostenlos",
   "With ads": "Mit Werbung",
   "Subscription": "Abo",
   "Rent": "Leihen",
@@ -190,7 +190,7 @@
   "Check for new availability (sync)": "Nach neuer Verfügbarkeit suchen (Abgleich)",
   "This list": "Diese Liste",
   "Film details": "Filmdetails",
-  "Previous film": "Voriger Film",
+  "Previous film": "Vorheriger Film",
   "Previous film (←)": "Voriger Film (←)",
   "Next film": "Nächster Film",
   "Next film (→)": "Nächster Film (→)"
