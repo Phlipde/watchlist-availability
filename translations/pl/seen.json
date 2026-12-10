@@ -7,10 +7,10 @@
   "Group:": "Grupa:",
   "Group by": "Grupuj według",
   "Filters": "Filtry",
-  "Select": "Zaznacz",
+  "Select": "Wybierz",
   "Clear filters": "Wyczyść filtry",
   "Selection": "Zaznaczenie",
-  "Select all shown": "Zaznacz wszystkie widoczne",
+  "Select all shown": "Wybierz wszystkie widoczne",
   "Remove": "Usuń",
   "Done": "Gotowe",
   "No film you have seen matches these filters.": "Żaden obejrzany film nie pasuje do tych filtrów.",
@@ -47,7 +47,7 @@
   "Films": "Filmy",
   "In {year}": "W roku {year}",
   "Hours": "Godziny",
-  "where the runtime is known": "gdzie znany jest czas trwania",
+  "where the runtime is known": "tam, gdzie znany jest czas trwania",
   "on average, out of 5": "średnio, na 5",
   "Remove from Seen": "Usuń z obejrzanych",
   "Select {title}": "Zaznacz {title}",
@@ -65,7 +65,7 @@
   "Released": "Premiera",
   "Watched in": "Obejrzane w roku",
   "Nothing to filter by yet.": "Na razie nie ma czego filtrować.",
-  "Remove filter {name}": "Usuń filtr {name}",
+  "Remove filter {name}": "Usuń filtr: {name}",
   "Remove {count}": "Usuń {count}",
   "The viewing is back.": "Seans przywrócono.",
   "The viewings are back.": "Seanse przywrócono.",
@@ -76,11 +76,46 @@
   "Removed {films} from Seen.": "Usunięto {films} z obejrzanych.",
   "Removed {title} from Seen.": "Usunięto „{title}” z obejrzanych.",
   "Removed the viewing of {day}.": "Usunięto seans z {day}.",
-  "plural:{n} films": {"one": "{n} film", "few": "{n} filmy", "many": "{n} filmów", "other": "{n} filmu"},
-  "plural:films": {"one": "film", "few": "filmy", "many": "filmów", "other": "filmu"},
-  "plural:{n} viewings": {"one": "{n} seans", "few": "{n} seanse", "many": "{n} seansów", "other": "{n} seansu"},
-  "plural:{n} stars": {"one": "{n} gwiazdka", "few": "{n} gwiazdki", "many": "{n} gwiazdek", "other": "{n} gwiazdki"},
-  "plural:{n} selected": {"one": "{n} zaznaczony", "few": "{n} zaznaczone", "many": "{n} zaznaczonych", "other": "{n} zaznaczonego"},
-  "plural:Remove all {n} viewings": {"one": "Usuń {n} seans", "few": "Usuń wszystkie {n} seanse", "many": "Usuń wszystkie {n} seansów", "other": "Usuń wszystkie {n} seansu"},
-  "plural:{shown} of {n} films match": {"one": "Pasuje {shown} z {n} filmu", "few": "Pasuje {shown} z {n} filmów", "many": "Pasuje {shown} z {n} filmów", "other": "Pasuje {shown} z {n} filmu"}
+  "plural:{n} films": {
+    "one": "{n} film",
+    "few": "{n} filmy",
+    "many": "{n} filmów",
+    "other": "{n} filmu"
+  },
+  "plural:films": {
+    "one": "film",
+    "few": "filmy",
+    "many": "filmów",
+    "other": "filmu"
+  },
+  "plural:{n} viewings": {
+    "one": "{n} seans",
+    "few": "{n} seanse",
+    "many": "{n} seansów",
+    "other": "{n} seansu"
+  },
+  "plural:{n} stars": {
+    "one": "{n} gwiazdka",
+    "few": "{n} gwiazdki",
+    "many": "{n} gwiazdek",
+    "other": "{n} gwiazdki"
+  },
+  "plural:{n} selected": {
+    "one": "{n} zaznaczony",
+    "few": "{n} zaznaczone",
+    "many": "{n} zaznaczonych",
+    "other": "{n} zaznaczonego"
+  },
+  "plural:Remove all {n} viewings": {
+    "one": "Usuń {n} seans",
+    "few": "Usuń wszystkie {n} seanse",
+    "many": "Usuń wszystkie {n} seansów",
+    "other": "Usuń wszystkie {n} seansu"
+  },
+  "plural:{shown} of {n} films match": {
+    "one": "Pasuje {shown} z {n} filmu",
+    "few": "Pasuje {shown} z {n} filmów",
+    "many": "Pasuje {shown} z {n} filmów",
+    "other": "Pasuje {shown} z {n} filmu"
+  }
 }

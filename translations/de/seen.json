@@ -10,7 +10,7 @@
   "Select": "Auswählen",
   "Clear filters": "Filter löschen",
   "Selection": "Auswahl",
-  "Select all shown": "Alle gezeigten auswählen",
+  "Select all shown": "Alle angezeigten wählen",
   "Remove": "Entfernen",
   "Done": "Fertig",
   "No film you have seen matches these filters.": "Kein gesehener Film passt zu diesen Filtern.",
@@ -76,11 +76,32 @@
   "Removed {films} from Seen.": "{films} aus Gesehen entfernt.",
   "Removed {title} from Seen.": "{title} aus Gesehen entfernt.",
   "Removed the viewing of {day}.": "Sichtung vom {day} entfernt.",
-  "plural:{n} films": {"one": "{n} Film", "other": "{n} Filme"},
-  "plural:films": {"one": "Film", "other": "Filme"},
-  "plural:{n} viewings": {"one": "{n} Sichtung", "other": "{n} Sichtungen"},
-  "plural:{n} stars": {"one": "{n} Stern", "other": "{n} Sterne"},
-  "plural:{n} selected": {"one": "{n} ausgewählt", "other": "{n} ausgewählt"},
-  "plural:Remove all {n} viewings": {"one": "Alle {n} Sichtungen entfernen", "other": "Alle {n} Sichtungen entfernen"},
-  "plural:{shown} of {n} films match": {"one": "Passend: {shown} von {n} Film", "other": "Passend: {shown} von {n} Filmen"}
+  "plural:{n} films": {
+    "one": "{n} Film",
+    "other": "{n} Filme"
+  },
+  "plural:films": {
+    "one": "Film",
+    "other": "Filme"
+  },
+  "plural:{n} viewings": {
+    "one": "{n} Sichtung",
+    "other": "{n} Sichtungen"
+  },
+  "plural:{n} stars": {
+    "one": "{n} Stern",
+    "other": "{n} Sterne"
+  },
+  "plural:{n} selected": {
+    "one": "{n} ausgewählt",
+    "other": "{n} ausgewählt"
+  },
+  "plural:Remove all {n} viewings": {
+    "one": "Alle {n} Sichtungen entfernen",
+    "other": "Alle {n} Sichtungen entfernen"
+  },
+  "plural:{shown} of {n} films match": {
+    "one": "Passend: {shown} von {n} Film",
+    "other": "Passend: {shown} von {n} Filmen"
+  }
 }
