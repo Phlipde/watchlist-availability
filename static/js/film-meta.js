@@ -1,5 +1,5 @@
 // Pure facts about a film for the details drawer (no HTML, no DOM): times, ratings, offers, links.
-import {locale, genreLabel} from './i18n.js';
+import {locale, genreLabel, t} from './i18n.js';
 import {numberText} from './ui.js';
 import {selectedChanges} from './filtering.js';
 import {catalogName, serviceGroup} from './catalog.js';
@@ -8,7 +8,7 @@ import {endTime, runtimeText} from './endtime.js';
 import {PLACE_ALIASES, US_STATES, CITIES, ORIGIN_AMERICAN} from './places.js';
 
 const KIND_ORDER = ['free', 'ads', 'flatrate', 'rent', 'buy'];
-const KIND_LABEL = {free: 'Free', ads: 'With ads', flatrate: 'Subscription', rent: 'Rent', buy: 'Buy'};
+const kindLabel = kind => ({free: t('Free'), ads: t('With ads'), flatrate: t('Subscription'), rent: t('Rent'), buy: t('Buy')})[kind];
 const WATCH = ['free', 'ads', 'flatrate'];
 const PAY = ['rent', 'buy'];
 
@@ -19,13 +19,13 @@ const isChannel = name => catalogName(name) !== name;
 export function certificationText(certification, country) {
   const text = String(certification ?? '').trim();
   if (!text) return '';
-  if (country === 'DE') return /^\d+$/.test(text) ? `Age ${text}+ (FSK)` : `FSK ${text}`;
-  return text === '0' ? 'all ages' : `rated ${text}`;
+  if (country === 'DE') return /^\d+$/.test(text) ? t('Age {age}+ (FSK)', {age: text}) : t('FSK {rating}', {rating: text});
+  return text === '0' ? t('all ages') : t('rated {rating}', {rating: text});
 }
 
 export function metaLine(film, country, now) {
   const ends = now && endTime(film.runtime, now);
-  return [numberText(film.year, ''), [runtimeText(film.runtime), ends && `ends ${ends}`].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).map(genreLabel).join(', ')]
+  return [numberText(film.year, ''), [runtimeText(film.runtime), ends && t('ends {time}', {time: ends})].filter(Boolean).join(' · '), certificationText(film.certification, country), (film.genres || []).map(genreLabel).join(', ')]
     .filter(Boolean).join(' · ');
 }
 
@@ -74,7 +74,7 @@ export function catalogRows(providers, own) {
       byCatalog.set(catalog, row);
     }
     const rows = [...byCatalog.values()].sort((a, b) => Number(b.own) - Number(a.own) || a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
-    return {kind, label: KIND_LABEL[kind], rows};
+    return {kind, label: kindLabel(kind), rows};
   }).filter(group => group.rows.length);
 }
 
@@ -89,18 +89,26 @@ export const justWatchSearch = (film, country) => `https://www.justwatch.com/${e
 export function primaryAction(film, own, country, regionName = country, today = new Date().toISOString().slice(0, 10), whose = null) {
   const href = watchUrl(film, country);
   const way = bestWay(film, {own, whose});
-  const label = {free: 'Free', flatrate: 'Subscription', ads: 'With ads'};
+  const label = {free: t('Free'), flatrate: t('Subscription'), ads: t('With ads')};
   switch (way.kind) {
     case 'free':
     case 'flatrate':
-    case 'ads': return {primary: true, text: `Watch on ${way.service} · ${label[way.kind]}`, service: way.service, href};
-    case 'rent': return {primary: false, text: `Rent on ${way.service}`, service: way.service, href};
-    case 'buy': return {primary: false, text: `Buy on ${way.service}`, service: way.service, href};
-    case 'foreign': return {primary: false, text: `On ${way.service} (not your service)`, service: way.service, href};
+    case 'ads': {
+      // Together names whose service it is ("your", "Anna's"); a shared one has no owner word.
+      const owner = whose ? whose(way.service) : '';
+      const kind = label[way.kind];
+      const text = !owner ? t('Watch on {service} · {kind}', {service: way.service, kind})
+        : owner === 'your' ? t('Watch on your {service} · {kind}', {service: way.service, kind})
+          : t("Watch on {name}'s {service} · {kind}", {name: owner.replace(/'s$/, ''), service: way.service, kind});
+      return {primary: true, text, service: way.service, href};
+    }
+    case 'rent': return {primary: false, text: t('Rent on {service}', {service: way.service}), service: way.service, href};
+    case 'buy': return {primary: false, text: t('Buy on {service}', {service: way.service}), service: way.service, href};
+    case 'foreign': return {primary: false, text: t('On {service} (not your service)', {service: way.service}), service: way.service, href};
     default: {
       // A film still in the cinema or not out yet has nothing to stream: say when it comes instead.
       const cinema = film.cinema_date && film.cinema_date >= today ? film.cinema_date : '';
-      const text = cinema ? `In cinemas ${cinema.split('-').reverse().join('.')}` : `Not streaming in ${regionName}`;
+      const text = cinema ? t('In cinemas {date}', {date: cinema.split('-').reverse().join('.')}) : t('Not streaming in {region}', {region: regionName});
       return {primary: false, text, service: null, href: '', disabled: true};
     }
   }
@@ -128,10 +136,10 @@ const shortDate = seconds => new Date(seconds * 1000).toLocaleDateString(locale(
 export function statusBadges(film, selected, main = '') {
   const {added, removed} = selectedChanges(film, selected);
   const since = film.provider_changes?.since;
-  const when = since ? ` · noticed ${shortDate(since)}` : '';
+  const when = since ? ` · ${t('noticed {date}', {date: shortDate(since)})}` : '';
   return [
-    ...removed.map(name => ({tone: 'gone', text: `Gone from ${name}${when}`})),
-    ...added.map(name => ({tone: 'new', text: `${main && serviceGroup(main) !== serviceGroup(name) ? 'Also new' : 'New'} on ${name}${when}`})),
+    ...removed.map(name => ({tone: 'gone', text: `${t('Gone from {service}', {service: name})}${when}`})),
+    ...added.map(name => ({tone: 'new', text: `${main && serviceGroup(main) !== serviceGroup(name) ? t('Also new on {service}', {service: name}) : t('New on {service}', {service: name})}${when}`})),
   ];
 }
 
@@ -144,8 +152,9 @@ export function letterboxdUrl(film) {
 export function sourceText(country, seconds) {
   const when = seconds ? new Date(seconds * 1000) : null;
   const two = number => String(number).padStart(2, '0');
-  const stamp = when ? `, as of ${two(when.getDate())}.${two(when.getMonth() + 1)}.${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}` : '';
-  return `Source: TMDB (JustWatch data), ${country}${stamp}`;
+  if (!when) return t('Source: TMDB (JustWatch data), {country}', {country});
+  const stamp = `${two(when.getDate())}.${two(when.getMonth() + 1)}.${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}`;
+  return t('Source: TMDB (JustWatch data), {country}, as of {when}', {country, when: stamp});
 }
 
 // "Same director" / "Same cast": films of the own watchlist (no TMDB request) that share the director or a lead
@@ -169,4 +178,4 @@ export function sameCredits(film, films, keyOf, skip = new Set(), limit = 6) {
 }
 
 // The tail of the folded "Other services" line: " · 3 abroad" (empty without countries).
-export const abroadSummary = count => (count ? ` · ${count} abroad` : '');
+export const abroadSummary = count => (count ? ` · ${t('{n} abroad', {n: count})}` : '');

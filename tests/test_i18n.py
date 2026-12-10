@@ -52,6 +52,16 @@ GERMAN_COMPLETE = {
     "static/js/vote.js",
     "static/js/vote-page.js",
     "static/js/plan-page.js",
+    "templates/partials/modals.html",
+    "static/js/drawer.js",
+    "static/js/film-details.js",
+    "static/js/film-meta.js",
+    "static/js/film-flags.js",
+    "static/js/compare.js",
+    "static/js/booking-sheet.js",
+    "static/js/rating.js",
+    "static/js/owners.js",
+    "static/js/favorites.js",
 }
 
 

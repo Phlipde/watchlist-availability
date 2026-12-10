@@ -1,3 +1,5 @@
+import {t} from './i18n.js';
+
 export function favoriteLabel(isFavorite) {
-  return isFavorite ? 'Remove favorite' : 'Add favorite';
+  return isFavorite ? t('Remove favorite') : t('Add favorite');
 }

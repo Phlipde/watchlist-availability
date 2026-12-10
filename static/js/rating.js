@@ -1,5 +1,6 @@
 // The one way a rating is written: "★ 4.2 LB" (Letterboxd) or "★ 7.1 TMDB". Pure, tested with node.
 import {escapeHtml} from './ui.js';
+import {t} from './i18n.js';
 
 const SOURCES = [['letterboxd_rating', 'Letterboxd', 'LB'], ['rating', 'TMDB', 'TMDB']];
 
@@ -11,8 +12,8 @@ export const ratingsOf = film => SOURCES
 export const ratingText = part => (part ? `★ ${part.value} ${part.short}` : '');
 
 // tag "button" with a `label` is the tappable form (the drawer's TMDB rating shows its vote count on tap).
-export function ratingHtml(part, {tag = 'span', tip = `${part.name} rating`, label = ''} = {}) {
+export function ratingHtml(part, {tag = 'span', tip = t('{name} rating', {name: part.name}), label = ''} = {}) {
   const attrs = ` data-tip="${escapeHtml(tip)}"${tag === 'button' ? ' type="button"' : ''}${label ? ` aria-label="${escapeHtml(label)}"` : ''}`;
-  const text = label ? ratingText(part) : `<span aria-hidden="true">${ratingText(part)}</span><span class="visually-hidden">${part.name} rating ${part.value}</span>`;
+  const text = label ? ratingText(part) : `<span aria-hidden="true">${ratingText(part)}</span><span class="visually-hidden">${t('{name} rating {value}', {name: part.name, value: part.value})}</span>`;
   return `<${tag} class="rating"${attrs}>${text}</${tag}>`;
 }
