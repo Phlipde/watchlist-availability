@@ -151,7 +151,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     // Why each Top pick is there; the card already shows the rating, so the line leaves it out.
     const topNote = film => {
       const where = includedOn(film, state.selected);
-      return pickReason(film, where ? `on ${where}` : '', undefined, {favorites: state.favorites, gone: goneFrom, rating: false});
+      return pickReason(film, where ? t('on {service}', {service: where}) : '', undefined, {favorites: state.favorites, gone: goneFrom, rating: false});
     };
     const section = (row, film) => (row.id === 'free' || (row.id === 'new' && !Object.values(film.providers || {}).flat().includes('flatrate')) ? 'Free' : 'Paid');
     // A service row only shows the news of its own service: "On Netflix" says nothing about Sky Go.
@@ -220,7 +220,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     showFilmDetails(filmKey(film), opener);
     // The drawer covers the button, so the reason and "Pick another" sit inside it.
     const where = includedOn(film, togetherMode()?.own || state.selected);
-    const reason = pickReason(film, where ? `on ${where}` : '', members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites, gone});
+    const reason = pickReason(film, where ? t('on {service}', {service: where}) : '', members().length > 2 ? t("On everyone's list") : undefined, {favorites: state.favorites, gone});
     document.getElementById('film-details-content').insertAdjacentHTML('afterbegin', `<p class="pick-reason"><span>${reason ? t('Picked for you: {reason}', {reason: escapeHtml(reason)}) : t('Picked for you')}</span><button class="film-link pick-again" type="button"><i class="ti ti-dice-5" aria-hidden="true"></i> ${escapeHtml(t('Pick another'))}</button></p>`);
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
@@ -264,7 +264,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const tip = included ? t('On {services}', {services: names.join(', ')}) : t('To rent on {services}', {services: names.join(', ')});
       const where = names.length ? `<span class="decide-where" role="img" aria-label="${escapeHtml(tip)}" data-tip="${escapeHtml(tip)}">${names.map(logo).join('')}${included ? '' : `<span>${escapeHtml(t('Rent'))}</span>`}</span>` : '';
       const facts = [runtimeText(film.runtime), ratingText(ratingsOf(film)[0])].filter(Boolean).map(escapeHtml).join(' · ');
-      const notes = pickNotes(film, members().length > 2 ? "On everyone's list" : undefined, {favorites: state.favorites}).join(' · ');
+      const notes = pickNotes(film, members().length > 2 ? t("On everyone's list") : undefined, {favorites: state.favorites}).join(' · ');
       const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
       // The same small poster as in the search list.
       const thumb = film.poster_path ? `<img class="search-thumb" src="${escapeHtml(imageBaseUrl.replace('/w500', '/w92') + film.poster_path)}" alt="" loading="lazy">` : '<span class="search-thumb is-empty" aria-hidden="true"><i class="ti ti-movie"></i></span>';
