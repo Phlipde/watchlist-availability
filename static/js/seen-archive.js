@@ -156,12 +156,14 @@ const MONTH = new Intl.DateTimeFormat(locale(), {month: 'long', year: 'numeric',
 export const monthLabel = month => MONTH.format(new Date(`${month}-01T12:00:00Z`));
 
 // Groups by the newest day watched ("Day unknown" last); newest first, oldest first when sorted by oldest.
-// Each: {key, label, films, minutes}. Inside a group the films keep the sort.
-export function groupFilms(films, group, sort) {
+// Each: {key, label, films, minutes}. Inside a group the films keep the sort. `jump` (a month "YYYY-MM" from a
+// Stats link) puts each film with a viewing in that month into that month, so the link finds its films.
+export function groupFilms(films, group, sort, jump = null) {
   if (validGroup(group) === 'none') return [{key: 'all', label: '', films, minutes: minutesOf(films)}];
   const groups = new Map();
   for (const film of films) {
-    const day = sort === 'oldest' ? film.first : film.last;
+    const inJump = jump && film.viewings.some(viewing => viewing.seen_on?.startsWith(jump));
+    const day = inJump ? jump : sort === 'oldest' ? film.first : film.last;
     const key = day ? (group === 'year' ? day.slice(0, 4) : day.slice(0, 7)) : UNKNOWN;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(film);

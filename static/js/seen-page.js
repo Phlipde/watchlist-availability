@@ -49,6 +49,7 @@ function rebuild() {
   state.films = archiveFilms({viewings: state.viewings, films: state.details});
   const keys = new Set(state.films.map(film => film.key));
   state.selected = new Set([...state.selected].filter(key => keys.has(key)));
+  drawMenus();  // the filter choices and their counts follow the films (no menu is open: a row or the toast acted)
 }
 
 function savePrefs() {
@@ -75,7 +76,7 @@ function draw() {
   $('seen-shown').textContent = filtered ? `${shown.length} of ${all.length} film${all.length === 1 ? '' : 's'} match` : '';
   $('seen-none').hidden = shown.length > 0;
   const group = state.jump ? 'month' : state.group;
-  $('seen-list').innerHTML = groupFilms(shown, group, state.sort).map(item => groupHtml(item, group)).join('');
+  $('seen-list').innerHTML = groupFilms(shown, group, state.sort, state.jump).map(item => groupHtml(item, group)).join('');
   drawSelection();
 }
 
