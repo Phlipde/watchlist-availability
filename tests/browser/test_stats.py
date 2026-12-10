@@ -58,7 +58,7 @@ def test_links_from_the_stats_page_filter_the_watchlist_and_show_removable_chips
     expect = playwright_api.expect
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(app_server["url"] + "/watchlist?availability=rent_buy&min=60&sort=oldest")
-    chip = page.locator("#filter-chips .filter-chip", has_text="Best way: Rent or buy only")
+    chip = page.locator("#filter-chips .filter-chip", has_text="Best way: Rent only")
     expect(chip).to_be_visible()
     expect(page.locator("#filter-chips .filter-chip", has_text="Runtime from: 60 min")).to_be_visible()
     assert "availability=rent_buy" in page.url
