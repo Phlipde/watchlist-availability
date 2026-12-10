@@ -334,7 +334,21 @@ const state = createAppState();
       state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey: key => { lastDrawerKey = key; }, watchedKeys, hiddenKeys, includedOn, upcomingText,
       toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest: () => loadLatestResult(), together: () => togetherMode() || togetherGrid.mode(),
     });
-    initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos});
+    // The search on the watchlist page says why a film of the list has no card under the current filters ('' when it has one).
+    function whyNotShown(key) {
+      const view = state.view;
+      if (VIEW !== 'watchlist' || !view || [...view.films, ...view.unavailable].some(film => filmKey(film) === key)) return '';
+      const film = state.films.find(item => filmKey(item) === key);
+      const without = film ? null : state.unavailable.find(item => filmKey(item) === key);
+      if (!film && !without) return '';
+      if (setAsideKeys().has(key)) return t('Not in the grid: set aside with Not now.');
+      if (seenKeys().has(key)) return t('Not in the grid: you have seen it.');
+      if (without) return comingSoon([without], today()).length ? t('Not in the grid yet: coming soon.') : t('Not in the grid: no streaming offer here. Filters › "Also show films not available" shows it.');
+      const services = Object.keys(film.providers || {});
+      if (!services.some(name => state.selected.has(name))) return t('Not in the grid: only on services you have not ticked ({services}).', {services: services.slice(0, 3).join(', ')});
+      return t('Not in the grid: your filters hide it.');
+    }
+    initSearch({films: () => [...state.films, ...state.unavailable], own: () => state.selected, openFilm: showFilmDetails, openOutside: showOutsideFilm, logos: window.WATCHLIST_CONFIG.providerLogos, whyNotShown});
     const {applyRoving, applyTonightRoving, navItems, activeKey, setActiveKey} = createKeyboardNav({state, results, toggleFavorite, setFlag, setCompared, renderFilms, markSeen});
     // The skip link moves the focus without a #results in the address: going back to a #fragment entry
     // would pull the focus away from the card the details were opened from.

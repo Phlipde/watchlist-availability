@@ -161,7 +161,7 @@ def test_the_seen_page_carries_every_viewing_and_the_film_details_as_json(client
         (348, None, None),
     ]
     assert archive["viewings"][1]["note"] == "<i>cinema</i>"
-    assert "source" not in archive["viewings"][0]
+    assert archive["viewings"][0]["source"] == "app"  # an undo stores it back unchanged
     assert archive["films"]["949"] == {
         "genres": ["Crime"],
         "director": "Michael Mann",

@@ -1,4 +1,6 @@
 // When a film that starts now would end. Pure functions (times in epoch seconds, local clock), tested with node.
+import {t} from './i18n.js';
+
 export const DEFAULT_TONIGHT_END = '23:30';
 const DAY_MINUTES = 24 * 60;
 
@@ -39,5 +41,6 @@ export function runtimeText(minutes) {
   if (!Number.isFinite(total) || total <= 0) return '';
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  return [hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ');
+  if (!hours) return t('{m}m', {m: rest});
+  return rest ? t('{h}h {m}m', {h: hours, m: rest}) : t('{h}h', {h: hours});
 }

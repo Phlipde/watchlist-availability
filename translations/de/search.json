@@ -31,5 +31,11 @@
   "{failure} (offline?)": "{failure} (offline?)",
   "The film could not be added.": "Der Film konnte nicht hinzugefügt werden.",
   "The film could not be removed.": "Der Film konnte nicht entfernt werden.",
-  "The watchlist could not be loaded.": "Die Watchlist konnte nicht geladen werden."
+  "The watchlist could not be loaded.": "Die Watchlist konnte nicht geladen werden.",
+  "Not in the grid: set aside with Not now.": "Nicht im Raster: mit „Nicht jetzt“ beiseitegelegt.",
+  "Not in the grid: you have seen it.": "Nicht im Raster: schon gesehen.",
+  "Not in the grid yet: coming soon.": "Noch nicht im Raster: erscheint bald.",
+  "Not in the grid: no streaming offer here. Filters › \"Also show films not available\" shows it.": "Nicht im Raster: hier kein Streaming-Angebot. Filter › „Auch nicht verfügbare Filme zeigen“ blendet ihn ein.",
+  "Not in the grid: only on services you have not ticked ({services}).": "Nicht im Raster: nur bei Diensten, die du nicht angehakt hast ({services}).",
+  "Not in the grid: your filters hide it.": "Nicht im Raster: deine Filter blenden ihn aus."
 }

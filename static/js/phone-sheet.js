@@ -48,27 +48,34 @@ export function initPhoneSheet({results, filterBar}) {
     let startY = null;
     let startTime = 0;
     let baseOffset = 0;
+    // Where the sheet is drawn right now, also halfway through a transition: a drag starts from there, not from a jump.
+    const shownY = () => new DOMMatrix(getComputedStyle(dialog).transform).m42;
+    const hold = y => { dialog.style.transition = 'none'; dialog.style.transform = `translateY(${Math.max(0, y)}px)`; };
+    // On release the sheet glides from where the finger left it to the place its classes give.
+    const settle = () => {
+      dialog.style.transition = 'transform .3s cubic-bezier(.2, .8, .2, 1)';
+      dialog.style.transform = '';
+      setTimeout(() => { if (!dialog.style.transform) dialog.style.transition = ''; }, 320);
+    };
     handles.forEach(handle => {
       handle.addEventListener('pointerdown', event => {
         if (event.target.closest('button, a')) return;  // the arrows and the close button stay buttons
         startY = event.clientY;
         startTime = performance.now();
-        baseOffset = modal.classList.contains('is-full') ? 0 : innerHeight * 0.2;
+        baseOffset = shownY();
         handle.setPointerCapture(event.pointerId);
       });
       // The sheet follows the finger (transform only); on release the classes decide where it settles.
       handle.addEventListener('pointermove', event => {
         if (startY === null) return;
-        dialog.style.transition = 'none';
-        dialog.style.transform = `translateY(${Math.max(0, baseOffset + event.clientY - startY)}px)`;
+        hold(baseOffset + event.clientY - startY);
       });
-      const release = () => { dialog.style.transition = ''; dialog.style.transform = ''; };
-      handle.addEventListener('pointercancel', () => { startY = null; release(); });
+      handle.addEventListener('pointercancel', () => { startY = null; settle(); });
       handle.addEventListener('pointerup', event => {
         if (startY === null) return;
         const moved = event.clientY - startY;
         startY = null;
-        release();
+        settle();
         const full = modal.classList.contains('is-full');
         if (moved < -24) modal.classList.add('is-full');
         else if (full && moved > 48) modal.classList.remove('is-full');
@@ -99,7 +106,7 @@ export function initPhoneSheet({results, filterBar}) {
       if (phone && !body.contains(event.target)) return;  // the grip and the header have their own drag above
       if (!phone && scrollsSideways(event.target)) return;
       const {clientX: x, clientY: y} = event.touches[0];
-      touch = {x, y, time: performance.now(), phone, axis: null, base: phone && !modal.classList.contains('is-full') ? innerHeight * 0.2 : 0};
+      touch = {x, y, time: performance.now(), phone, axis: null, base: phone ? shownY() : 0};
     }, {passive: true});
     modal.addEventListener('touchmove', event => {
       if (!touch) return;
@@ -107,13 +114,16 @@ export function initPhoneSheet({results, filterBar}) {
       const dy = event.touches[0].clientY - touch.y;
       if (!touch.axis) {
         if (Math.abs(dx) + Math.abs(dy) < 8) return;
-        if (touch.phone && dy > 0 && dy > Math.abs(dx) && body.scrollTop <= 0) touch.axis = 'y';
+        const vertical = Math.abs(dy) > Math.abs(dx);
+        // Down at the top of the content moves the sheet; up moves it too until it is full screen (no scroll first).
+        if (touch.phone && vertical && ((dy > 0 && body.scrollTop <= 0) || (dy < 0 && !modal.classList.contains('is-full')))) touch.axis = 'y';
         else if (!touch.phone && dx > 0 && dx > Math.abs(dy) * 1.2) touch.axis = 'x';
         else { touch = null; return; }
       }
       event.preventDefault();
+      if (touch.axis === 'y') { hold(touch.base + dy); return; }
       dialog.style.transition = 'none';
-      dialog.style.transform = touch.axis === 'x' ? `translateX(${Math.max(0, dx)}px)` : `translateY(${touch.base + Math.max(0, dy)}px)`;
+      dialog.style.transform = `translateX(${Math.max(0, dx)}px)`;
     }, {passive: false});
     const endTouch = event => {
       if (!touch?.axis) { touch = null; return; }
@@ -122,10 +132,12 @@ export function initPhoneSheet({results, filterBar}) {
       const size = touch.axis === 'x' ? dialog.offsetWidth : dialog.offsetHeight;
       const {axis, time} = touch;
       touch = null;
-      if (event.type === 'touchend' && swipeCloses(moved, performance.now() - time, size)) { closeBySwipe(axis); return; }
-      dialog.style.transition = 'transform .25s cubic-bezier(.2, .8, .2, 1)';
-      dialog.style.transform = '';
-      setTimeout(() => { dialog.style.transition = ''; }, 260);
+      const full = modal.classList.contains('is-full');
+      if (axis === 'y' && moved < -24) modal.classList.add('is-full');
+      else if (event.type === 'touchend' && !full && swipeCloses(moved, performance.now() - time, size)) { closeBySwipe(axis); return; }
+      else if (event.type === 'touchend' && axis === 'x' && swipeCloses(moved, performance.now() - time, size)) { closeBySwipe(axis); return; }
+      else if (axis === 'y' && full && moved > 48) modal.classList.remove('is-full');
+      settle();
     };
     modal.addEventListener('touchend', endTouch);
     modal.addEventListener('touchcancel', endTouch);

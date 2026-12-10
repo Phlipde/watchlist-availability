@@ -38,7 +38,7 @@ async function latestFilms() {
   return {films: [...(data.results || []), ...(data.unavailable || [])], own: new Set(data.subscriptions || [])};
 }
 
-export function initSearch({films = null, own = null, openFilm = null, openOutside = null, logos = {}} = {}) {
+export function initSearch({films = null, own = null, openFilm = null, openOutside = null, logos = {}, whyNotShown = () => ''} = {}) {
   const dialog = document.getElementById('search-dialog');
   if (!dialog) return;
   const input = document.getElementById('search-input');
@@ -82,7 +82,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     return `<span class="search-way${way.muted ? ' is-muted' : ''}">${logo ? `<img class="search-logo" src="${escapeHtml(logo)}" alt="">` : ''}<span>${escapeHtml(wayText(way))}</span></span>`;
   }
   let optionId = 0;
-  const option = (attrs, picture, title, sub, extra = '', kind = '') => `<div class="search-option${kind ? ` is-${kind}` : ''}" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span></span>${extra}</div>`;
+  const option = (attrs, picture, title, sub, extra = '', kind = '', note = '') => `<div class="search-option${kind ? ` is-${kind}` : ''}" role="option" id="search-option-${optionId++}" aria-selected="false" ${attrs}>${picture}<span class="search-text"><span class="search-title">${escapeHtml(title)}</span><span class="search-sub">${sub}</span>${note ? `<span class="search-why">${escapeHtml(note)}</span>` : ''}</span>${extra}</div>`;
   // S1: a heading with the number of results on the right; a quiet line above every group but the first.
   const group = (id, heading, options, tool = '') => `<div class="search-group" role="group" aria-labelledby="search-group-${id}"><div class="search-heading" role="presentation"><span id="search-group-${id}">${heading}</span><span class="search-count" aria-hidden="true">${options.length}</span>${tool}</div>${options.join('')}</div>`;
   const yearText = year => (year ? numberText(year) : '');
@@ -99,7 +99,7 @@ export function initSearch({films = null, own = null, openFilm = null, openOutsi
     const keywords = short ? [] : searchKeywords(all, query);
     const others = other.query === query && other.state === 'done' ? other.films : [];
     const groups = [];
-    if (hits.length) groups.push(group('watchlist', t('In your watchlist'), hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, escapeHtml(watchlistLine(film)), wayHtml(film, mine, logos)))));
+    if (hits.length) groups.push(group('watchlist', t('In your watchlist'), hits.map(({film, key}) => option(`data-key="${escapeHtml(key)}"`, thumb(film.poster_path), film.title, escapeHtml(watchlistLine(film)), wayHtml(film, mine, logos), '', whyNotShown(key)))));
     if (people.length) groups.push(group('people', t('People'), people.map(person => option(`data-person="${escapeHtml(person.name)}"`, icon('user'), person.name, escapeHtml(personLine(person)), '', 'compact'))));
     if (collections.length) groups.push(group('collections', t('Collections'), collections.map(item => option(`data-collection="${escapeHtml(item.name)}"`, icon('stack-2'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));
     if (keywords.length) groups.push(group('keywords', t('Keywords'), keywords.map(item => option(`data-keyword="${escapeHtml(item.name)}"`, icon('tag'), item.name, escapeHtml(countLine(item.count)), '', 'compact'))));

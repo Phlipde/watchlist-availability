@@ -2,6 +2,7 @@
 // groups and the texts of a row. seen-page.js draws it; node tests it (tests/js/seen-archive.test.mjs).
 import {genreLabel, lang, locale, plural, t} from './i18n.js';
 import {fold} from './search-match.js';
+import {runtimeText} from './endtime.js';
 
 export const SORTS = [
   ['latest', t('Latest watched')],
@@ -181,13 +182,7 @@ export function groupFilms(films, group, sort, jump = null) {
 }
 const minutesOf = films => films.reduce((sum, film) => sum + (film.runtime || 0), 0);
 
-// 121 -> "2h 1m", 45 -> "45m", 120 -> "2h".
-export function runtimeText(minutes) {
-  if (!minutes) return '';
-  const hours = Math.floor(minutes / 60), rest = minutes % 60;
-  if (!hours) return t('{m}m', {m: rest});
-  return rest ? t('{h}h {m}m', {h: hours, m: rest}) : t('{h}h', {h: hours});
-}
+export {runtimeText};
 // A group's time: "45 min", "3 h" (rounded); empty without any runtime.
 export function hoursText(minutes) {
   if (!minutes) return '';

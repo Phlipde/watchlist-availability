@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.browser.helpers import tick_all_services
+from tests.browser.helpers import open_watchlist, tick_all_services
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -54,6 +54,48 @@ def test_phone_details_sheet_can_be_pulled_to_full_screen(app_server, page):
         "el => { el.style.paddingBottom = '1500px'; el.scrollTop = 200; }"
     )  # scrolling a long film expands it
     expect(modal).to_have_class(re.compile("is-full"))
+
+
+def test_phone_sheet_follows_a_swipe_up_in_its_content_without_a_jump(app_server, page):
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 390, "height": 800})
+    open_watchlist(page, app_server["url"] + "/watchlist")
+    page.locator('article.film[data-key="949"] .film-open').click()
+    modal = page.locator("#film-details-modal")
+    expect(modal).not_to_have_class(re.compile("is-full"))
+    page.wait_for_timeout(450)  # the slide-in is over: the sheet rests at 80 %
+    swipe = """async dy => {
+        const body = document.querySelector('#film-details-modal .modal-body');
+        const dialog = document.querySelector('#film-details-modal .modal-dialog');
+        const point = y => new Touch({identifier: 1, target: body, clientX: 200, clientY: y});
+        const send = (type, y) => body.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true,
+          touches: type === 'touchend' ? [] : [point(y)], changedTouches: [point(y)]}));
+        const top = () => dialog.getBoundingClientRect().top;
+        const before = top();
+        send('touchstart', 600);
+        send('touchmove', 600 + dy / 2);
+        const half = top();  // the sheet follows the finger at once, the content does not scroll
+        send('touchmove', 600 + dy);
+        send('touchend', 600 + dy);
+        return {before, half, scrolled: body.scrollTop};
+    }"""
+    moved = page.evaluate(swipe, -60)
+    assert moved["half"] == pytest.approx(moved["before"] - 30, abs=2)
+    assert moved["scrolled"] == 0
+    expect(modal).to_have_class(re.compile("is-full"))
+    # It glides on to the top from where the finger let go, it does not jump.
+    tops = page.evaluate("""() => new Promise(done => {
+        const dialog = document.querySelector('#film-details-modal .modal-dialog');
+        const seen = [];
+        const step = () => {
+            seen.push(dialog.getBoundingClientRect().top);
+            seen.length < 30 ? requestAnimationFrame(step) : done(seen);
+        };
+        requestAnimationFrame(step);
+    })""")
+    assert tops[-1] == pytest.approx(0, abs=1)
+    assert max(b - a for a, b in zip(tops, tops[1:], strict=False)) <= 1  # only upwards
+    assert tops[0] > 1  # still on its way at the first frame
 
 
 def test_plus_n_on_a_card_opens_the_phone_sheet_full_screen(app_server, page):
