@@ -120,7 +120,6 @@ GERMAN_COMPLETE = {
     "static/js/logo-stack.js",
     "static/js/bestway.js",
     "static/js/state.js",
-    "web/common.py",
 }
 
 
