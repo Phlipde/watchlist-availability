@@ -1,3 +1,5 @@
+import {t} from './i18n.js';
+
 // Select mode in the watchlist grid: a click, tap, Space or Enter ticks a card instead of opening it,
 // and the bar below hides, sets aside or favorites all ticked films at once (one Undo).
 export function createBulkSelect({results, setMany, compare}) {
@@ -27,7 +29,7 @@ export function createBulkSelect({results, setMany, compare}) {
       } else if (!on) tick?.remove();
     }
     toggle.hidden = !on && !cards().length;  // cards only, not the table
-    document.getElementById('select-count').textContent = `${picked.size} selected`;
+    document.getElementById('select-count').textContent = t('{n} selected', {n: picked.size});
     bar.querySelectorAll('[data-bulk]').forEach(button => { button.disabled = picked.size === 0; });
     const compareButton = bar.querySelector('[data-bulk="compare"]');
     if (compareButton) compareButton.disabled = picked.size < 2 || picked.size > 4;  // the table fits 2 to 4 films

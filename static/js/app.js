@@ -1,4 +1,4 @@
-import {lang, locale} from './i18n.js';
+import {lang, locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {escapeHtml, numberText} from './ui.js';
 import {createAppState, createScanState} from './state.js';
@@ -110,13 +110,13 @@ const state = createAppState();
       comingCount = coming;
       document.getElementById('base-extra').innerHTML = baseExtra(coming, toCheck);
     }
-    const WHERE = {all: 'Only here', both: 'Here and abroad', abroad: 'Only abroad'};
+    const WHERE = {all: t('Only here'), both: t('Here and abroad'), abroad: t('Only abroad')};
     const VIEW = window.WATCHLIST_CONFIG.view;  // "tonight" (start page) or "watchlist"
     // The switch shows how many films would come in; the cost segments show their abroad share while it is on.
     function showAbroadControls(filters, context, candidates, count, where, hereCount) {
       const on = where !== 'all';
       // A menu of three choices, each with its count; the button says which one is on.
-      document.getElementById('abroad-label').textContent = where === 'abroad' ? 'Only abroad' : where === 'both' ? 'Here + abroad' : 'Abroad';
+      document.getElementById('abroad-label').textContent = where === 'abroad' ? t('Only abroad') : where === 'both' ? t('Here + abroad') : t('Abroad');
       document.getElementById('abroad-count').textContent = count && where === 'all' ? `+${count}` : '';
       const counts = {all: hereCount, both: hereCount + count, abroad: count};
       document.querySelectorAll('#abroad-pop input[name=where]').forEach(radio => {
@@ -135,7 +135,7 @@ const state = createAppState();
         const extra = filterFilms(candidates, [], {...filters, availability, kind}, context).films.length;
         const base = Number(span.textContent.replace(/\D.*/, '')) || 0;
         span.textContent = String(base + extra);
-        if (note && extra) { note.textContent = `incl. ${extra} abroad`; note.hidden = false; }
+        if (note && extra) { note.textContent = t('incl. {n} abroad', {n: extra}); note.hidden = false; }
       });
     }
     function renderFilms() {
@@ -224,8 +224,8 @@ const state = createAppState();
       if (nothing) document.getElementById('coming-panel').hidden = true;  // the way out comes first, not a list below it
       document.getElementById('empty-subscriptions').hidden = selected.size > 0;
       emptyWays = nothing ? relaxationCounts(state.films, filters, filterContext, filterBar.activeChips().filter(chip => chip.without).map(chip => ({...chip, open: chip.without}))) : [];
-      document.getElementById('empty-ways').innerHTML = emptyWays.map((way, index) => `<li><button class="film-link" type="button" data-way="${index}">Remove <strong>${escapeHtml(way.text)}</strong> to see ${way.count} film${way.count === 1 ? '' : 's'}</button></li>`).join('');
-      document.getElementById('filters-empty-hint').textContent = emptyWays.length ? 'No film matches these filters. Remove one of them:' : 'No film matches these filters.';
+      document.getElementById('empty-ways').innerHTML = emptyWays.map((way, index) => `<li><button class="film-link" type="button" data-way="${index}">${plural(way.count, {one: 'Remove {what} to see {n} film', other: 'Remove {what} to see {n} films'}, {what: `<strong>${escapeHtml(way.text)}</strong>`})}</button></li>`).join('');
+      document.getElementById('filters-empty-hint').textContent = emptyWays.length ? t('No film matches these filters. Remove one of them:') : t('No film matches these filters.');
       syncUrl();
       filterBar.updateChips();
     }
@@ -241,7 +241,7 @@ const state = createAppState();
     function populateGenres() {
       filterBar.buildGenreMenu([...new Set(state.films.flatMap(film => film.genres || []))].sort());
       const keywordSelect = document.getElementById('keyword-filter');
-      fillSelect(keywordSelect, 'All keywords', commonKeywords(state.films, [keywordSelect.value, keywordSelect.dataset.pending]));
+      fillSelect(keywordSelect, t('All keywords'), commonKeywords(state.films, [keywordSelect.value, keywordSelect.dataset.pending]));
       filterBar.buildAgeChips(sortRatings([...state.films, ...state.unavailable].map(film => film.certification)));
       // Codes as values ("ja", "JP"), names as text ("Japanese", "Japan"), sorted by name.
       const all = [...state.films, ...state.unavailable];
@@ -251,8 +251,8 @@ const state = createAppState();
         fillSelect(select, allText, sorted);
         [...select.options].slice(1).forEach(option => { option.textContent = names.of(option.value) || option.value; });
       };
-      named(document.getElementById('language-filter'), 'Any language', all.map(film => film.original_language), 'language');
-      named(document.getElementById('origin-filter'), 'Any country', all.flatMap(film => film.origin_countries || []), 'region');
+      named(document.getElementById('language-filter'), t('Any language'), all.map(film => film.original_language), 'language');
+      named(document.getElementById('origin-filter'), t('Any country'), all.flatMap(film => film.origin_countries || []), 'region');
       // Ratings arrive with the first scan after the update; until then the filter and sort would only empty the list.
       const rated = all.some(film => film.letterboxd_rating != null);
       filterBar.setRatingAvailability(rated);
@@ -267,9 +267,9 @@ const state = createAppState();
     }
     // Cinema and home releases still ahead, e.g. "in cinemas 5 Mar 2027 · at home 1 Jun 2027".
     function upcomingText(film) {
-      return [['in cinemas', film.cinema_date], ['at home', film.home_date]]
+      return [[date => t('in cinemas {date}', {date}), film.cinema_date], [date => t('at home {date}', {date}), film.home_date]]
         .filter(([, date]) => date && date >= today())
-        .map(([label, date]) => `${label} ${day(date)}`).join(' · ');
+        .map(([label, date]) => label(day(date))).join(' · ');
     }
     function renderComingSoon() {
       const films = comingSoon([...state.films, ...state.unavailable], today());
@@ -277,7 +277,7 @@ const state = createAppState();
       document.getElementById('coming-count').textContent = films.length;
       document.getElementById('coming-list').innerHTML = films.map(film => {
         const title = escapeHtml(film.title) + (film.year ? ` (${numberText(film.year)})` : '');
-        const rating = film.certification ? ` · rated ${escapeHtml(film.certification)}` : '';
+        const rating = film.certification ? ` · ${escapeHtml(t('rated {rating}', {rating: film.certification}))}` : '';
         return `<li><a class="film-link film-open" href="${escapeHtml(filmHref(location.href, filmKey(film)))}" data-key="${escapeHtml(filmKey(film))}">${title}</a> · ${escapeHtml(upcomingText(film))}${rating}</li>`;
       }).join('');
     }
@@ -467,10 +467,10 @@ const state = createAppState();
     document.getElementById('share-button')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(location.href);
-        showToast('Link copied.');
+        showToast(t('Link copied.'));
       } catch {
         // No clipboard over plain http in the home network: show the link to copy by hand.
-        window.prompt('Copy this link:', location.href);
+        window.prompt(t('Copy this link:'), location.href);
       }
     });
     // The films load while the favorites do (the page preloads the same address).
@@ -488,7 +488,7 @@ const state = createAppState();
         // No name and no scan yet: say what to do instead of a scan that must fail (Tonight lists the steps).
         results.setAttribute('aria-busy', 'false');
         // One span: Tabler's .empty is a flex column and would put every link on its own line.
-        results.innerHTML = '<p class="empty"><span>No watchlist yet. Enter your Letterboxd user name under <a href="/settings">Settings</a>, add films with the search (<kbd>/</kbd>), or import a CSV under <a href="/settings/data#add-watchlist">Settings → Data</a>.</span></p>';
+        results.innerHTML = `<p class="empty"><span>${t('No watchlist yet. Enter your Letterboxd user name under {settings}, add films with the search ({key}), or import a CSV under {data}.', {settings: `<a href="/settings">${escapeHtml(t('Settings'))}</a>`, key: '<kbd>/</kbd>', data: `<a href="/settings/data#add-watchlist">${escapeHtml(t('Settings → Data'))}</a>`})}</span></p>`;
         document.getElementById('tonight-rows')?.replaceChildren();
         updateSyncLabel();
       } else if (!snapshot || snapshot.stale) {

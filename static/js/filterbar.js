@@ -1,6 +1,6 @@
 // The filter bar of the watchlist page: cost, sort, age rating, "More filters", chips, counts and the address.
 // Pure counting lives in filtering.js; the services menu in service-picker.js, genre/runtime/year/rating in filter-panels.js.
-import {locale, genreLabel} from './i18n.js';
+import {locale, genreLabel, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {escapeHtml} from './ui.js';
 import {COST, WITHOUT, activeFilters, clearFilter, ratingFromParams, resetFilters} from './filters.js';
@@ -63,8 +63,8 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
   }
   // `values` come from the films, sorted young to old.
   function buildAgeChips(values) {
-    $('age-label').textContent = $('country-select')?.value === 'DE' ? 'FSK' : 'Age rating';
-    $('age-chips').innerHTML = values.map(value => `<button class="chip" type="button" data-age="${escapeHtml(value)}" aria-pressed="false">${escapeHtml(value)} <span class="option-count" data-age-count="${escapeHtml(value)}"></span></button>`).join('') || '<span class="hint">Appears after the scan.</span>';
+    $('age-label').textContent = $('country-select')?.value === 'DE' ? 'FSK' : t('Age rating');
+    $('age-chips').innerHTML = values.map(value => `<button class="chip" type="button" data-age="${escapeHtml(value)}" aria-pressed="false">${escapeHtml(value)} <span class="option-count" data-age-count="${escapeHtml(value)}"></span></button>`).join('') || `<span class="hint">${escapeHtml(t('Appears after the scan.'))}</span>`;
     setAges(ageValues().filter(value => values.includes(value)), false);
   }
   $('age-chips').addEventListener('click', event => {
@@ -95,8 +95,8 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
       const input = label.querySelector('input');
       // An option without films is switched off, except the one that is chosen (it must stay changeable).
       input.disabled = count === 0 && !input.checked;
-      label.title = value === 'rent' && rentalShops.size === 0 ? 'No rental shops selected. Add them in Settings > Services.'
-        : input.disabled ? 'No films with the current filters' : '';
+      label.title = value === 'rent' && rentalShops.size === 0 ? t('No rental shops selected. Add them in Settings > Services.')
+        : input.disabled ? t('No films with the current filters') : '';
       label.classList.toggle('is-empty', count === 0);
       label.setAttribute('aria-disabled', String(input.disabled));
     });
@@ -120,14 +120,14 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
   function activeChips() {
     const subscriptions = mySubscriptions();
     const ownSelection = state.selected.size === subscriptions.size && [...subscriptions].every(name => state.selected.has(name));
-    const serviceText = `Services: ${[...state.selected].sort().slice(0, 3).join(', ') || 'none'}${state.selected.size > 3 ? ` +${state.selected.size - 3}` : ''}`;
+    const serviceText = t('Services: {names}', {names: `${[...state.selected].sort().slice(0, 3).join(', ') || t('none')}${state.selected.size > 3 ? ` +${state.selected.size - 3}` : ''}`});
     const genre = (list, name, text) => ({attrs: `data-genre-${list}="${escapeHtml(name)}"`, text, panel: 'genre-pop', remove: () => panels.setGenre(name, null),
       without: (f, c) => [{...f, genres: {...f.genres, [list]: f.genres[list].filter(item => item !== name)}}, c]});
     return [
       ...(ownSelection ? [] : [{attrs: 'data-services', text: serviceText, panel: 'services-pop', remove: () => services.setServices(mySubscriptions()), without: (f, c) => [f, {...c, selected: new Set(mySubscriptions())}]}]),
-      ...(state.favoritesOnly ? [{attrs: 'data-favorites', text: 'Only favorites', panel: 'favorites-view', remove: () => setFavoritesOnly(false), without: (f, c) => [{...f, favoritesOnly: false}, c]}] : []),
+      ...(state.favoritesOnly ? [{attrs: 'data-favorites', text: t('Only favorites'), panel: 'favorites-view', remove: () => setFavoritesOnly(false), without: (f, c) => [{...f, favoritesOnly: false}, c]}] : []),
       ...[...state.genres.include].map(name => genre('include', name, genreLabel(name))),
-      ...[...state.genres.exclude].map(name => genre('exclude', name, `No ${genreLabel(name)}`)),
+      ...[...state.genres.exclude].map(name => genre('exclude', name, t('No {genre}', {genre: genreLabel(name)}))),
       ...activeFilters(document).map(({id, label, text}) => ({
         attrs: `data-filter-id="${id}"`, text: text ? `${label}: ${text}` : label, panel: PANELS[id] || 'more-filters', remove: () => removeControl(id),
         // "Here and abroad" only adds films, so leaving it out brings none back.
@@ -147,7 +147,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
   function updateChips() {
     shownChips = activeChips();
     // The text opens the panel the filter lives in; the x removes just this filter.
-    const chips = shownChips.map(({attrs, text, panel}, index) => `<span class="filter-chip" ${attrs} data-chip="${index}"><button class="chip-open" type="button" data-panel="${panel}" aria-label="Change filter ${escapeHtml(text)}">${escapeHtml(text)}</button><button class="chip-remove" type="button" aria-label="Remove filter ${escapeHtml(text)}"><i class="ti ti-x" aria-hidden="true"></i></button></span>`);
+    const chips = shownChips.map(({attrs, text, panel}, index) => `<span class="filter-chip" ${attrs} data-chip="${index}"><button class="chip-open" type="button" data-panel="${panel}" aria-label="${escapeHtml(t('Change filter {name}', {name: text}))}">${escapeHtml(text)}</button><button class="chip-remove" type="button" aria-label="${escapeHtml(t('Remove filter {name}', {name: text}))}"><i class="ti ti-x" aria-hidden="true"></i></button></span>`);
     $('tools-count').textContent = chips.length ? ` · ${chips.length}` : '';
     $('sheet-chip-count').textContent = chips.length;
     $('sheet-chips').hidden = !chips.length;
@@ -155,9 +155,9 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     // From five chips on, only three show; the rest sit behind "+n more" (the phone sheet shows them all).
     const total = chips.length;
     const inSheet = Boolean($('filter-chips').closest('#film-filters'));
-    if (total >= 5 && !chipsOpen && !inSheet) chips.splice(3, total - 3, `<button class="filter-chip chips-more" type="button" data-chips-more aria-expanded="false">+${total - 3} more</button>`);
-    else if (total >= 5 && !inSheet) chips.push('<button class="filter-chip chips-more" type="button" data-chips-more aria-expanded="true">Fewer</button>');
-    if (total) chips.push('<button class="filter-chip filter-reset" type="button" data-reset-filters>Remove all</button>');
+    if (total >= 5 && !chipsOpen && !inSheet) chips.splice(3, total - 3, `<button class="filter-chip chips-more" type="button" data-chips-more aria-expanded="false">${escapeHtml(t('+{n} more', {n: total - 3}))}</button>`);
+    else if (total >= 5 && !inSheet) chips.push('<button class="filter-chip chips-more" type="button" data-chips-more aria-expanded="true">' + escapeHtml(t('Fewer')) + '</button>');
+    if (total) chips.push('<button class="filter-chip filter-reset" type="button" data-reset-filters>' + escapeHtml(t('Remove all')) + '</button>');
     $('filter-chips').innerHTML = chips.join('');
     $('filter-chips').hidden = !chips.length;
     // Set filters inside "More filters" must not be forgotten: count them on its button and on each group.
@@ -184,7 +184,7 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
     button.className = 'field-clear';
     button.hidden = true;
     button.dataset.clears = select.id;
-    button.setAttribute('aria-label', `Clear ${select.getAttribute('aria-label') || 'field'}`);
+    button.setAttribute('aria-label', t('Clear {field}', {field: select.getAttribute('aria-label') || t('field')}));
     button.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
     button.addEventListener('click', () => { clearFilter(select); onChange(); });
     select.closest('label, .menu-field').append(button);
