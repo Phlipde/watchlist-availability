@@ -1,4 +1,4 @@
-import {lang, locale} from './i18n.js';
+import {lang, locale, t} from './i18n.js';
 import {computeStats} from './stats-compute.js';
 import {toCheckCount} from './filtering.js';
 import {mountServiceTable} from './service-table-view.js';
@@ -13,12 +13,12 @@ const WEEK = 7 * 24 * 3600;
 
 function render(stats, scan) {
   const day = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'});
-  document.getElementById('stats-meta').textContent = `Watchlist scan of ${day(scan.created)} · ${config.country}`;
+  document.getElementById('stats-meta').textContent = t('Watchlist scan of {day} · {country}', {day: day(scan.created), country: config.country});
   const old = Date.now() / 1000 - scan.created > WEEK
-    ? `<p class="state-note">The data is from ${day(scan.created)}. Open the <a href="/watchlist">Watchlist</a> to scan again.</p>` : '';
-  const ageNote = `Ratings for ${config.country}. A film can have only one.`;
+    ? `<p class="state-note">${t('The data is from {day}. Open the {watchlist} to scan again.', {day: day(scan.created), watchlist: `<a href="/watchlist">${t('Watchlist')}</a>`})}</p>` : '';
+  const ageNote = t('Ratings for {country}. A film can have only one.', {country: config.country});
   root.innerHTML = `${old}
-    <section class="stats-section"><h2>What can I watch now?</h2>${head(stats)}</section>
+    <section class="stats-section"><h2>${t('What can I watch now?')}</h2>${head(stats)}</section>
     ${subscriptions(stats, config)}
     ${nextUp(stats, config)}
     ${distribution(stats, {nameOfLanguage: code => named(languageName, code), nameOfCountry: code => named(countryName, code), ageNote})}
@@ -44,7 +44,7 @@ async function load() {
       fetch('/api/matches').then(response => (response.ok ? response.json() : []), () => []),  // admin only, like the watchlist's
     ]);
     if (!scan.available) {
-      root.innerHTML = '<p class="empty">No scan yet. Open the <a href="/watchlist">Watchlist</a> to run the first one.</p>';
+      root.innerHTML = `<p class="empty">${t('No scan yet. Open the {watchlist} to run the first one.', {watchlist: `<a href="/watchlist">${t('Watchlist')}</a>`})}</p>`;
       root.setAttribute('aria-busy', 'false');
       return;
     }
@@ -52,7 +52,7 @@ async function load() {
     stats.toCheck = toCheckCount(matches, [...scan.results, ...scan.unavailable]);
     render(stats, scan);
   } catch {
-    root.innerHTML = '<p class="error">The statistics could not be loaded. Reload the page to try again.</p>';
+    root.innerHTML = `<p class="error">${t('The statistics could not be loaded. Reload the page to try again.')}</p>`;
     root.setAttribute('aria-busy', 'false');
   }
 }

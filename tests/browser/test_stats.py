@@ -25,7 +25,7 @@ def test_stats_page_shows_the_numbers_of_the_last_scan(app_server, page):
     page.locator("#people-tab-collections").press("ArrowRight")
     expect(page.locator("#people-tab-directors")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#people-tab-directors")).to_be_focused()
-    expect(page.locator(".avail-seg").first).to_have_attribute("aria-label", re.compile("films"))
+    expect(page.locator(".avail-seg").first).to_have_attribute("aria-label", re.compile("films?"))
     expect(page.locator(".stats-table").last).to_contain_text("Netflix")
     expect(page.locator(".stats-card a[href^='/watchlist?genre=']").first).to_be_visible()
 

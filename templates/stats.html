@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Stats · Watchlist Availability</title>
+  <title>{{ t("Stats") }} · Watchlist Availability</title>
   <link href="{{ url_for('static', filename='css/tabler.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/tabler-icons.min.css') }}" rel="stylesheet">
   {% include "partials/styles.html" %}
@@ -16,59 +16,60 @@
 <body data-profile="{{ active_profile.id }}" data-currency="{{ currency }}">
   {% include "partials/header.html" %}
   <main class="page stats-page">
-    <h1 class="page-title">Stats</h1>
+    {% set seen_link %}<a href="/seen">{{ t("Seen") }}</a>{% endset %}
+    <h1 class="page-title">{{ t("Stats") }}</h1>
     <p class="hint" id="stats-meta"></p>
-    <div id="stats-root" aria-busy="true" aria-live="polite"><div class="stats-skeleton" role="status" aria-label="Loading the statistics"><div class="sk-head"></div><div class="sk-row stat-tiles"><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div></div><div class="sk-bar"></div></div></div>
+    <div id="stats-root" aria-busy="true" aria-live="polite"><div class="stats-skeleton" role="status" aria-label="{{ t('Loading the statistics') }}"><div class="sk-head"></div><div class="sk-row stat-tiles"><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div><div class="sk-tile"></div></div><div class="sk-bar"></div></div></div>
     {% if seen.viewings %}
     <section class="stats-section" id="seen-stats">
-      <h2>What have I seen?</h2>
-      <p class="hint">From the <a href="/seen">Seen</a> page{% if seen.stars %}; stars only where you gave some{% endif %}.</p>
+      <h2>{{ t("What have I seen?") }}</h2>
+      <p class="hint">{% if seen.stars %}{{ t("From the {page} page; stars only where you gave some.", page=seen_link) }}{% else %}{{ t("From the {page} page.", page=seen_link) }}{% endif %}</p>
       <div class="stat-tiles">
-        <a class="stat-tile" href="/seen"><strong>{{ seen.films }}</strong><span>films seen</span><small>{{ seen.viewings }} viewing{{ '' if seen.viewings == 1 else 's' }}</small></a>
-        <div class="stat-tile"><strong>~{{ seen.hours }} h</strong><span>watched</span><small>where the runtime is known</small></div>
-        <div class="stat-tile"><strong>{{ seen.stars if seen.stars else '–' }}</strong><span>stars on average</span><small>out of 5</small></div>
+        <a class="stat-tile" href="/seen"><strong>{{ seen.films }}</strong><span>{{ t("films seen") }}</span><small>{{ plural(seen.viewings, one="{n} viewing", other="{n} viewings") }}</small></a>
+        <div class="stat-tile"><strong>~{{ seen.hours }} h</strong><span>{{ t("watched") }}</span><small>{{ t("where the runtime is known") }}</small></div>
+        <div class="stat-tile"><strong>{{ seen.stars if seen.stars else '–' }}</strong><span>{{ t("stars on average") }}</span><small>{{ t("out of 5") }}</small></div>
       </div>
-      <h3 class="h4 mt-3">The last twelve months</h3>
+      <h3 class="h4 mt-3">{{ t("The last twelve months") }}</h3>
       <ol class="bars">
-        {% for label, count, key in seen.months %}{% set inner %}<span class="bar-label">{{ label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ (count / seen.busiest * 100) if seen.busiest else 0 }}%"></span></span><span class="bar-value">{{ count }}</span>{% endset %}<li title="{{ label }}: {{ count }} viewing{{ '' if count == 1 else 's' }}">{% if count %}<a href="/seen#seen-{{ key }}">{{ inner }}</a>{% else %}{{ inner }}{% endif %}</li>
+        {% for label, count, key in seen.months %}{% set inner %}<span class="bar-label">{{ label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ (count / seen.busiest * 100) if seen.busiest else 0 }}%"></span></span><span class="bar-value">{{ count }}</span>{% endset %}<li title="{{ plural(count, one='{label}: {n} viewing', other='{label}: {n} viewings', label=label) }}">{% if count %}<a href="/seen#seen-{{ key }}">{{ inner }}</a>{% else %}{{ inner }}{% endif %}</li>
         {% endfor %}
       </ol>
       {% if seen.directors %}
-      <h3 class="h4 mt-3">Directors you have seen most</h3>
+      <h3 class="h4 mt-3">{{ t("Directors you have seen most") }}</h3>
       <ol class="bars">
-        {% for name, count in seen.directors %}<li title="{{ name }}: {{ count }} films"><span class="bar-label">{{ name }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ count / seen.directors[0][1] * 100 }}%"></span></span><span class="bar-value">{{ count }}</span></li>
+        {% for name, count in seen.directors %}<li title="{{ plural(count, one='{name}: {n} film', other='{name}: {n} films', name=name) }}"><span class="bar-label">{{ name }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ count / seen.directors[0][1] * 100 }}%"></span></span><span class="bar-value">{{ count }}</span></li>
         {% endfor %}
       </ol>
       {% endif %}
     </section>
     {% endif %}
     <section class="stats-section" id="trends">
-      <h2>How has it changed?</h2>
-      <p class="hint">The last scan of each month in {{ client_config.country }}; recorded with every scan, kept a year.</p>
+      <h2>{{ t("How has it changed?") }}</h2>
+      <p class="hint">{{ t("The last scan of each month in {country}; recorded with every scan, kept a year.", country=client_config.country) }}</p>
       {% if trends.coverage %}
-      <h3 class="stats-sub">Films on your services</h3>
+      <h3 class="stats-sub">{{ t("Films on your services") }}</h3>
       <ol class="bars bars-wide">
-        {% for month in trends.coverage %}<li title="{{ month.label }}: {{ month.covered }} of {{ month.films }} films ({{ month.percent }}%)"><span class="bar-label">{{ month.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ month.percent }}%"></span></span><span class="bar-value">{{ month.percent }}%</span></li>
+        {% for month in trends.coverage %}<li title="{{ plural(month.films, one='{label}: {covered} of {n} film ({percent}%)', other='{label}: {covered} of {n} films ({percent}%)', label=month.label, covered=month.covered, percent=month.percent) }}"><span class="bar-label">{{ month.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar" style="width:{{ month.percent }}%"></span></span><span class="bar-value">{{ month.percent }}%</span></li>
         {% endfor %}
       </ol>
-      <a class="stats-all" href="/watchlist?availability=free,ads,other_subscription,rent_buy,unavailable&amp;unavailable=1">Show uncovered films</a>
-      <h3 class="stats-sub">Watchlist growth and films seen</h3>
-      <p class="hint trend-legend"><i class="swatch trend-added" aria-hidden="true"></i> net change of the watchlist · <i class="swatch trend-seen" aria-hidden="true"></i> viewings on the <a href="/seen">Seen</a> page</p>
+      <a class="stats-all" href="/watchlist?availability=free,ads,other_subscription,rent_buy,unavailable&amp;unavailable=1">{{ t("Show uncovered films") }}</a>
+      <h3 class="stats-sub">{{ t("Watchlist growth and films seen") }}</h3>
+      <p class="hint trend-legend"><i class="swatch trend-added" aria-hidden="true"></i> {{ t("net change of the watchlist") }} · <i class="swatch trend-seen" aria-hidden="true"></i> {{ t("viewings on the {page} page", page=seen_link) }}</p>
       <ol class="bars bars-wide">
-        {% for month in trends.growth %}<li title="{{ month.label }}: {{ '%+d'|format(month.added) }} on the watchlist, {{ month.seen }} seen"><span class="bar-label">{{ month.label }}</span><span class="bar-track trend-pair" aria-hidden="true"><span class="bar trend-added" style="width:{{ (month.added|abs / trends.busiest * 100) if trends.busiest else 0 }}%"></span><span class="bar trend-seen" style="width:{{ (month.seen / trends.busiest * 100) if trends.busiest else 0 }}%"></span></span><span class="bar-value">{{ '%+d'|format(month.added) }} / {{ month.seen }}</span></li>
+        {% for month in trends.growth %}<li title="{{ t('{label}: {added} on the watchlist, {seen} seen', label=month.label, added='%+d'|format(month.added), seen=month.seen) }}"><span class="bar-label">{{ month.label }}</span><span class="bar-track trend-pair" aria-hidden="true"><span class="bar trend-added" style="width:{{ (month.added|abs / trends.busiest * 100) if trends.busiest else 0 }}%"></span><span class="bar trend-seen" style="width:{{ (month.seen / trends.busiest * 100) if trends.busiest else 0 }}%"></span></span><span class="bar-value">{{ '%+d'|format(month.added) }} / {{ month.seen }}</span></li>
         {% endfor %}
       </ol>
       {% else %}
-      <p class="state-note" id="trends-note">Coverage and watchlist growth need scans from two months; {{ 'there is one month so far' if trends.months_recorded == 1 else 'none are recorded yet' }}. They show up after a scan next month.</p>
+      <p class="state-note" id="trends-note">{% if trends.months_recorded == 1 %}{{ t("Coverage and watchlist growth need scans from two months; there is one month so far. They show up after a scan next month.") }}{% else %}{{ t("Coverage and watchlist growth need scans from two months; none are recorded yet. They show up after a scan next month.") }}{% endif %}</p>
       {% endif %}
       {% if trends.exclusives %}
-      <h3 class="stats-sub">Films only one of your services has</h3>
+      <h3 class="stats-sub">{{ t("Films only one of your services has") }}</h3>
       <ul class="trend-services">
-        {% for item in trends.exclusives %}<li><span class="trend-name">{{ item.service }} <strong>{{ item.now }}</strong></span><ol class="histo trend-spark" aria-label="{{ item.service }}: films only there, by month">{% for label, count in item.months %}<li title="{{ label }}: {{ count }}"><span class="histo-col"><span class="histo-bar" style="height:{{ (count / item.peak * 100) if item.peak else 0 }}%"></span><span class="visually-hidden">{{ label }}: {{ count }}</span></span></li>{% endfor %}</ol><a href="/watchlist?providers={{ item.service|urlencode }}&amp;only=1&amp;cost=subscription">Plan a {{ item.service }} month</a></li>
+        {% for item in trends.exclusives %}<li><span class="trend-name">{{ item.service }} <strong>{{ item.now }}</strong></span><ol class="histo trend-spark" aria-label="{{ t('{service}: films only there, by month', service=item.service) }}">{% for label, count in item.months %}<li title="{{ label }}: {{ count }}"><span class="histo-col"><span class="histo-bar" style="height:{{ (count / item.peak * 100) if item.peak else 0 }}%"></span><span class="visually-hidden">{{ label }}: {{ count }}</span></span></li>{% endfor %}</ol><a href="/watchlist?providers={{ item.service|urlencode }}&amp;only=1&amp;cost=subscription">{{ t("Plan a {service} month", service=item.service) }}</a></li>
         {% endfor %}
       </ul>
       {% elif client_config.subscriptions %}
-      <p class="hint" id="exclusives-note">Films only one of your services has: shown once a service has two months of history.</p>
+      <p class="hint" id="exclusives-note">{{ t("Films only one of your services has: shown once a service has two months of history.") }}</p>
       {% endif %}
     </section>
   </main>

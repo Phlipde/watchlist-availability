@@ -1,5 +1,6 @@
 // Numbers for the stats page, from one saved scan. Pure functions, so they are tested without a page.
 import {serviceGroup} from './catalog.js';
+import {t} from './i18n.js';
 
 const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
 const DAY = 24 * 3600;
@@ -24,8 +25,8 @@ export const AVAILABILITY = ['own_subscription', 'free', 'ads', 'other_subscript
 // own_subscription: free, ad-supported or subscription on a service you have; then free, ads, a subscription you
 // do not have, rent or buy; no offer at all: coming soon (future release date) or unavailable.
 export const AVAILABILITY_LABEL = {
-  own_subscription: 'On your services (incl. free ones)', free: 'Free elsewhere', ads: 'Free with ads elsewhere', other_subscription: 'In a subscription you do not have',
-  rent_buy: 'Rent or buy only', coming_soon: 'Coming soon', unavailable: 'Not available',
+  own_subscription: t('On your services (incl. free ones)'), free: t('Free elsewhere'), ads: t('Free with ads elsewhere'), other_subscription: t('In a subscription you do not have'),
+  rent_buy: t('Rent or buy only'), coming_soon: t('Coming soon'), unavailable: t('Not available'),
 };
 
 // `own` holds service groups (a Netflix subscription covers every Netflix plan).

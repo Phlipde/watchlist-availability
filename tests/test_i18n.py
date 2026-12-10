@@ -15,6 +15,13 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "templates/stats.html",
+    "templates/partials/statistics.html",
+    "static/js/stats-page.js",
+    "static/js/stats-sections.js",
+    "static/js/stats-compute.js",
+    "static/js/statistics.js",
+    "static/js/changes-tab.js",
 }
 
 
