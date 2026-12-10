@@ -1,15 +1,15 @@
 // The Changes tab of the watchlist (every stored change, newest first, filterable) and the Films | Changes tabs.
-import {locale} from './i18n.js';
+import {locale, t} from './i18n.js';
 import {escapeHtml, numberText} from './ui.js';
 import {filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 
-const CHANGE_PILLS = {
-  added: '<span class="pill pill-ok">New</span>',
-  removed: '<span class="pill pill-danger">Gone</span>',
-  now_free: '<span class="pill pill-ok">Now free</span>',
-  now_paid: '<span class="pill pill-neutral">No longer free</span>',
-};
+const changePill = kind => ({
+  added: `<span class="pill pill-ok">${t('New')}</span>`,
+  removed: `<span class="pill pill-danger">${t('Gone')}</span>`,
+  now_free: `<span class="pill pill-ok">${t('Now free')}</span>`,
+  now_paid: `<span class="pill pill-neutral">${t('No longer free')}</span>`,
+})[kind] || '';
 
 export function createChangesTab({state}) {
   function renderChanges() {
@@ -19,7 +19,7 @@ export function createChangesTab({state}) {
     const all = (state.changes || []).filter(change => !mine || state.selected.has(change.provider));
     const services = [...new Set(all.map(change => change.provider))].sort();
     const wanted = services.includes(service.value) ? service.value : '';
-    service.innerHTML = '<option value="">All services</option>' + services.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+    service.innerHTML = `<option value="">${t('All services')}</option>` + services.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
     service.value = wanted;
     // The search box above works here too (on the titles); the other filters belong to the films.
     const query = (document.getElementById('film-search')?.value || '').trim().toLowerCase();
@@ -28,9 +28,9 @@ export function createChangesTab({state}) {
     document.getElementById('changes-body').innerHTML = rows.map(change => {
       const title = escapeHtml(change.title) + (change.year ? ` (${numberText(change.year)})` : '');
       const film = known.has(change.film_key) ? `<a class="film-link film-open" href="${escapeHtml(filmHref(location.href, change.film_key))}" data-key="${escapeHtml(change.film_key)}">${title}</a>` : title;
-      const event = CHANGE_PILLS[change.change] || '';
+      const event = changePill(change.change);
       return `<tr><td>${new Date(change.created * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'})}</td><td>${film}</td><td>${escapeHtml(change.provider)}</td><td>${event}</td></tr>`;
-    }).join('') || `<tr><td colspan="4" class="empty">${query ? 'No change matches the search.' : 'No changes in the last 30 days.'}</td></tr>`;
+    }).join('') || `<tr><td colspan="4" class="empty">${query ? t('No change matches the search.') : t('No changes in the last 30 days.')}</td></tr>`;
     document.getElementById('tab-changes-count').textContent = rows.length;
   }
   ['changes-service', 'changes-kind', 'changes-mine'].forEach(id => document.getElementById(id)?.addEventListener('change', renderChanges));

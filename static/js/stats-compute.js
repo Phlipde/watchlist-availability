@@ -1,6 +1,7 @@
 // The numbers behind the stats page: one object from a scan, no DOM. The page only draws it.
 import {AVAILABILITY, bestAvailability, watchlistStats} from './statistics.js';
 import {serviceGroup} from './catalog.js';
+import {t} from './i18n.js';
 
 const WATCH = ['free', 'ads', 'flatrate'];  // ways to watch without paying per film
 const NOW_WATCHING = ['own_subscription', 'free', 'ads'];
@@ -103,10 +104,11 @@ export function computeStats(scan, {subscriptions = [], prices = {}, favorites =
 
   // Histograms for the distribution charts: runtime in 15-minute steps, Letterboxd rating in 0.25 steps.
   const runtimes = films.map(film => Number(film.runtime)).filter(value => value > 0);
-  const runtimeBins = [[0, 75, 'Under 75 min'], ...[75, 90, 105, 120, 135, 150].map(from => [from, from + 15, `${from}–${from + 14}`]), [165, Infinity, '165 min +']];
+  // The fourth entry is the short label under a column of the chart.
+  const runtimeBins = [[0, 75, t('Under 75 min'), '<75'], ...[75, 90, 105, 120, 135, 150].map(from => [from, from + 15, `${from}–${from + 14}`, String(from)]), [165, Infinity, t('165 min +'), '165+']];
   const ratings = films.map(ratingOf).filter(value => value > 0);
-  const ratingBins = [[0, 2.25, 'Under 2.25'], ...Array.from({length: 11}, (_, index) => [2.25 + index * 0.25, 2.5 + index * 0.25, (2.25 + index * 0.25).toFixed(2)]), [5, Infinity, '5']];
-  const histogram = (values, bins) => bins.map(([from, to, label]) => ({label, from, to, count: values.filter(value => value >= from && value < to).length}));
+  const ratingBins = [[0, 2.25, t('Under 2.25'), '<2.25'], ...Array.from({length: 11}, (_, index) => [2.25 + index * 0.25, 2.5 + index * 0.25, (2.25 + index * 0.25).toFixed(2), String(2.25 + index * 0.25)]), [5, Infinity, '5', '5']];
+  const histogram = (values, bins) => bins.map(([from, to, label, short]) => ({label, short, from, to, count: values.filter(value => value >= from && value < to).length}));
 
   return {
     ...base,

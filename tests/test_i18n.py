@@ -32,6 +32,13 @@ GERMAN_COMPLETE = {
     "static/js/search-match.js",
     "static/js/recent.js",
     "static/js/own-list.js",
+    "templates/stats.html",
+    "templates/partials/statistics.html",
+    "static/js/stats-page.js",
+    "static/js/stats-sections.js",
+    "static/js/stats-compute.js",
+    "static/js/statistics.js",
+    "static/js/changes-tab.js",
 }
 
 
