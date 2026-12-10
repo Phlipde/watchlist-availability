@@ -39,6 +39,11 @@ GERMAN_COMPLETE = {
     "static/js/stats-compute.js",
     "static/js/statistics.js",
     "static/js/changes-tab.js",
+    "templates/subscriptions.html",
+    "static/js/subscriptions.js",
+    "static/js/deadlines.js",
+    "static/js/service-table.js",
+    "static/js/service-table-view.js",
 }
 
 
