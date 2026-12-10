@@ -155,7 +155,7 @@ Sollte behoben werden:
 
 Optional:
 - [x] Doppelte Prüfung `and _watchable(film, name)` in `costs.overview` löschen.
-- [ ] Einmal-Umstellungen entfernen, wenn keine ältere Installation mehr existiert: `legacy_import.py` mit `config.legacy_paths` und Tests (`MATCHING_CHANGED`/`compare_only` sind mit Plan B4 vom 25.11. schon entfernt).
+- [x] Einmal-Umstellungen entfernen, wenn keine ältere Installation mehr existiert: `legacy_import.py` mit `config.legacy_paths` und Tests (`MATCHING_CHANGED`/`compare_only` sind mit Plan B4 vom 25.11. schon entfernt). Erledigt: `legacy_import.py`, `config.legacy_paths` und die Tests sind weg (im Code kein Treffer für `legacy`, Stand 2026-12-10).
 - [x] (erledigt 2026-12-09: Stichwort-Suche über Stichwörter mit mindestens 3 Filmen (filterbar.js)) Nebenbei gefunden: Der Stichwort-Filter hat mit echten Daten 3676 Einträge und ist so kaum bedienbar. Besser nur Stichworte mit mindestens zwei oder drei Filmen anbieten oder ein Suchfeld mit Vorschlagsliste (`datalist`) nehmen.
 - Abweichungen bei der Umsetzung (2026-11-15): Die Fortschritts-Abfrage kürzt nur `results`; die Liste der nicht verfügbaren Filme ist klein (rund 15 KB) und kommt weiter ganz. Ihr Test steht in `tests/test_scan_service.py`. „Only on one of my services“ setzt der Server nicht in `with_changes` (die kennt die Abos nicht), sondern in `/api/latest` und in der Scan-Abfrage (`costs.mark_only_on_my_services`). Die Auswahl im Abend-Modus ist jetzt `eveningSuggestions` in `static/js/filtering.js`. Die Einmal-Umstellungen bleiben vorerst, weil nicht feststeht, dass es keine ältere Installation mehr gibt.
 - Bewusst gelassen: `index()` berechnet die „Free“-Liste selbst, obwohl `/api/latest` sie kurz danach liefert; so springen die Labels beim Laden nicht.
@@ -328,17 +328,17 @@ Kritik der Hauptseite mit `/impeccable critique` (2026-11-16): 24 von 40 Punkten
 Offen aus der Kritik vom 2026-11-17 (25/40, Bericht in `.impeccable/critique/`):
 - [x] (erledigt 2026-12-09: eine Quelle: die angehakten Dienste (`state.selected`)) Detailfenster: „Your service“ und „Similar on your services“ nehmen noch die gespeicherten Abos, „Tonight“ und das Raster die angehakten Dienste. Eine Quelle wählen. → K2
 - [x] (erledigt 2026-12-09: eine Leiste: Suche, Dienste, Kosten, Genre, Laufzeit, Bewertung, Filters, Sortierung) Eine Leiste statt Werkzeugleiste plus Filterreihe: Suche, „Filters (n)“ und Sortierung; der Rest dahinter (`/impeccable distill`). → K2
-- [ ] Sortierung: 11 Einträge, die gewichteten („rating per hour“, „on most of my services“) sind ohne Erklärung kaum zu verstehen. → K2
-- [ ] Letzter Klick „Watch on Netflix“ statt TMDB: direkter Link zum Dienst, wo TMDB/JustWatch ihn liefert (heute vier Schritte vom Vorschlag bis zum Abspielen). → K4 (Hauptknopf; echte Direkt-Links nicht möglich)
+- [x] Sortierung: 11 Einträge, die gewichteten („rating per hour“, „on most of my services“) sind ohne Erklärung kaum zu verstehen. → K2 Erledigt (Stand 2026-12-10): jede Sortierung hat eine Erklärzeile (`sort-text` in `templates/partials/film-filters.html`, Texte in `SORTS` in `web/common.py`); „rating per hour“ gibt es nicht mehr.
+- [ ] Letzter Klick „Watch on Netflix“ statt TMDB: direkter Link zum Dienst, wo TMDB/JustWatch ihn liefert (heute vier Schritte vom Vorschlag bis zum Abspielen). → K4 (Hauptknopf; echte Direkt-Links nicht möglich) Stand 2026-12-10: offen; Karte und Detailfenster verlinken weiter auf `tmdb_url/watch` (`static/js/film-meta.js:83`).
 - [x] Barrierefreiheit (`/ui-ux-pro-max`, 2026-11-17): Link „Skip to films“ als erster Tab-Stopp; Dienste-Leiste am Handy ist geöffnet ein Dialog (`role="dialog"`, `aria-modal`, Seite dahinter `inert`); je Karte zwei Tab-Stopps („Details“ und Stern), TMDB und Trailer nur per Maus (beide im Detailfenster).
 - [x] Favoriten-Stern sitzt neben „Details“ statt auf der Poster-Ecke.
-- [ ] Handy: „Wide view“ ausblenden; alle Bedienelemente oben statt im Daumenbereich; „Tonight“ beginnt erst rund 380 px weiter unten. → K1 und K3
+- [ ] Handy: „Wide view“ ausblenden; alle Bedienelemente oben statt im Daumenbereich; „Tonight“ beginnt erst rund 380 px weiter unten. → K1 und K3 Stand 2026-12-10: teilweise. „Wide view“ ist entfernt (K1, `static/js/app.js:450`); laut K1 steht die Seitenleiste am Handy weiter unten, und Tonight ist seit K3 eine eigene Seite.
 - [ ] Eigenes Gesicht: Schrift für Überschriften und Filmtitel, Poster als Fläche (z. B. unscharfer Hintergrund vom ersten Vorschlag), weniger umrandete Knöpfe (`/impeccable bolder` oder `/impeccable typeset`).
 - [ ] `graphify update .` lief in Git Bash nicht (`graphify` nicht im PATH); mit dem absoluten Pfad wie in den Hooks aufrufen.
-- [ ] Filmkarten sind hoch (Desktop rund 570 px, Handy rund 480 px). → Etappe 9l (der Titel übernimmt die Rolle von „Details“).
+- [x] Filmkarten sind hoch (Desktop rund 570 px, Handy rund 480 px). → Etappe 9l (der Titel übernimmt die Rolle von „Details“). Erledigt: Etappe 9l (alle Punkte dort sind [x]).
 - [x] (erledigt 2026-12-09: siehe Etappe K1) Notiz geht verloren, wenn ein Scan fertig wird, während man tippt (die Karten werden neu gezeichnet). → K1
 - [x] (erledigt 2026-12-09: Tonight ist seit K3 eine eigene Seite) Ein Film aus „Tonight“ steht im Raster noch einmal; vermutlich in Ordnung, nach einer Woche Nutzung entscheiden. → erledigt sich mit K3 (eigene Startseite)
-- [ ] Danach `/impeccable critique` erneut und mit 25/40 vergleichen (Verlauf: 24 → 25).
+- [x] Danach `/impeccable critique` erneut und mit 25/40 vergleichen (Verlauf: 24 → 25). Erledigt als Handy-Kritik vom 2026-12-09 (Teil F, 25/40); eine neue Desktop-Kritik gibt es nicht.
 
 ### Etappe 9l: Filmkarte neu (nächste Etappe, Phase 1 des Gesamtkonzepts)
 Vorlagen: `movie-card-plan.md` und das Gesamtkonzept (beide in Downloads). Am 2026-11-17 gegeneinander abgewogen nach UI/UX-Regeln: nichts nur per Hover, Text statt Farbe allein, 44-px-Tippflächen, wenige Tab-Stopps, nichts Bedienbares auf dem Poster. Nur Frontend; Backend, API und Daten bleiben unverändert. Ersetzt den 9k-Punkt „Filmkarten sind hoch“.
