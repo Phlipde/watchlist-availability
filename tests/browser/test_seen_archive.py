@@ -1,5 +1,6 @@
 """Browser tests: the Seen archive (/seen) - rows per film, figures, sort, filters, groups, remove."""
 
+import datetime
 import json
 import time
 
@@ -199,6 +200,44 @@ def test_a_month_link_from_stats_opens_that_month(app_server, page):
     page.goto(app_server["url"] + "/seen#seen-2025-10")
     expect(page.locator("#seen-2025-10")).to_have_attribute("open", "")
     expect(page.locator("#seen-group-summary")).to_have_text("Month")
+
+
+def test_a_stats_month_with_only_an_older_viewing_of_a_film_opens_that_film(app_server, page):
+    # Heat seen this month and three months ago: the Stats bar of the older month links to a group that the
+    # Seen page used to lack (it grouped films by their newest day only).
+    expect = playwright_api.expect
+    store = app_server["store"]
+    today = datetime.date.today()
+    year, month = divmod(today.year * 12 + today.month - 1 - 3, 12)
+    older = datetime.date(year, month + 1, 1)
+    for day in (today, older):
+        entry = clean_seen({"tmdb_id": 949, "title": "Heat", "seen_on": day.isoformat()}, time.time())
+        assert entry is not None
+        store.add_seen(entry, profile_id=1)
+    page.goto(app_server["url"] + "/stats")
+    month = f"{older:%Y-%m}"
+    page.locator(f'a[href="/seen#seen-{month}"]').click()
+    group = page.locator(f"#seen-{month}")
+    expect(group).to_have_attribute("open", "")
+    expect(group.locator(".seen-row", has_text="Heat")).to_be_visible()
+    expect(page.locator(".seen-row")).to_have_count(1)  # the film is shown once, in that month
+
+
+def test_the_filter_menu_follows_a_removed_film_and_its_undo(app_server, page):
+    # The menu was drawn once: after Heat (the one Crime film) was removed it still offered "Crime 1".
+    expect = playwright_api.expect
+    _seed(app_server["store"])
+    page.goto(app_server["url"] + "/seen")
+    crime = page.locator('#seen-filter-menu [data-filter="genres"][data-value="Crime"]')
+    expect(crime).to_have_count(1)
+    heat = _row(page, "Heat")
+    heat.get_by_label("Actions for Heat").click()
+    heat.get_by_role("button", name="Remove all 2 viewings").click()
+    expect(page.locator(".seen-row")).to_have_count(2)
+    expect(crime).to_have_count(0)
+    page.locator("#seen-toast-undo").click()
+    expect(page.locator(".seen-row")).to_have_count(3)
+    expect(crime).to_have_count(1)
 
 
 def test_phone_layout_fits_and_figures_sit_two_by_two(app_server, browser):

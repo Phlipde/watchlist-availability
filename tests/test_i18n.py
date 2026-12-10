@@ -120,6 +120,10 @@ GERMAN_COMPLETE = {
     "static/js/logo-stack.js",
     "static/js/bestway.js",
     "static/js/state.js",
+    "templates/seen.html",
+    "static/js/seen-page.js",
+    "static/js/seen.js",
+    "static/js/seen-archive.js",
 }
 
 
