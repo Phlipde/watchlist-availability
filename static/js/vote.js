@@ -1,29 +1,32 @@
 // "Vote with someone": the pure parts (which card is next, what the result says, who may vote).
 // The page is vote-page.js; the server rules are in web/api_vote.py. Tested in tests/js/vote.test.mjs.
+import {plural, t} from './i18n.js';
 
-// Every visible text of the vote in one place, so a translation can swap them later.
+// Every visible text of the vote in one place (read when the module loads: the page's catalog is already in the page).
 export const VOTE_TEXT = {
-  loading: 'Loading the films…',
+  loading: t('Loading the films…'),
   progress: (done, total) => `${done} / ${total}`,
-  bothLiked: count => (count === 1 ? 'You both liked 1 film' : `You both liked ${count} films`),
-  nobody: 'Nobody matched',
-  nobodyHint: 'None of the films got two hearts.',
-  nobodyGuest: 'None of the films got two hearts. Ask for a new vote link.',
-  startNew: 'Start a new vote',
-  openFilm: title => `Open ${title}`,
-  whereToWatch: title => `Where to watch ${title}`,
-  viewerWait: 'Two people are already voting on this link. The result shows here once both have finished.',
-  waitJoin: 'Nobody has answered on your link yet. Send it to the other person.',
-  waitOther: 'The result appears here as soon as they have finished.',
-  loadFailed: 'The vote could not load. Check the connection; it tries again by itself.',
-  saveFailed: 'Your answer was not saved. Check the connection and try again.',
-  taken: 'Two people are already voting on this link.',
-  copied: 'Copied',
-  copyBlocked: 'Copying is blocked here. Copy the link yourself.',
-  shareTitle: 'Vote on a film with me',
-  liked: 'You said yes',
-  skipped: 'You said no',
-  on: service => `On ${service}`,
+  bothLiked: count => plural(count, {one: 'You both liked {n} film', other: 'You both liked {n} films'}),
+  nobody: t('Nobody matched'),
+  nobodyHint: t('None of the films got two hearts.'),
+  nobodyGuest: t('None of the films got two hearts. Ask for a new vote link.'),
+  startNew: t('Start a new vote'),
+  openFilm: title => t('Open {title}', {title}),
+  whereToWatch: title => t('Where to watch {title}', {title}),
+  viewerWait: t('Two people are already voting on this link. The result shows here once both have finished.'),
+  waitJoin: t('Nobody has answered on your link yet. Send it to the other person.'),
+  waitOther: t('The result appears here as soon as they have finished.'),
+  loadFailed: t('The vote could not load. Check the connection; it tries again by itself.'),
+  saveFailed: t('Your answer was not saved. Check the connection and try again.'),
+  taken: t('Two people are already voting on this link.'),
+  copied: t('Copied'),
+  copyBlocked: t('Copying is blocked here. Copy the link yourself.'),
+  linkToCopy: t('Link to copy'),
+  cardLabel: (number, total, done) => t('Film {number} of {total}, {done} answered', {number, total, done}),
+  shareTitle: t('Vote on a film with me'),
+  liked: t('You said yes'),
+  skipped: t('You said no'),
+  on: service => t('On {service}', {service}),
 };
 
 const idOf = film => String(film.tmdb_id);

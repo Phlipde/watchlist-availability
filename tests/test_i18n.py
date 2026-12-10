@@ -44,6 +44,14 @@ GERMAN_COMPLETE = {
     "static/js/deadlines.js",
     "static/js/service-table.js",
     "static/js/service-table-view.js",
+    "templates/partials/tonight.html",
+    "templates/vote.html",
+    "static/js/tonight-page.js",
+    "static/js/events.js",
+    "static/js/pick.js",
+    "static/js/vote.js",
+    "static/js/vote-page.js",
+    "static/js/plan-page.js",
 }
 
 
