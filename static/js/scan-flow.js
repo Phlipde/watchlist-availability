@@ -1,6 +1,6 @@
 // The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
 import {local, profileKey} from './profile-storage.js';
-import {ago, dateTime, shortDate} from './ui.js';
+import {ago, dateTime, escapeHtml, shortDate} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
@@ -233,7 +233,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       state.films = [];
       seen.clear();
       results.setAttribute('aria-busy', 'true');
-      results.innerHTML = '<div class="skeleton-grid" role="status" aria-label="${t('Loading films')}"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>';
+      results.innerHTML = `<div class="skeleton-grid" role="status" aria-label="${escapeHtml(t('Loading films'))}"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>`;
     }
     if (!quiet) sessionStorage.removeItem(BANNER_KEY);
     if (!quiet) showToast(scanState.rescanInProgress ? t('Updating availability. Previous results remain visible.') : t('Starting watchlist scan...'));
