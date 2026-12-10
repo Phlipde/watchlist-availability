@@ -2,6 +2,7 @@
 // selection, "Cancel" and every other way of closing drop it. The counts beside each service come from filterbar.js.
 import {escapeHtml} from './ui.js';
 import {logoStackHtml} from './logo-stack.js';
+import {plural, t} from './i18n.js';
 
 export function createServicePicker({state, config, mySubscriptions, freeServices, rentalShops, onChange}) {
   const $ = id => document.getElementById(id);
@@ -23,6 +24,10 @@ export function createServicePicker({state, config, mySubscriptions, freeService
     const rest = take(Object.keys(logos));  // every other service TMDB knows, found by search or the switch
     return [['My subscriptions', mine], ['Free', free], ['Rental shops', rental], ['Other', other], ['All others', rest]].filter(([, names]) => names.length);
   }
+  // The group names are keys (data-group); this is what the menu shows.
+  function groupLabel(title) {
+    return {'My subscriptions': t('My subscriptions'), Free: t('Free'), 'Rental shops': t('Rental shops'), Other: t('Other'), 'All others': t('All others')}[title] || title;
+  }
   // "Only my services" (on by default) hides the long list of all others; a search looks through everything.
   function applyView() {
     const query = $('services-search').value.trim().toLowerCase();
@@ -39,14 +44,14 @@ export function createServicePicker({state, config, mySubscriptions, freeService
   }
   function updateTicked() {
     const count = chosen().size;
-    $('services-ticked').textContent = `${count} service${count === 1 ? '' : 's'} ticked`;
+    $('services-ticked').textContent = plural(count, {one: '{n} service ticked', other: '{n} services ticked'});
   }
   function build() {
     if (!pop.open) draft = null;
     const selected = chosen();
-    $('services-list').innerHTML = groups().map(([title, names]) => `<section class="services-group" data-group="${escapeHtml(title)}"><div class="services-group-head"><h3>${escapeHtml(title)}</h3><button class="film-link" type="button" data-group-toggle aria-label="Tick or untick all in ${escapeHtml(title)}">All</button></div>${names.map(name => `<label class="service-option" data-provider-label="${escapeHtml(name)}"><input type="checkbox" value="${escapeHtml(name)}"${selected.has(name) ? ' checked' : ''}>${logo(name)}<span class="provider-name">${escapeHtml(name)}${freeServices.has(name) ? '<span class="free-tag pill pill-ok" title="Label by this app; most titles are free on this service.">Mostly free</span>' : ''}</span><span class="option-count" data-service-count="${escapeHtml(name)}"></span></label>`).join('')}</section>`).join('')
-      + `<div class="services-foot"><select class="form-select form-select-sm" id="match-mode" aria-label="How the ticked services are combined"><option value="any">Films on any ticked service</option><option value="all">Films on all ticked services</option></select><a class="film-link" href="/subscriptions">Edit my subscriptions</a></div>`
-      + '<p class="hint">Changing services filters the list; it does not start a scan. The numbers count films under your other filters.</p>';
+    $('services-list').innerHTML = groups().map(([title, names]) => `<section class="services-group" data-group="${escapeHtml(title)}"><div class="services-group-head"><h3>${escapeHtml(groupLabel(title))}</h3><button class="film-link" type="button" data-group-toggle aria-label="${escapeHtml(t('Tick or untick all in {group}', {group: groupLabel(title)}))}">${escapeHtml(t('All'))}</button></div>${names.map(name => `<label class="service-option" data-provider-label="${escapeHtml(name)}"><input type="checkbox" value="${escapeHtml(name)}"${selected.has(name) ? ' checked' : ''}>${logo(name)}<span class="provider-name">${escapeHtml(name)}${freeServices.has(name) ? `<span class="free-tag pill pill-ok" title="${escapeHtml(t('Label by this app; most titles are free on this service.'))}">${escapeHtml(t('Mostly free'))}</span>` : ''}</span><span class="option-count" data-service-count="${escapeHtml(name)}"></span></label>`).join('')}</section>`).join('')
+      + `<div class="services-foot"><select class="form-select form-select-sm" id="match-mode" aria-label="${escapeHtml(t('How the ticked services are combined'))}"><option value="any">${escapeHtml(t('Films on any ticked service'))}</option><option value="all">${escapeHtml(t('Films on all ticked services'))}</option></select><a class="film-link" href="/subscriptions">${escapeHtml(t('Edit my subscriptions'))}</a></div>`
+      + `<p class="hint">${escapeHtml(t('Changing services filters the list; it does not start a scan. The numbers count films under your other filters.'))}</p>`;
     $('match-mode').value = (draft ? draft.matchMode : state.matchMode) || 'any';
     applyView();
     updateButton();
@@ -56,8 +61,8 @@ export function createServicePicker({state, config, mySubscriptions, freeService
     const names = [...state.selected].sort((a, b) => Number(Boolean(logos[b])) - Number(Boolean(logos[a])) || a.localeCompare(b));
     const withLogo = names.filter(name => logos[name]);
     $('services-logos').innerHTML = logoStackHtml(withLogo.map(name => ({name, kind: '', logo: (config.logoBaseUrl || '') + logos[name]})));
-    $('services-label').textContent = names.length ? (withLogo.length ? String(names.length) : `${names.length} service${names.length === 1 ? '' : 's'}`) : 'No services';
-    $('services-button').setAttribute('aria-label', `Services: ${names.length} ticked`);
+    $('services-label').textContent = names.length ? (withLogo.length ? String(names.length) : plural(names.length, {one: '{n} service', other: '{n} services'})) : t('No services');
+    $('services-button').setAttribute('aria-label', t('Services: {n} ticked', {n: names.length}));
   }
   function tick(boxes, on) {
     boxes.forEach(box => { box.checked = on; if (on) draft.selected.add(box.value); else draft.selected.delete(box.value); });

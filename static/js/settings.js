@@ -1,5 +1,7 @@
 // Settings page: save watchlist and schedule through the API and handle backup restore.
 // The country has its own picker (header.js): it saves, scans and opens the watchlist.
+import {plural, t} from './i18n.js';
+
 const form = document.getElementById('settings-form');
 function show(id, text, failed = false) {
   const element = document.getElementById(id);
@@ -46,12 +48,12 @@ async function save(values) {
       body: JSON.stringify({...values, notify_token: token.value}),  // an empty token keeps the saved one
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) { show('settings-message', data.error || 'Could not save the settings.', true); return false; }
+    if (!response.ok) { show('settings-message', data.error || t('Could not save the settings.'), true); return false; }
     token.value = '';
     show('settings-message', '');
     return true;
   } catch {
-    show('settings-message', 'Could not reach the app.', true);
+    show('settings-message', t('Could not reach the app.'), true);
     return false;
   }
 }
@@ -77,7 +79,7 @@ document.getElementById('toast-rescan').addEventListener('click', async () => {
   const response = await fetch('/api/scan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})});
   const data = await response.json().catch(() => ({}));
   if (response.ok && data.job_id) location.href = `/watchlist?scan=${encodeURIComponent(data.job_id)}`;
-  else show('settings-message', data.error || 'Could not start the scan.', true);
+  else show('settings-message', data.error || t('Could not start the scan.'), true);
 });
 
 let saved = fields();
@@ -90,9 +92,9 @@ form.addEventListener('change', async event => {
   if (!await save(now)) return;
   saved = now;
   const rescan = event.target.name === 'letterboxd_username';
-  showToast(rescan ? 'Saved · Rescan now?' : 'Saved', async () => {
+  showToast(rescan ? t('Saved · Rescan now?') : t('Saved'), async () => {
     fill(before);
-    if (await save(before)) { saved = before; showToast('Change undone', null, false); }
+    if (await save(before)) { saved = before; showToast(t('Change undone'), null, false); }
   }, rescan);
 });
 
@@ -102,34 +104,34 @@ document.getElementById('language-select').addEventListener('change', async even
 });
 
 document.getElementById('tmdb-test').addEventListener('click', async () => {
-  show('tmdb-message', 'Asking TMDB…');
+  show('tmdb-message', t('Asking TMDB…'));
   try {
     const response = await fetch('/api/tmdb/test', {method: 'POST'});
     const data = await response.json().catch(() => ({}));
-    show('tmdb-message', response.ok ? 'The key works.' : data.error || 'TMDB did not answer.', !response.ok);
+    show('tmdb-message', response.ok ? t('The key works.') : data.error || t('TMDB did not answer.'), !response.ok);
   } catch {
-    show('tmdb-message', 'Could not reach the app.', true);
+    show('tmdb-message', t('Could not reach the app.'), true);
   }
 });
 
 // "Send a test message" uses what is saved, so it saves the form first.
 document.getElementById('notify-test').addEventListener('click', async () => {
-  show('notify-message', 'Saving and sending…');
+  show('notify-message', t('Saving and sending…'));
   form.requestSubmit();
   await new Promise(resolve => setTimeout(resolve, 600));
   try {
     const response = await fetch('/api/notify/test', {method: 'POST'});
     const data = await response.json().catch(() => ({}));
-    show('notify-message', response.ok ? 'Sent. Look for the message.' : data.error || 'Could not send.', !response.ok);
+    show('notify-message', response.ok ? t('Sent. Look for the message.') : data.error || t('Could not send.'), !response.ok);
   } catch {
-    show('notify-message', 'Could not reach the app.', true);
+    show('notify-message', t('Could not reach the app.'), true);
   }
 });
 
 document.getElementById('backup-file')?.addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
-  if (!window.confirm(`Restore from “${file.name}”? Settings and favorites in the file replace the current ones.`)) {
+  if (!window.confirm(t('Restore from “{name}”? Settings and favorites in the file replace the current ones.', {name: file.name}))) {
     event.target.value = '';
     return;
   }
@@ -138,9 +140,10 @@ document.getElementById('backup-file')?.addEventListener('change', async event =
   const response = await fetch('/api/backup', {method: 'POST', body});
   const data = await response.json();
   event.target.value = '';
-  if (!response.ok) return show('backup-message', data.error || 'Could not restore the backup.', true);
+  if (!response.ok) return show('backup-message', data.error || t('Could not restore the backup.'), true);
   const counts = data.imported;
-  const skipped = counts.skipped ? ` ${counts.skipped} unusable entries were skipped.` : '';
-  show('backup-message', `Restored: ${counts.favorites} favorites, ${counts.changes} changes, ${counts.scans} scans.${skipped} Reloading…`);
+  const skipped = counts.skipped ? ` ${plural(counts.skipped, {one: '{n} unusable entries were skipped.', other: '{n} unusable entries were skipped.'})}` : '';
+  const restored = t('Restored: {favorites} favorites, {changes} changes, {scans} scans.', counts);
+  show('backup-message', `${restored}${skipped} ${t('Reloading…')}`);
   setTimeout(() => location.reload(), 1200);
 });

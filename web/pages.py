@@ -110,19 +110,18 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def settings_page():
         s = active_settings(settings)
         # Where the name (or the watchlist shown on the other pages) comes from; never a secret.
+        # ".env", the last scan's list name, or "" for no note; settings.html words it in the page language.
         scan = store.latest_scan(profile_id=s.profile_id)
         source = scan["source_name"] if scan else ""
         if s.letterboxd_username_from_env:
-            username_note = "Read from the server's .env file; a name typed here replaces it."
+            username_source = ".env"
         elif not s.letterboxd_username and source and source != "Own watchlist":
-            username_note = (
-                f"No name is set here. The list on the other pages ({source}) comes from the last scan."
-            )
+            username_source = source
         else:
-            username_note = ""
+            username_source = ""
         return page(
             "settings.html",
-            username_note=username_note,
+            username_source=username_source,
             settings=s.as_dict(),
             intervals=SCAN_INTERVALS_HOURS,
             own_films=len(store.list_watchlist_items(profile_id=active_profile_id())),
