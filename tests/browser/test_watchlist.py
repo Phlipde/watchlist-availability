@@ -338,6 +338,43 @@ def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, pa
     expect(page.locator("#state-banner")).to_be_hidden(timeout=15000)
 
 
+def test_after_a_failed_scan_old_data_waits_hours_before_the_next_automatic_scan(app_server, page):
+    expect = playwright_api.expect
+    url = app_server["url"] + "/watchlist"
+    open_watchlist(page, url)
+    with patch(
+        "watchlist_app.scan_service.load_watchlist",
+        side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
+    ):
+        page.evaluate("document.getElementById('retry-scan').click()")
+        expect(page.locator("#state-banner")).to_be_visible(timeout=15000)
+    assert page.evaluate("localStorage.getItem('p1:scanFailedAt')")
+
+    # The saved data is old now: every visit would scan by itself.
+    def stale(route):
+        response = route.fetch()
+        route.fulfill(response=response, json={**response.json(), "stale": True})
+
+    page.route("**/api/latest*", stale)
+    scans = []
+    page.on("request", lambda r: scans.append(r) if r.method == "POST" and "/api/scan" in r.url else None)
+    page.goto(url)
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    page.wait_for_load_state("networkidle")
+    assert scans == []  # within 6 hours of the failure: no new request, no banner, no red header
+    expect(page.locator("#state-banner")).to_be_hidden()
+    expect(page.locator("#sync-toggle")).not_to_have_attribute("data-state", re.compile("error|running"))
+    expect(page.locator("#retry-scan")).to_contain_text("Scan now")
+
+    # Seven hours later the page tries again by itself; it works and forgets the failure.
+    page.evaluate("localStorage.setItem('p1:scanFailedAt', String(Date.now() - 7 * 3600 * 1000))")
+    page.goto(url)
+    expect(page.locator("#progress-count")).to_have_text("Complete", timeout=15000)
+    assert len(scans) == 1
+    wait_until(lambda: page.evaluate("localStorage.getItem('p1:scanFailedAt')") is None)
+    assert page.evaluate("localStorage.getItem('p1:scanFailedAt')") is None
+
+
 def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, page):
     expect = playwright_api.expect
     page.set_viewport_size({"width": 390, "height": 844})

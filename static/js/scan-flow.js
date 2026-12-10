@@ -14,6 +14,9 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   let lastFailed = document.getElementById('sync-toggle').hasAttribute('data-failed');
   // A dismissed failure line stays away for this browser session (per profile).
   const BANNER_KEY = profileKey('scanBannerDismissed');
+  // When the last scan failed (per profile): the page then waits this long before it starts one by itself.
+  const FAILED_KEY = 'scanFailedAt';
+  const AUTO_SCAN_PAUSE = 6 * 3600 * 1000;
   // The dot in the header: nothing to see while the data is fresh; yellow when old, red after an error.
   function setSync(name, text) {
     document.getElementById('sync-toggle').dataset.state = name;
@@ -76,6 +79,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   });
   // No toast: the header and the one line above the films already say it.
   function showScanError(message) {
+    local.setItem(FAILED_KEY, String(Date.now()));
     showStateBanner(message);
     // Nothing to show: the banner says why, the skeleton must not pretend the films are still on their way.
     if (!state.films.length) {
@@ -215,6 +219,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (state.films.length) showResultTools();
     if (job.status === 'complete' || job.status === 'cancelled') { if (job.status === 'complete') setProgress(100); else document.getElementById('progress-bar').classList.add('cancelled'); document.getElementById('progress-count').textContent = job.status === 'complete' ? t('Complete') : t('Cancelled'); showScanButton();       if (job.status === 'complete') {
       scanState.rescanInProgress = false;
+      local.removeItem(FAILED_KEY);
       replaceWithScanResults(job.results, job.unavailable, job.changes, job.last_updated, job.free_services, job.rental_shops);
     }
     // The server moves favorites saved under "Title|Year" to the TMDB id after a scan.
@@ -269,6 +274,17 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     url.searchParams.set('scan', scanState.currentJob);
     history.replaceState({}, '', url);
     pollScan();
+  }
+  // Old data: the page scans by itself, but not again within 6 hours of a failed scan (Letterboxd down would
+  // fail and send a request on every visit); the saved data then shows as out of date and "Scan now" still works.
+  // Returns whether it started one.
+  function autoScan(snapshot) {
+    if (snapshot?.available && Date.now() - Number(local.getItem(FAILED_KEY) || 0) < AUTO_SCAN_PAUSE) {
+      lastFailed = false;
+      return false;
+    }
+    startScan(true);
+    return true;
   }
   async function loadLatestResult(request = null) {
     const country = document.getElementById('country-select').value;
@@ -351,5 +367,5 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     local.setItem('greyUnavailableDuringRescan', String(event.target.checked));
     applyRescanUnavailableState();
   });
-  return {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel};
+  return {startScan, autoScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel};
 }

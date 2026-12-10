@@ -318,7 +318,7 @@ const state = createAppState();
 
     const {renderChanges} = createChangesTab({state});
     const {setCompared, compareFilms} = createCompare({state, results, imageBaseUrl, showToast, openModal, renderFilms});
-    const {startScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel} = createScanFlow({
+    const {autoScan, resumeScan, loadLatestResult, switchCountry, showSavedPanel, updateSyncLabel} = createScanFlow({
       state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast,
       loadFavorites: () => loadFavorites(), openPendingFilm: final => openPendingFilm(final), showTogether: () => togetherGrid.show(),
     });
@@ -506,9 +506,7 @@ const state = createAppState();
         results.innerHTML = `<p class="empty"><span>${t('No watchlist yet. Enter your Letterboxd user name under {settings}, add films with the search ({key}), or import a CSV under {data}.', {settings: `<a href="/settings">${escapeHtml(t('Settings'))}</a>`, key: '<kbd>/</kbd>', data: `<a href="/settings/data#add-watchlist">${escapeHtml(t('Settings → Data'))}</a>`})}</span></p>`;
         document.getElementById('tonight-rows')?.replaceChildren();
         updateSyncLabel();
-      } else if (!snapshot || snapshot.stale) {
-        startScan(true);
-      } else {
+      } else if ((snapshot && !snapshot.stale) || !autoScan(snapshot)) {
         showSavedPanel();
         openPendingFilm(true);
       }
