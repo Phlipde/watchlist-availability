@@ -240,7 +240,10 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     document.getElementById('film-details-content').insertAdjacentHTML('afterbegin', `<p class="pick-reason"><span>${reason ? t('Picked for you: {reason}', {reason: escapeHtml(reason)}) : t('Picked for you')}</span><button class="film-link pick-again" type="button"><i class="ti ti-dice-5" aria-hidden="true"></i> ${escapeHtml(t('Pick another'))}</button></p>`);
   }
   document.getElementById('film-details-content').addEventListener('click', event => {
-    if (event.target.closest('.pick-again')) pickForMe(detailsOpener(), true);
+    if (!event.target.closest('.pick-again')) return;
+    pickForMe(detailsOpener(), true);
+    // The redraw removed the focused button: focus its successor, or focus leaves the dialog and Escape stops working.
+    document.querySelector('#film-details-content .pick-again')?.focus();
   });
   // "r" picks a film; only outside text fields and dialogs.
   document.addEventListener('keydown', event => {

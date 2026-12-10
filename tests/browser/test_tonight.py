@@ -42,8 +42,10 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     assert (
         page.evaluate("Object.keys(JSON.parse(localStorage.getItem('p1:pickSkipped') || '{}')).length") == 1
     )
+    # Focus stays in the drawer after the redraw, so Escape closes it.
+    expect(page.locator("#film-details-content .pick-again")).to_be_focused()
+    page.keyboard.press("Escape")
     # Opened from a row, the drawer has its arrows again.
-    page.locator("#film-details-modal .btn-close").click()
     expect(page.locator("#film-details-modal")).to_be_hidden()
     page.locator("#tonight-rows article.film .film-open").first.click()
     expect(page.locator("#film-details-title")).to_have_text("Heat")
