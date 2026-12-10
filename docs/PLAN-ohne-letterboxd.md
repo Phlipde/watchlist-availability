@@ -1,6 +1,6 @@
 # Plan: Die App ohne Letterboxd nutzen
 
-Stand 08.12.2026. Noch nicht gebaut, nur geplant.
+Stand 10.12.2026. L1 bis L4 sind gebaut (Stand je Schritt unten, am 10.12.2026 im Code geprüft). L5 ist in `docs/PLAN-gesehen.md` (G1–G5) aufgegangen. Die offenen Fragen unten sind nicht entschieden.
 
 ## Ziel
 
