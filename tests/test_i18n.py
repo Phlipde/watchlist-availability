@@ -15,6 +15,12 @@ import i18n_check  # noqa: E402
 GERMAN_COMPLETE = {
     "templates/partials/header.html",
     "templates/partials/page-nav.html",
+    "templates/about.html",
+    "templates/status.html",
+    "templates/not-found.html",
+    "templates/tile.html",
+    "templates/partials/base_extra.html",
+    "static/js/copy-link.js",
 }
 
 
