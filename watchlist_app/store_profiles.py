@@ -4,6 +4,7 @@ import sqlite3
 import time
 
 from . import validation
+from .i18n import t
 from .store_base import StoreBase
 from .store_schema import LAST_PROFILE_SETTING, OWNED_TABLES
 
@@ -12,9 +13,11 @@ def _clean(name, email) -> dict:
     """The profile as validation.clean_profile keeps it; ValueError for a bad name or e-mail."""
     profile = validation.clean_profile({"name": name, "email": email})
     if profile is None:
-        raise ValueError(f"A name of 1 to {validation.MAX_PROFILE_NAME} printable characters is required.")
+        raise ValueError(
+            t("A name of 1 to {max} printable characters is required.", max=validation.MAX_PROFILE_NAME)
+        )
     if isinstance(email, str) and email.strip() and profile["email"] is None:
-        raise ValueError("That does not look like an e-mail address.")
+        raise ValueError(t("That does not look like an e-mail address."))
     return profile
 
 
@@ -48,7 +51,7 @@ class ProfileStore(StoreBase):
                     (LAST_PROFILE_SETTING, str(profile_id)),
                 )
         except sqlite3.IntegrityError:
-            raise ValueError("A profile with that name already exists.") from None
+            raise ValueError(t("A profile with that name already exists.")) from None
         return profile_id
 
     def rename_profile(self, profile_id: int, name: str | None, email: str | None = None) -> bool:
@@ -60,7 +63,7 @@ class ProfileStore(StoreBase):
                 (profile["name"], profile["email"], profile_id),
             )
         except sqlite3.IntegrityError:
-            raise ValueError("A profile with that name already exists.") from None
+            raise ValueError(t("A profile with that name already exists.")) from None
         return cursor.rowcount > 0
 
     def delete_profile(self, profile_id: int) -> bool:
@@ -72,7 +75,7 @@ class ProfileStore(StoreBase):
             if not self._db.execute("SELECT 1 FROM profiles WHERE id = ?", (profile_id,)).fetchone():
                 return False
             if self._db.execute("SELECT count(*) FROM profiles").fetchone()[0] <= 1:
-                raise ValueError("The last profile cannot be deleted.")
+                raise ValueError(t("The last profile cannot be deleted."))
             for table in OWNED_TABLES:
                 self._db.execute(f"DELETE FROM {table} WHERE profile_id = ?", (profile_id,))
             self._db.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))

@@ -11,6 +11,7 @@ import time
 import uuid
 
 from . import costs, letterboxd, tmdb, trends
+from .i18n import t
 from .models import Film, WatchlistEntry
 from .scan_run import (  # re-exported: importers and tests use them from here
     ALL_PROVIDERS,
@@ -93,8 +94,8 @@ class ScanService:
                 "profile_id": profile_id,
                 "status": "running",
                 "trigger": trigger,
-                "phase": "Starting",
-                "message": "Preparing scan...",
+                "phase": t("Starting"),
+                "message": t("Preparing scan..."),
                 "completed": 0,
                 "total": 0,
                 "current_title": "",
@@ -143,8 +144,8 @@ class ScanService:
             self._store.update_job(
                 job["id"],
                 status="interrupted",
-                phase="Interrupted",
-                message="The app was restarted during this scan.",
+                phase=t("Interrupted"),
+                message=t("The app was restarted during this scan."),
                 finished_at=time.time(),
             )
         if restart and self._settings.tmdb_api_key:
@@ -160,13 +161,13 @@ class ScanService:
             if job["status"] == "running" and now - job["heartbeat_at"] > STALE_SCAN_SECONDS:
                 job.update(
                     status="error",
-                    phase="Error",
-                    message="The scan expired and was stopped.",
+                    phase=t("Error"),
+                    message=t("The scan expired and was stopped."),
                     cancel_requested=True,
                     finished_at=now,
                 )
                 self._store.update_job(
-                    job_id, status="error", phase="Error", message=job["message"], finished_at=now
+                    job_id, status="error", phase=t("Error"), message=job["message"], finished_at=now
                 )
 
     def _forget_old(self, now: float) -> None:
@@ -273,7 +274,7 @@ class ScanService:
             store.update_job(job_id, status=status, finished_at=now)
 
         try:
-            change(phase="Loading watchlist", message="Fetching your Letterboxd watchlist...")
+            change(phase=t("Loading watchlist"), message=t("Fetching your Letterboxd watchlist..."))
             entries, source_name = job["entries"], job["source_name"]
             own = [
                 WatchlistEntry(item["title"], item["year"], tmdb_id=item["tmdb_id"])
@@ -284,8 +285,8 @@ class ScanService:
             else:  # an uploaded CSV: the films added in the app stay on the page
                 entries = own[::-1] + entries  # newest own film first, as in load_watchlist
             change(
-                phase="Scanning films",
-                message="Checking films against TMDB...",
+                phase=t("Scanning films"),
+                message=t("Checking films against TMDB..."),
                 total=len(entries),
                 source_name=source_name or "Uploaded CSV",
             )
@@ -326,10 +327,14 @@ class ScanService:
                 profile_id=settings.profile_id,
             )
             if outcome is None:
-                finish("cancelled", "Cancelled", "Scan cancelled.")
+                finish("cancelled", t("Cancelled"), t("Scan cancelled."))
                 return
             if outcome.scan_id is None:
-                finish("error", "Error", f"No film could be checked: {outcome.failed[0]['message']}")
+                finish(
+                    "error",
+                    t("Error"),
+                    t("No film could be checked: {message}", message=outcome.failed[0]["message"]),
+                )
                 return
             change(
                 results=outcome.results,
@@ -356,13 +361,17 @@ class ScanService:
                 )
             except Exception:
                 logging.exception("Could not save the service history")
-            finish("complete", "Complete", "Loaded from cache." if outcome.reused else "All films loaded.")
+            finish(
+                "complete",
+                t("Complete"),
+                t("Loaded from cache.") if outcome.reused else t("All films loaded."),
+            )
         except (FileNotFoundError, ValueError, letterboxd.LetterboxdError) as exc:
-            finish("error", "Error", str(exc))
+            finish("error", t("Error"), str(exc))
             return
         except Exception:
             logging.exception("Scan %s failed", job_id)
-            finish("error", "Error", "The scan failed unexpectedly.")
+            finish("error", t("Error"), t("The scan failed unexpectedly."))
             return
         try:  # after the scan is complete: Together needs the watched films, the scan does not
             refresh_watched(store, settings)

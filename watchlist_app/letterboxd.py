@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from tqdm import tqdm
 
 from .config import DOWNLOADS_DIR
+from .i18n import t
 from .models import WatchlistEntry
 from .tmdb import clean_year
 
@@ -117,9 +118,11 @@ def _film_page(slug: str, session: requests.Session | None) -> str | None:
             timeout=10,
         )
     except requests.RequestException as exc:
-        raise LetterboxdError(f"Letterboxd could not be reached ({type(exc).__name__}).") from None
+        raise LetterboxdError(
+            t("Letterboxd could not be reached ({reason}).", reason=type(exc).__name__)
+        ) from None
     if response.status_code == 429 or response.status_code >= 500:
-        raise LetterboxdError(f"Letterboxd returned {response.status_code}.")
+        raise LetterboxdError(t("Letterboxd returned {status}.", status=response.status_code))
     if not response.ok:
         return None
     return response.text
@@ -141,7 +144,7 @@ def _get_list_page(sess: requests.Session, url: str, not_found: str) -> str:
         try:
             response = sess.get(url, headers={"User-Agent": _USER_AGENT}, timeout=10)
         except requests.RequestException as exc:
-            raise LetterboxdError(f"Network error reaching Letterboxd: {exc}") from exc
+            raise LetterboxdError(t("Network error reaching Letterboxd: {exc}", exc=exc)) from exc
         if response.status_code == 429 and attempt == 0:
             time.sleep(2)
             continue
@@ -149,7 +152,9 @@ def _get_list_page(sess: requests.Session, url: str, not_found: str) -> str:
     if response.status_code == 404:
         raise LetterboxdError(not_found)
     if not response.ok:
-        raise LetterboxdError(f"Letterboxd returned {response.status_code} for {url}.")
+        raise LetterboxdError(
+            t("Letterboxd returned {status} for {url}.", status=response.status_code, url=url)
+        )
     return response.text
 
 
@@ -183,7 +188,9 @@ def fetch_watchlist_from_letterboxd(
             if len(page_rows) < FILMS_PER_PAGE:
                 break
         else:
-            raise LetterboxdError(f"The watchlist has more than {max_pages * FILMS_PER_PAGE} films.")
+            raise LetterboxdError(
+                t("The watchlist has more than {count} films.", count=max_pages * FILMS_PER_PAGE)
+            )
     finally:
         if progress is not None:
             progress.close()
@@ -219,7 +226,7 @@ def fetch_watched_slugs(
         if not page_slugs or not more:
             break
     else:
-        raise LetterboxdError(f"More than {max_pages} pages of watched films.")
+        raise LetterboxdError(t("More than {max_pages} pages of watched films.", max_pages=max_pages))
     return list(dict.fromkeys(slugs))  # a film logged while paging can show up twice
 
 
@@ -240,7 +247,12 @@ def parse_watchlist_csv(text: str) -> list[WatchlistEntry]:
     columns = reader.fieldnames or []
     missing = [column for column in ("Name", "Year") if column not in columns]
     if missing:
-        raise ValueError(f"Missing columns in the CSV: {missing}. Make sure the file comes from Letterboxd.")
+        raise ValueError(
+            t(
+                "Missing columns in the CSV: {missing}. Make sure the file comes from Letterboxd.",
+                missing=missing,
+            )
+        )
     rows = [row for row in reader if (row.get("Name") or "").strip()]
     # The website lists the most recently added film first; sort the export the same way so that
     # the position on the watchlist means the same for both sources.

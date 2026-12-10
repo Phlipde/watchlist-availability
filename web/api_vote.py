@@ -27,6 +27,7 @@ from web.common import (
     is_admin,
     json_body,
     provider_logos,
+    t,
     together_partners,
 )
 
@@ -36,7 +37,6 @@ MAX_OPEN_VOTES = 20  # per profile at once: enough for any evening, not for a sc
 MAX_BODY_BYTES = 4096
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,64}")
 WATCH_KINDS = ("free", "flatrate", "ads")  # the order of static/js/bestway.js: no payment per film
-EXPIRED = "This vote has expired."
 
 
 def cookie_name(token: str) -> str:
@@ -129,7 +129,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def create_vote() -> ResponseReturnValue:
         """{tmdb_ids: [up to 10], with: [profile ids of Together]} -> {token, url, expires_at}."""
         if (request.content_length or 0) > MAX_BODY_BYTES:
-            return jsonify({"error": "The request is too large."}), 413
+            return jsonify({"error": t("The request is too large.")}), 413
         body = json_body()
         s, pid, now = active_settings(settings), active_profile_id(), time.time()
         ids, partners = body.get("tmdb_ids"), body.get("with") or []
@@ -138,18 +138,20 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             or not isinstance(partners, list)
             or not all(isinstance(i, int) and not isinstance(i, bool) for i in [*ids, *partners])
         ):
-            return jsonify({"error": "Send tmdb_ids (and with) as lists of numbers."}), 400
+            return jsonify({"error": t("Send tmdb_ids (and with) as lists of numbers.")}), 400
         ids = list(dict.fromkeys(ids))
         if not MIN_FILMS <= len(ids) <= MAX_FILMS:
-            return jsonify({"error": f"A vote needs {MIN_FILMS} to {MAX_FILMS} films."}), 400
+            return jsonify(
+                {"error": t("A vote needs {min} to {max} films.", min=MIN_FILMS, max=MAX_FILMS)}
+            ), 400
         # As /api/together: the admin may add any profile, a friend only those that agreed to Together.
         others = store.list_profiles() if is_admin() else together_partners(store)
         allowed = {pid} | {profile["id"] for profile in others}
         members = [pid, *(member for member in dict.fromkeys(partners) if member != pid)]
         if any(member not in allowed for member in members):
-            return jsonify({"error": "Choose profiles that show their watchlist in Together."}), 403
+            return jsonify({"error": t("Choose profiles that show their watchlist in Together.")}), 403
         if store.count_votes(now, profile_id=pid) >= MAX_OPEN_VOTES:
-            return jsonify({"error": "Too many open votes. Try again tomorrow."}), 429
+            return jsonify({"error": t("Too many open votes. Try again tomorrow.")}), 429
         # The films of everyone's latest scan (yours first) and the services of everyone, as in Together.
         pool: dict[int, dict] = {}
         services: set[str] = set()
@@ -165,7 +167,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             film = pool.get(tmdb_id)
             way = _service_of(film, services) if film else None
             if film is None or way is None:
-                return jsonify({"error": "Every film must be on a list and run on your services."}), 400
+                return jsonify({"error": t("Every film must be on a list and run on your services.")}), 400
             films.append(_snapshot(film, way, logos, s.country))
         made = store.create_vote(films, now, profile_id=pid)
         url = f"{request.host_url}vote/{made['token']}"
@@ -176,7 +178,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def vote_status(token: str) -> ResponseReturnValue:
         vote = find(token)
         if vote is None:
-            return jsonify({"error": EXPIRED}), 404
+            return jsonify({"error": t("This vote has expired.")}), 404
         response = jsonify(vote_state(vote, role_of(vote)))
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -185,10 +187,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def cast_vote(token: str) -> ResponseReturnValue:
         """{tmdb_id, like: true/false, voter (optional, must be yours)}: one answer, changeable."""
         if (request.content_length or 0) > MAX_BODY_BYTES:
-            return jsonify({"error": "The request is too large."}), 413
+            return jsonify({"error": t("The request is too large.")}), 413
         vote = find(token)
         if vote is None:
-            return jsonify({"error": EXPIRED}), 404
+            return jsonify({"error": t("This vote has expired.")}), 404
         body = json_body()
         tmdb_id, like = body.get("tmdb_id"), body.get("like")
         ids = [film["tmdb_id"] for film in vote["films"]]
@@ -198,21 +200,23 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             or not isinstance(tmdb_id, int)
             or tmdb_id not in ids
         ):
-            return jsonify({"error": "Send the tmdb_id of a film of this vote and like: true or false."}), 400
+            return jsonify(
+                {"error": t("Send the tmdb_id of a film of this vote and like: true or false.")}
+            ), 400
         role, key = role_of(vote), None
         if role == "guest":
             key = store.claim_guest(token, time.time())
             if key is None:  # someone else joined a moment ago
-                return jsonify({"error": "Two people are already voting on this link."}), 403
+                return jsonify({"error": t("Two people are already voting on this link.")}), 403
             role = "b"
             vote["b_key"] = key
         if role == "viewer":
-            return jsonify({"error": "Two people are already voting on this link."}), 403
+            return jsonify({"error": t("Two people are already voting on this link.")}), 403
         if body.get("voter") not in (None, role):
-            return jsonify({"error": "You can only change your own answers."}), 403
+            return jsonify({"error": t("You can only change your own answers.")}), 403
         choices = store.set_choice(token, role, tmdb_id, like, time.time())
         if choices is None:
-            return jsonify({"error": EXPIRED}), 404
+            return jsonify({"error": t("This vote has expired.")}), 404
         response = jsonify(vote_state({**vote, "choices": choices}, role))
         return with_key(response, token, key) if key else response
 

@@ -20,7 +20,9 @@ from web.common import (
     active_settings,
     page,
     provider_logos,
+    request_language,
     status_overview,
+    t,
     to_check_count,
 )
 
@@ -133,9 +135,12 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         details = store.details_for(sorted({entry["tmdb_id"] for entry in entries}))
         return page(
             "stats.html",
-            seen=seen_stats(entries, details, datetime.date.today()),
+            seen=seen_stats(entries, details, datetime.date.today(), request_language()),
             trends=monthly_trends(
-                store.service_history(s.country, profile_id=s.profile_id), entries, s.subscriptions()
+                store.service_history(s.country, profile_id=s.profile_id),
+                entries,
+                s.subscriptions(),
+                request_language(),
             ),
             client_config={
                 "country": s.country,
@@ -307,5 +312,5 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
     def dev_ui():
         """Every button variant in its states, to check them by eye; only in development."""
         if not (app.debug or os.getenv("WATCHLIST_DEV") == "1"):
-            return jsonify({"error": "Not found."}), 404
+            return jsonify({"error": t("Not found.")}), 404
         return render_template("dev-ui.html")

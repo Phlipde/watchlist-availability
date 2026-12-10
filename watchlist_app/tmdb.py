@@ -12,6 +12,8 @@ import time
 
 import requests
 
+from .i18n import t
+
 _TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500"
 _TMDB_LOGO_BASE_URL = "https://image.tmdb.org/t/p/w92"
 _API_BASE_URL = "https://api.themoviedb.org/3"
@@ -177,7 +179,10 @@ def _request_json(path: str, params: dict) -> dict | None:
             limit = daily_limit()
             if limit and _day_count >= limit:  # a brake against a runaway scan; it lifts at midnight
                 raise TmdbError(
-                    f"The daily limit of {limit} TMDB requests is reached; scans resume tomorrow."
+                    t(
+                        "The daily limit of {limit} TMDB requests is reached; scans resume tomorrow.",
+                        limit=limit,
+                    )
                 )
             _request_count += 1
             _day_count += 1
@@ -186,7 +191,7 @@ def _request_json(path: str, params: dict) -> dict | None:
         except requests.RequestException as exc:
             if last_attempt:
                 # The exception text contains the request URL with the API key.
-                raise TmdbError(f"TMDB request failed ({type(exc).__name__}).") from None
+                raise TmdbError(t("TMDB request failed ({reason}).", reason=type(exc).__name__)) from None
             time.sleep(0.5 * (attempt + 1))
             continue
         if response.status_code == 429:
@@ -204,12 +209,12 @@ def _request_json(path: str, params: dict) -> dict | None:
             time.sleep(0.5 * (attempt + 1))
             continue
         if response.status_code >= 400:
-            raise TmdbError(f"TMDB returned {response.status_code}.")
+            raise TmdbError(t("TMDB returned {status}.", status=response.status_code))
         try:
             return response.json()
         except ValueError:
-            raise TmdbError("TMDB returned an unreadable response.") from None
-    raise TmdbError("TMDB rate limit reached.")
+            raise TmdbError(t("TMDB returned an unreadable response.")) from None
+    raise TmdbError(t("TMDB rate limit reached."))
 
 
 # TMDB's fixed movie genre list (/genre/movie/list, English): a search hit only carries the ids.
@@ -303,12 +308,12 @@ def find_imdb_id(imdb_id: str, api_key: str | None = None) -> int | None:
 def check_key(api_key: str | None) -> None:
     """Ask TMDB for its configuration (the cheapest request that needs a key); TmdbError says why not."""
     if not api_key:
-        raise TmdbError("No TMDB key is set.")
+        raise TmdbError(t("No TMDB key is set."))
     try:
         _request_json("/configuration", {"api_key": api_key})
     except TmdbError as exc:
         if "401" in str(exc):
-            raise TmdbError("TMDB does not accept this key.") from None
+            raise TmdbError(t("TMDB does not accept this key.")) from None
         raise
 
 

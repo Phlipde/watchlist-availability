@@ -7,6 +7,7 @@ Plural entries have the key `plural:` + the English "other" form and an object o
 
 import json
 import re
+from datetime import date
 from functools import cache
 from pathlib import Path
 
@@ -51,10 +52,29 @@ def fill(text: str, values: dict[str, object]) -> str:
     return _PLACEHOLDER.sub(lambda m: str(values[m[1]]) if m[1] in values else m[0], text)
 
 
+class Text(str):
+    """A text that remembers its English template and values, so the route that answers a request can
+    say an error raised deep down (`raise ValueError(t("Unknown country."))`) in the request's language."""
+
+    template: str
+    values: dict[str, object]
+
+
 def t(text: str, language: str = DEFAULT_LANGUAGE, **values: object) -> str:
     """The text in the language, with `{name}` placeholders filled; English when there is no entry."""
     found = catalog(language).get(text)
-    return fill(found if isinstance(found, str) and found else text, values)
+    result = Text(fill(found if isinstance(found, str) and found else text, values))
+    result.template, result.values = text, values
+    return result
+
+
+def localize(error: object, language: str) -> str:
+    """The message of an exception (made with t()) in the language; other messages stay as they are."""
+    args = getattr(error, "args", None)
+    message = args[0] if args else error
+    if isinstance(message, Text):
+        return t(message.template, language, **message.values)
+    return str(error)
 
 
 def plural_category(count: int, language: str) -> str:
@@ -79,6 +99,20 @@ def plural(count: int, language: str = DEFAULT_LANGUAGE, *, one: str, other: str
         forms = found
     chosen = forms.get(plural_category(count, language)) or forms.get("other") or other
     return fill(str(chosen), {"n": count, **values})
+
+
+# Short month names as Intl.DateTimeFormat writes them (de-DE "Dez.", pl-PL "gru"); strftime's %b follows
+# the machine's locale, so the labels of the stats bars come from here.
+MONTHS = {
+    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
+    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.".split(),
+    "pl": "sty lut mar kwi maj cze lip sie wrz paź lis gru".split(),
+}
+
+
+def month_label(day: date, language: str = DEFAULT_LANGUAGE) -> str:
+    """The month of a date as "Dec 2026" ("Dez. 2026", "gru 2026")."""
+    return f"{MONTHS.get(language, MONTHS['en'])[day.month - 1]} {day.year}"
 
 
 def pick_language(accept_language: str | None) -> str:
