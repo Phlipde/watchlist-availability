@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 
 from watchlist_app.settings import AppSettings
 
@@ -64,3 +65,26 @@ def test_language_is_part_of_the_backup(store, settings):
     other.update({"language": "de"})
     restored, skipped = other.restore_backup(bad, target_profile=1)
     assert other.language == "de" and skipped >= 1
+
+
+def test_header_sync_words_follow_the_language():
+    from web.common import ago_text, short_date
+
+    assert [ago_text(s, "de") for s in (30, 12 * 60, 3 * 3600, 3 * 86400)] == [
+        "gerade eben",
+        "vor 12 Min.",
+        "vor 3 Std.",
+        "vor 3 Tagen",
+    ]
+    nov_29 = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
+    assert (short_date(nov_29), short_date(nov_29, "de"), short_date(nov_29, "pl")) == (
+        "29 Nov",
+        "29. Nov.",
+        "29 lis",
+    )
+
+
+def test_header_sync_text_is_german_on_a_german_page(client):
+    client.put("/api/settings", json={"language": "de"})
+    html = client.get("/stats").get_data(as_text=True)
+    assert re.search(r'id="sync-label">(Noch nicht abgeglichen|Veraltet|Abgeglichen|Letzter Abgleich)', html)
