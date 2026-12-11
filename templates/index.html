@@ -28,7 +28,7 @@
         {% if view == 'tonight' %}{% include "partials/tonight.html" %}{% endif %}
         {# The watchlist's controls stay in the page on Tonight too (hidden): app.js wires them either way. #}
         <div id="watchlist-view"{% if view == 'tonight' %} hidden{% endif %}>
-        <div class="phone-filters"><button class="btn btn-outline-secondary tools-toggle" id="tools-toggle" type="button" aria-controls="film-filters" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> {{ t("Filters") }}<span id="tools-count"></span></button></div>
+        <div class="phone-filters"><button class="btn btn-outline-secondary tools-toggle" id="tools-toggle" type="button" aria-controls="film-filters" aria-expanded="false"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> <span class="fab-label">{{ t("Filters") }}<span id="tools-count"></span></span></button></div>
         <div class="watch-bar">
         {% include "partials/film-filters.html" %}
         {% include "partials/result-tools.html" %}

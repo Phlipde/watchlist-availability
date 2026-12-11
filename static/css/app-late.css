@@ -400,7 +400,6 @@ p, .hint, .meta, li { text-wrap: pretty; }
   /* One round button above the tab bar on the right, where the thumb is; it covers no whole row. */
   .view-tonight .decide-actions { position: fixed; right: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); z-index: 1030; }
   .view-tonight .decide-actions .btn { min-height: 44px; padding-inline: 16px; border-radius: 999px; box-shadow: var(--shadow-raised); }
-  .view-tonight #tonight-page { padding-bottom: 64px; }
   .decide-dialog { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 }
 /* Header: three columns on desktop, so the page tabs sit in the true middle whatever the brand and tools are wide */
@@ -491,11 +490,6 @@ p, .hint, .meta, li { text-wrap: pretty; }
   .app-header .brand:has(.header-page) .brand-name { display: none; }
   .app-header .header-page { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
 }
-/* Phones: "Help me decide" folds to a round dice button while scrolling down (tonight-page.js), so it covers less. */
-@media (max-width: 800px) {
-  .view-tonight .decide-actions.is-compact .fab-label { display: none; }
-  .view-tonight .decide-actions.is-compact .btn { width: 44px; padding-inline: 0; justify-content: center; }
-}
 
 /* Search dialog S1-S6 (search.js): groups split by heading and a quiet line, a count on the right of each heading,
    compact rows for people, collections, keywords and recent searches, one remove button per recent search. */
@@ -522,13 +516,15 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .search-close-x { display: none; font-size: 1.25rem; }
 @media (pointer: coarse), (max-width: 575.98px) { .search-close { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; color: var(--text); } .search-close-key { display: none; } .search-close-x { display: inline; } }
 
-/* Back to top: bottom right on wide screens; on phones bottom left above the tab bar (Filters and Tonight's buttons sit right). */
+/* Back to top: bottom right on wide screens; on phones bottom right above the tab bar, beside Filters or Help me decide. */
 .to-top { position: fixed; right: 20px; bottom: 20px; z-index: 1030; display: grid; place-items: center; width: var(--h-lg); height: var(--h-lg); padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-raised); font-size: 1.25rem; cursor: pointer; }
 .to-top[hidden] { display: none; }
 .to-top:hover { border-color: rgb(255 255 255 / .45); }
 .to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 800px) {
-  .to-top { right: auto; left: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); }
+  .to-top { right: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); }
+  /* Left of the page's own floating button, which is folded to 44px whenever back-to-top shows (to-top.js). */
+  :is(.view-watchlist, .view-tonight) .to-top { right: calc(14px + 44px + 8px); }
   body:has(.compare-bar:not([hidden])) .to-top { bottom: calc(64px + 56px + 12px + env(safe-area-inset-bottom)); }
 }
 
@@ -565,7 +561,20 @@ p, .hint, .meta, li { text-wrap: pretty; }
   /* The scrolling strip would clip the Together menu: it leaves the strip (fixed, at its own place) and the fade is off. */
   .tonight-strip .together-menu { position: fixed; top: auto; left: auto; }
   .tonight-strip:has(.together-pop[open]) { mask: none; }
-  /* Room under the last row, and keyboard focus scrolls clear of the floating "Help me decide". */
-  .view-tonight #tonight-page { padding-bottom: calc(44px + 24px); }
-  html:has(body.view-tonight) { scroll-padding-bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
 }
+/* F11 phones: one row of floating buttons bottom right (back-to-top beside Filters / Help me decide). Every page keeps
+   room under its last content and keyboard focus scrolls clear of the row. Labelled buttons fold to their icon once
+   the page is scrolled (body.fab-compact, to-top.js); the label stays in the accessibility tree, only squeezed. */
+@media (max-width: 800px) {
+  /* body has a fixed height (Tabler), so its 64px padding is no room under main: main makes room for the tab bar too. */
+  main { padding-bottom: calc(64px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  body:has(.compare-bar:not([hidden])) main { padding-bottom: calc(64px + 56px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
+  :is(.view-tonight .decide-actions, .view-watchlist .phone-filters) .btn { justify-content: center; min-width: 44px; transition: padding .2s ease, gap .2s ease; }
+  :is(.view-tonight .decide-actions, .view-watchlist .phone-filters) .fab-label { display: inline-block; max-width: 14em; overflow: hidden; white-space: nowrap; transition: max-width .2s ease, opacity .2s ease; }
+  body.fab-compact :is(.view-tonight .decide-actions, .view-watchlist .phone-filters) .btn { gap: 0; padding-inline: 0; }
+  body.fab-compact :is(.view-tonight .decide-actions, .view-watchlist .phone-filters) .fab-label { max-width: 0; opacity: 0; }
+}
+/* F12: ticking a genre moves no row. The chosen chips and "Any of / All of" sit under the list (film-filters.html), and
+   "Reset genres" keeps its place in the head while hidden (Bootstrap hides [hidden] with !important). */
+#genre-reset[hidden] { display: block !important; visibility: hidden; }
