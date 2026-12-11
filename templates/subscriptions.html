@@ -28,7 +28,7 @@
     {% macro info(text) %}<span class="info" tabindex="0" role="note" aria-label="{{ text }}" title="{{ text }}"><i class="ti ti-info-circle" aria-hidden="true"></i></span>{% endmacro %}
     {# An amount with the currency in front, the number formatted by the script; `with_est` puts an estimate mark before it. #}
     {% macro money(value, with_est=none, id=none) %}{% if currency %}{{ currency }} {% endif %}{% if with_est %}{{ est(with_est) }}{% endif %}<span data-money{% if id %} id="{{ id }}"{% endif %}>{{ '%.2f'|format(value) }}</span>{% endmacro %}
-    {% set seg_labels = {'subscription': t('Subscriptions'), 'free': t('Free'), 'rent': t('Rent only'), 'other': t('Not on your services')} %}
+    {% set seg_labels = {'subscription': t('Only in a subscription'), 'free': t('Free'), 'rent': t('Rent only'), 'other': t('Not on your services')} %}
     {% set cost_label = t('{currency} / film', currency=currency or t('Cost')) %}
     <div class="deadline-banner" id="deadline-banner" role="status" hidden data-deadlines="{{ deadlines|tojson|forceescape }}"></div>
     {% if not last_scan_at %}<p class="meta">{{ t('No scan for {country} yet; the film counts appear after the first scan.', country=country) }}</p>{% endif %}

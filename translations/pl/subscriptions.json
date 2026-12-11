@@ -239,5 +239,6 @@
     "other": "{n} filmu tylko w {service}"
   },
   "Share per service": "Udział każdego serwisu",
-  "Your services": "Twoje serwisy"
+  "Your services": "Twoje serwisy",
+  "Only in a subscription": "Tylko w subskrypcji"
 }

@@ -221,5 +221,6 @@
     "other": "{n} Filme nur auf {service}"
   },
   "Share per service": "Anteil je Dienst",
-  "Your services": "Deine Dienste"
+  "Your services": "Deine Dienste",
+  "Only in a subscription": "Nur im Abo"
 }

@@ -44,6 +44,35 @@ export function changeTypes(film, selected) {
   return Object.keys(changes).filter(change => changes[change].length);
 }
 
+const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
+const DAY = 24 * 3600;
+
+// Ticked services on which the film can be watched without paying per film.
+export function watchableOn(film, services) {
+  return Object.entries(film.providers || {})
+    .filter(([service, kinds]) => services.has(service) && kinds.some(kind => WATCH_KINDS.includes(kind)))
+    .map(([service]) => service);
+}
+
+// New on your services: an "added" on a ticked service within `days`. A switch from one ticked
+// service to another (an "added" and a "removed" on ticked services at once) is no news.
+export function newOnServices(films, services, now, days = 14) {
+  return films.filter(film => {
+    const changes = film.provider_changes;
+    if (!changes || changes.since < now - days * DAY) return false;
+    const added = (changes.added || []).filter(service => services.has(service) && watchableOn(film, new Set([service])).length);
+    const removed = (changes.removed || []).filter(service => services.has(service));
+    return added.length > 0 && removed.length === 0;
+  });
+}
+
+// The change filter: "added"/"removed" since the last scans, or "new" = Tonight's "New on your services" row.
+function changeMatches(film, change, context) {
+  if (!change || change === 'all') return true;
+  if (change === 'new') return newOnServices([film], context.selected, context.now ?? Date.now() / 1000).length > 0;
+  return changeTypes(film, context.selected).includes(change);
+}
+
 // Upper limit of TMDB votes for "hidden gems" (0 = any); films without a vote count drop out once it is set.
 export function votesMatch(maximum, votes) {
   return !maximum || (votes > 0 && votes <= maximum);
@@ -95,7 +124,7 @@ function commonMatches(film, filters, context) {
     && runtimeMatches(filters.maxRuntime, Number(film.runtime) || 0, filters.minRuntime)
     && (!filters.onlyRated || isRated(film))
     && (filters.media === 'all' || (filters.media === 'trailer' && Boolean(film.trailer_url)))
-    && (filters.change === 'all' || changeTypes(film, context.selected).includes(filters.change))
+    && changeMatches(film, filters.change, context)
     && Object.keys(film.providers || {}).filter(provider => context.selected.has(provider)).length >= filters.minimumProviders
     && (Number(film.rating) || 0) >= filters.minRating
     && (Number(film.vote_count) || 0) >= filters.minVotes
