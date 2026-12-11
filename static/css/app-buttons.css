@@ -94,3 +94,11 @@ body.select-mode .comparison-toggle, body.select-mode .poster-actions, body.sele
 #service-drawer .poster-grid .on-yours { font-size: var(--fs-small); color: var(--muted); }
 #service-drawer h3 + .hint { margin-bottom: 8px; }
 #service-drawer .poster-grid + p, #service-drawer .poster-grid + .btn { margin-top: 12px; }
+/* Secondary is tonal, not an outlined box: a faint ink fill, no visible border (it stays 1 px transparent, so heights
+   do not move and the selected state can still show its accent border). One gold Primary per surface stays the loud one. */
+.btn-outline-secondary { --bs-btn-bg: var(--fill-tonal); --bs-btn-border-color: transparent; --bs-btn-hover-bg: var(--fill-tonal-hover); --bs-btn-hover-border-color: transparent; --bs-btn-active-bg: var(--surface-pressed); --bs-btn-active-border-color: transparent; --bs-btn-disabled-bg: var(--fill-tonal); --bs-btn-disabled-border-color: transparent; --tblr-btn-bg: var(--fill-tonal); --tblr-btn-border-color: transparent; --tblr-btn-hover-bg: var(--fill-tonal-hover); --tblr-btn-hover-border-color: transparent; --tblr-btn-active-bg: var(--surface-pressed); --tblr-btn-active-border-color: transparent; }
+/* The drawer's Trailer button (no backdrop to sit on) had the browser's default bordered look. */
+.hero-play-inline { display: inline-flex; align-items: center; gap: 6px; min-height: var(--h-md); padding: 0 12px; border: 0; border-radius: var(--radius-control); background: var(--fill-tonal); color: var(--text); font: 500 var(--fs-body) system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease; }
+.hero-play-inline:hover { background: var(--fill-tonal-hover); }
+.hero-play-inline:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) { .hero-play-inline { min-height: var(--h-lg); } }
