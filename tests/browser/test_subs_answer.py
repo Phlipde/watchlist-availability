@@ -1,6 +1,7 @@
 """Browser tests: the answer card on /subscriptions, the rent-only link and the free-service x."""
 
 import datetime
+import re
 
 import pytest
 
@@ -67,6 +68,47 @@ def test_plan_to_cancel_from_the_answer_card_sets_the_end_date(app_server, page)
     playwright_api.expect(card).to_contain_text("Cancellation planned")
     playwright_api.expect(page.locator("#save-state")).to_have_text("Saved")
     assert settings.costs("DE")["MUBI"]["ends_on"] == day
+
+
+def test_the_page_asks_for_prices_once_even_when_the_answer_is_cancel(app_server, page, monkeypatch):
+    # Heat is on Netflix and MUBI: a service loses nothing on cancel, a "To cancel" row judged by count.
+    monkeypatch.setitem(
+        conftest.BUNDLES[949], "providers", {"DE": {"Netflix": ["flatrate"], "MUBI": ["flatrate"]}}
+    )
+    wait_complete(page, app_server["url"])
+    app_server["settings"].update({"subscriptions": ["Netflix", "MUBI"]})
+    page.goto(f"{app_server['url']}/subscriptions")
+    expect = playwright_api.expect
+    expect(page.locator(".answer")).to_contain_text("To cancel")
+    expect(page.locator(".answer")).not_to_contain_text("Keep or cancel: prices missing")
+    prompts = page.locator("#subscriptions-page").get_by_role(
+        "button", name=re.compile(r"(add|enter)\b.*price", re.I)
+    )
+    expect(prompts).to_have_count(1)
+    prompt = page.locator(".answer").get_by_role("button", name="Enter the prices")
+    prompt.click()
+    expect(page.locator("#subscriptions-table [name=price]").first).to_be_focused()
+
+
+def test_phone_worth_actions_sit_under_each_row_and_the_plan_starts_closed(app_server, page, monkeypatch):
+    monkeypatch.setitem(
+        conftest.BUNDLES[348], "providers", {"DE": {"MUBI": ["flatrate"], "Paramount Plus": ["flatrate"]}}
+    )
+    page.set_viewport_size({"width": 390, "height": 844})
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    expect = playwright_api.expect
+    scroll = page.locator(".worth .table-scroll")
+    assert scroll.evaluate("el => el.scrollWidth <= el.clientWidth")
+    try_it = page.locator('tr[data-worth="MUBI"] .try-it')
+    box = try_it.bounding_box()
+    assert box and box["x"] + box["width"] <= 390
+    # Budget, next months and what if wait behind one closed box; "Try it" opens it at that service.
+    expect(page.locator("#planner-box")).not_to_have_attribute("open", "")
+    expect(page.locator("#whatif")).to_be_hidden()
+    try_it.click()
+    expect(page.locator('#whatif input[value="MUBI"]')).to_be_focused()
+    expect(page.locator('#whatif input[value="MUBI"]')).to_be_checked()
 
 
 def test_the_calendar_link_is_masked_and_copied_on_click(app_server, page):

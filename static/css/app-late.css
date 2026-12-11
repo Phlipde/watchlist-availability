@@ -569,3 +569,21 @@ p, .hint, .meta, li { text-wrap: pretty; }
   .view-tonight #tonight-page { padding-bottom: calc(44px + 24px); }
   html:has(body.view-tonight) { scroll-padding-bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
 }
+/* /subscriptions: the planner is one closed box (budget, next months, what if, overlap). */
+.planner-box > summary { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; list-style: none; }
+.planner-box > summary::-webkit-details-marker { display: none; }
+.planner-box > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); color: var(--text-2); }
+.planner-box[open] > summary::after { transform: rotate(-135deg); }
+.planner-box > summary h2 { margin: 0; }
+.planner-box > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { .planner-box > summary { min-height: 44px; } }
+/* "Worth a month?" on a phone: the actions wrap under each row, so nothing hides behind a sideways scroll. */
+@media (max-width: 640px) {
+  .worth-table tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  .worth-table tr[hidden] { display: none; }
+  .worth-table :is(th, td) { flex: 0 0 4.5rem; border-bottom: 0; }
+  .worth-table :is(th, td):first-child { flex: 1 1 0; min-width: 0; }
+  .worth-table th:empty { display: none; }
+  .worth-table .worth-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; padding-top: 0; white-space: normal; }
+  .worth-table .worth-actions .btn { margin-left: 0; }
+}

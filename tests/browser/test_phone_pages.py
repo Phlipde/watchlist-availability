@@ -35,6 +35,7 @@ def test_what_if_shows_the_top_five_and_a_show_all_button(app_server, page, monk
     monkeypatch.setitem(conftest.BUNDLES[949]["providers"], "DE", {name: ["flatrate"] for name in names})
     scanned(page, app_server["url"])
     page.goto(f"{app_server['url']}/subscriptions")
+    page.locator("#planner-box > summary").click()
     fields = page.locator("#whatif .check-field")
     assert fields.count() >= 8
     expect(page.locator("#whatif .check-field:visible")).to_have_count(5)
