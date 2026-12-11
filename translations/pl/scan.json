@@ -1,7 +1,7 @@
 {
+  "Scan": "Skanowanie",
   "Scanning…": "Skanowanie…",
   "Scanning": "Skanowanie",
-  "Synced": "Zsynchronizowano",
   "Preparing your watchlist...": "Przygotowuję listę do obejrzenia…",
   "Preparing": "Przygotowanie",
   "{checked} checked · {available} available · {unavailable} unavailable · {failed} failed": "{checked} sprawdzono · {available} dostępnych · {unavailable} niedostępnych · {failed} z błędem",
@@ -35,9 +35,6 @@
   "Search countries": "Szukaj krajów",
   "Country or code": "Kraj lub kod",
   "No country matches.": "Żaden kraj nie pasuje.",
-  "Showing the data from the last sync {ago}.": "Pokazano dane z ostatniej synchronizacji {ago}.",
-  "{problem} · synced {ago}": "{problem} · zsynchronizowano {ago}",
-  "Open settings": "Otwórz ustawienia",
   "Details": "Szczegóły",
   "Saved results from {date}.": "Zapisane wyniki z {date}.",
   "Saved results.": "Zapisane wyniki.",

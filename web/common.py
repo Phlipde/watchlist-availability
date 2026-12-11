@@ -71,28 +71,16 @@ def ago_text(seconds: float, lang: str = "en") -> str:
     return i18n.t("{n} days ago", lang, n=minutes // 1440)
 
 
-def sync_status(
-    store: Store, country: str, profile_id: int, now: float, lang: str = "en"
-) -> tuple[str, str, str]:
-    """The header's sync dot, words and the phone's short word, the same as updateSyncLabel in
-    static/js/scan-flow.js."""
-    created = store.latest_scan_created(country, profile_id=profile_id)
-    finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
-    last = next((job for job in finished if job["country"] == country), None)
-    if last and last["status"] == "error":
-        text = (
-            i18n.t("Last scan failed · synced {ago}", lang, ago=ago_text(now - created, lang))
-            if created
-            else i18n.t("Last scan failed", lang)
-        )
-        return "error", text, i18n.t("Failed", lang)
-    if created is None:
-        text = i18n.t("Not synced yet", lang)
-        return "stale", text, text
-    ago = ago_text(now - created, lang)
-    if now - created > 24 * 3600:
-        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago), i18n.t("Out of date", lang)
-    return "ok", i18n.t("Synced {ago}", lang, ago=ago), i18n.t("Synced", lang)
+def sync_status(store: Store, country: str, profile_id: int, lang: str = "en") -> dict:
+    """The scan as the pages show it: the running job (the header's progress text follows it) and the
+    last scan's problem if it failed (Settings -> Data and the quiet line under Tonight).
+
+    Old data is a normal state: nothing in the header says how old it is."""
+    jobs = [job for job in store.list_jobs(5, profile_id=profile_id) if job["country"] == country]
+    running = next((job["id"] for job in jobs if job["status"] == "running"), None)
+    last = next((job for job in jobs if job["status"] != "running"), None)
+    failure = scan_problem(last["message"] or "", lang) if last and last["status"] == "error" else None
+    return {"running": running, "failure": failure}
 
 
 def scan_problem(message: str, lang: str = "en") -> dict:
@@ -124,23 +112,6 @@ def scan_problem(message: str, lang: str = "en") -> dict:
         link = "/settings/data"
     short, long, action = (i18n.t(word, lang) for word in words)
     return {"short": short, "text": long, "action": action, "link": link}
-
-
-def scan_banner(message: str, created: float | None, now: float, lang: str = "en") -> dict:
-    """The failed scan's line above the films, the same words as showStateBanner in static/js/scan-flow.js."""
-    problem = scan_problem(message, lang)
-    ago = ago_text(now - created, lang) if created else ""
-    old = f" {i18n.t('Showing the data from the last sync {ago}.', lang, ago=ago)}" if ago else ""
-    link = problem["link"]
-    link_text = i18n.t("Open settings", lang) if "settings#" in link else i18n.t("Details", lang)
-    return {
-        "long": f"{problem['text']}{old} {problem['action']}",
-        "short": i18n.t("{problem} · synced {ago}", lang, problem=problem["short"], ago=ago)
-        if ago
-        else problem["short"],
-        "link": link,
-        "link_text": link_text if link else "",
-    }
 
 
 ERROR_DAYS = 7

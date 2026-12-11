@@ -131,27 +131,43 @@ class TestHeader:
             headers.add(head.count("<a ") >= 5)
         assert headers == {True}
 
-    def test_a_failed_last_scan_reads_the_same_on_every_page(self, client, store):
+    def test_a_failed_last_scan_is_said_on_the_data_page_and_tonight_not_in_the_header(self, client, store):
         created = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
         store.save_scan(
             "DE", "src", "k", [{"key": "1", "title": "Heat"}], [], {}, created=created, profile_id=1
         )
         store.create_job("ok", "DE", "manual", created, profile_id=1)
         store.update_job("ok", status="complete")
-        assert ">Out of date · " in client.get("/settings").get_data(as_text=True)
+
+        def header(path):
+            html = client.get(path).get_data(as_text=True)
+            start = html.index('<header class="app-header"')
+            return html, html[start : html.index("</header>", start)]
+
+        before = {path: header(path)[1] for path in self.PAGES}
         store.create_job("bad", "DE", "manual", created + 60, profile_id=1)
         store.update_job("bad", status="error", message="Could not load the Letterboxd watchlist.")
         store.create_job("other", "FR", "manual", created + 120, profile_id=1)  # another country's run
         store.update_job("other", status="complete")
-        for path in ("/subscriptions", "/stats", "/settings"):
-            html = client.get(path).get_data(as_text=True)
-            assert 'data-state="error"' in html and ">Last scan failed · synced " in html, path
-            assert 'aria-label="Last scan failed · synced ' in html and 'id="sync-short">Failed<' in html, (
-                path
-            )
-        # Tonight and the watchlist write the words in the browser; the server only says the last run failed.
-        for path in ("/", "/watchlist"):
-            assert 'data-state="running" data-failed>' in client.get(path).get_data(as_text=True), path
+        for path in self.PAGES:
+            html, head = header(path)
+            # Old data and a failed scan leave the header as it was: idle, no words, nothing red.
+            assert head == before[path], path
+            assert 'id="sync-toggle" role="status" aria-live="polite" data-state="idle"' in head, path
+            assert "Last scan failed" not in head and "Out of date" not in head, path
+        html = client.get("/settings/data").get_data(as_text=True)
+        line = html[html.index('id="sync-failure"') : html.index("</p>", html.index('id="sync-failure"'))]
+        assert "hidden" not in line.split(">")[0] and "Letterboxd is not responding" in line
+        assert "Scan again</button>" in html and 'id="scan-csv"' in html and 'id="grey-unavailable"' in html
+        # Tonight says it in one quiet line; the watchlist with films to show does not.
+        assert 'id="state-banner" role="status">' in client.get("/").get_data(as_text=True)
+        assert 'id="state-banner" role="status" hidden>' in client.get("/watchlist").get_data(as_text=True)
+
+    def test_the_header_says_scanning_only_while_a_scan_runs(self, client, store):
+        store.create_job("busy", "DE", "manual", time.time(), profile_id=1)  # status "running"
+        head = client.get("/stats").get_data(as_text=True)
+        assert 'data-state="running" data-job="busy"' in head and ">Scanning…</span>" in head
+        assert 'id="scan-cancel" type="button">' in client.get("/settings/data").get_data(as_text=True)
 
     def test_settings_live_in_the_profile_menu_not_the_page_tabs(self, client):
         html = client.get("/settings/data").get_data(as_text=True)
