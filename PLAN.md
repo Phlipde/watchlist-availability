@@ -632,7 +632,7 @@ Abnahme: Die Kündigungsfrage ist ohne Scrollen und ohne Rechnen beantwortet; je
   - Regie und die ersten 5 Darsteller als Links, die die Watchlist nach der Person filtern; Kontrast mindestens 4,5:1.
   - Stichworte als kleine Chips; „Similar on your services“ als Reihe aus 4–6 Mini-Postern (96 px) mit Dienst-Logo.
   - Links unten als Chips: TMDB · Letterboxd · JustWatch.
-  - Daten beim Überfahren oder Sichtbarwerden der Karte vorladen, Öffnen unter 100 ms.
+  - [x] Daten beim Überfahren oder Sichtbarwerden der Karte vorladen, Öffnen unter 100 ms. (2026-12-11: Das Fenster zeichnet ohnehin sofort aus den Daten im Speicher, gemessen 15–75 ms; nachgeladen wurden nur „Abroad“ und der Verlauf. Beim Überfahren, Fokus oder Antippen einer Karte lädt `preload.js` diese beiden Antworten vor, höchstens 2 gleichzeitig und 60 je Seite, je Antwort einmal und nur 60 s lang gültig, und wärmt Backdrop und Poster für 30 Karten vor; nichts bei `saveData`. Mit 300 ms Netzlatenz erscheint „Abroad“ nach 55–85 ms statt nach 350 ms. Nicht gebaut: Vorladen beim Sichtbarwerden, weil es viele Anfragen auslöst, die nie gebraucht werden.)
 - [x] Schnellaktionen im Menü „⋯“ an der Karte (am Handy auch langes Drücken): Watched, Not now (30 Tage aus Tonight, unter „Filters“ wieder sichtbar; ersetzt „Nicht interessiert“ aus Etappe 14), Add to compare. Drei Tab-Stopps je Karte (Titel, ♥, ⋯).
 - [x] Vergleichen über eine Leiste unten („3 to compare · Compare“, höchstens 4) statt Knopf und Vergleichsmodus; im Vergleich ist der beste Wert je Zeile hervorgehoben.
 - [x] Watched: Karte ausgegraut mit ✓, optional Letterboxd zum Eintragen öffnen; Abgleich mit dem Letterboxd-Tagebuch (aus Etappe 14).
