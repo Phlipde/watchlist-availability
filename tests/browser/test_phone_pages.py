@@ -56,7 +56,7 @@ def test_settings_tabs_are_one_row_and_developer_words_sit_under_advanced(app_se
     expect(page.locator("#tmdb-test")).to_be_hidden()
     page.locator("#advanced > summary").click()
     expect(page.locator("#tmdb-test")).to_be_visible()
-    expect(page.locator("#letterboxd-source")).to_contain_text(".env")
+    expect(page.locator("#letterboxd-source")).to_contain_text("Set on the server")
     assert "TMDB_API_KEY" not in page.locator("#settings-form > section").first.inner_text()
 
 
