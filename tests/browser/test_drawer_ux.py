@@ -109,3 +109,36 @@ def test_rows_leave_out_the_series(app_server, page, monkeypatch):
     _open_drawer(app_server, page)
     expect(page.locator(".film-modal-series .series-pick")).to_have_count(2)
     expect(page.locator(".film-modal-same")).to_have_count(0)  # Alien is already in the series row
+
+
+def test_on_a_touch_phone_keywords_fold_and_small_links_have_44px_hit_areas(app_server, browser, monkeypatch):
+    expect = playwright_api.expect
+    details = BUNDLES[949]["details"]
+    monkeypatch.setitem(details, "director", "Michael Mann")
+    monkeypatch.setitem(details, "cast", ["Al Pacino", "Robert De Niro"])
+    monkeypatch.setitem(details, "keywords", ["heist", "robbery", "cop", "obsession", "shootout"])
+    monkeypatch.setitem(details, "overview", "A thief and a detective. " * 20)
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    )
+    page = context.new_page()
+    page.goto(app_server["url"] + "/watchlist?film=949")
+    chips = page.locator("#film-details-content .film-modal-chips")
+    expect(chips).to_be_visible(timeout=15000)
+    # F17: three keywords on a phone, the rest behind "+2".
+    expect(chips.locator(".chip-link:visible")).to_have_count(4)
+    more = chips.locator(".chip-more")
+    expect(more).to_have_text("+2")
+    assert chips.locator(".chip-link").first.bounding_box()["height"] >= 43.5
+    # F21: a tap 20px above the middle of each small link still hits it (an invisible 44px band).
+    for selector in (".person-link", ".overview-more", ".film-modal-ratings button.rating"):
+        link = page.locator(f"#film-details-content {selector}").first
+        link.evaluate("el => el.scrollIntoView({block: 'center'})")  # clear of the toast at the bottom
+        assert link.evaluate(
+            "el => { const box = el.getBoundingClientRect(); const x = box.left + box.width / 2;"
+            " const y = box.top + box.height / 2;"
+            " return [y - 20, y + 20].every(at => el.contains(document.elementFromPoint(x, at))); }"
+        ), selector
+    more.click()
+    expect(chips.locator(".chip-link:visible")).to_have_count(5)
+    context.close()
