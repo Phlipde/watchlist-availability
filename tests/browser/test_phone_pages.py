@@ -24,8 +24,8 @@ def test_phone_service_card_hides_the_secondary_figures_behind_more(app_server, 
     row.get_by_role("button", name="More").click()
     expect(row.locator("td.extra")).to_have_count(3)
     expect(row.locator("td.extra").first).to_be_visible()
-    # An empty total says why instead of showing nothing.
-    expect(page.locator("#total-empty")).to_be_visible()
+    # No price yet: no total line; the answer at the top is the one place that asks for prices.
+    expect(page.locator("#totals")).to_be_hidden()
     expect(page.locator(".terms")).to_contain_text("Your pace")
 
 

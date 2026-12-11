@@ -1,5 +1,5 @@
 // Subscriptions page: prices and dates save when you leave the field; totals follow at once.
-import {locale, t} from './i18n.js';
+import {formatAmount, formatPercents, locale, t} from './i18n.js';
 import {showDeadlines} from './deadlines.js';
 import {bookingSheetHtml, onYoursLine, posterLinks} from './booking-sheet.js';
 const page = document.getElementById('subscriptions-page');
@@ -30,6 +30,17 @@ const priceOf = row => {
 
 // Numbers and dates follow the browser's language (21.11.2026 in Germany).
 document.querySelectorAll('[data-money]').forEach(element => { element.textContent = money(number(element.textContent)); });
+// Amounts with their currency and the percents of the coverage bar, also in the page language ('15,00 €', '39 %').
+const amount = value => formatAmount(value, document.body.dataset.currency || '');
+document.querySelectorAll('[data-amount]').forEach(element => { element.textContent = amount(Number(element.dataset.amount)); });
+const coverageBox = document.querySelector('.coverage');
+if (coverageBox) {
+  const walker = document.createTreeWalker(coverageBox, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) walker.currentNode.nodeValue = formatPercents(walker.currentNode.nodeValue);
+  coverageBox.querySelectorAll('[title], [aria-label]').forEach(element => ['title', 'aria-label'].forEach(name => {
+    if (element.hasAttribute(name)) element.setAttribute(name, formatPercents(element.getAttribute(name)));
+  }));
+}
 rows().forEach(row => {
   const button = row.querySelector('.date-button');
   button.textContent = dayText(row.querySelector('[name=remind_on]').value);
@@ -47,28 +58,30 @@ const details = new Map(rows().map(row => [row.dataset.service, JSON.parse(row.d
 // Totals and the price per film follow the prices without a reload.
 function recalc() {
   let total = 0, priced = 0;
+  const own = {};  // what each service costs you, for the planner
   rows().forEach(row => {
     // A shared account (set in the drawer) splits the price.
     const full = priceOf(row);
     const price = full === null ? null : full / (details.get(row.dataset.service)?.shared || 1);
     total += price || 0;
     if (price !== null) priced += 1;
+    if (price) own[row.dataset.service] = price;
     const cell = row.querySelector('.per-film');
     const only = Number(row.dataset.only);
     if (price && only) cell.innerHTML = `${est('perfilm')}<span data-money>${money(price / only)}</span>`;
     else if (only) cell.textContent = '–';  // the empty price field asks for the price; no second prompt here
   });
   if (table) {
-    document.getElementById('total-month').textContent = money(total);
-    document.getElementById('total-year').textContent = money(total * 12);
+    document.getElementById('total-month').textContent = amount(total);
+    document.getElementById('total-year').textContent = amount(total * 12);
     // A service with no price is left out of the sum, never counted as 0: say how many.
     const missing = rows().length - priced;
-    document.getElementById('totals').hidden = priced === 0;
-    document.getElementById('total-empty').hidden = priced > 0;
+    document.getElementById('totals').hidden = priced === 0;  // no total yet: the answer at the top asks for prices
     const note = document.getElementById('total-unpriced');
     note.hidden = missing === 0;
     note.textContent = `(${t('{n} without price', {n: missing})})`;
   }
+  document.dispatchEvent(new CustomEvent('own-prices', {detail: own}));
 }
 
 // What the drawer edits per service (shared with n people, notice days, trial date, note, cancellation link).
@@ -132,6 +145,7 @@ if (table) {
   });
   document.addEventListener('click', event => {
     if (!event.target.closest('.add-price')) return;
+    page.classList.add('prices-open');  // the empty price fields wait for this tap
     const empty = rows().map(row => row.querySelector('[name=price]')).find(input => input.value.trim() === '');
     (empty || rows()[0]?.querySelector('[name=price]'))?.focus();
   });
@@ -339,7 +353,7 @@ document.querySelector('.free-block')?.addEventListener('click', async event => 
   chip.hidden = true;
   removed.add(name);
   reloadSoon();
-  say(t('{name} removed from your services. The counts update in a moment.', {name}), async () => {
+  say(t('Removed {name}', {name}), async () => {
     try {
       await putOwn([...ownNow, name]);
       ownNow.push(name);
@@ -362,5 +376,6 @@ function reloadSoon(wait = UNDO_MS) {
 const added = sessionStorage.getItem('focusPrice');
 if (added) {
   sessionStorage.removeItem('focusPrice');
+  page.classList.add('prices-open');
   rows().find(row => row.dataset.service === added)?.querySelector('[name=price]').focus();
 }

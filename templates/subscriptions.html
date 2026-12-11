@@ -26,8 +26,8 @@
     } %}
     {% macro est(key) %}<span class="est" role="img" data-tip="{{ est_tips[key] }}" aria-label="{{ t('Estimate. {tip}', tip=est_tips[key]) }}">~</span>{% endmacro %}
     {% macro info(text) %}<span class="info" tabindex="0" role="note" aria-label="{{ text }}" title="{{ text }}"><i class="ti ti-info-circle" aria-hidden="true"></i></span>{% endmacro %}
-    {# An amount with the currency in front, the number formatted by the script; `with_est` puts an estimate mark before it. #}
-    {% macro money(value, with_est=none, id=none) %}{% if currency %}{{ currency }} {% endif %}{% if with_est %}{{ est(with_est) }}{% endif %}<span data-money{% if id %} id="{{ id }}"{% endif %}>{{ '%.2f'|format(value) }}</span>{% endmacro %}
+    {# An amount with its currency, formatted by the script for the page language; `with_est` puts an estimate mark before it. #}
+    {% macro money(value, with_est=none, id=none) %}{% if with_est %}{{ est(with_est) }}{% endif %}<span data-amount="{{ value }}"{% if id %} id="{{ id }}"{% endif %}>{% if currency %}{{ currency }} {% endif %}{{ '%.2f'|format(value) }}</span>{% endmacro %}
     {% set seg_labels = {'subscription': t('Only in a subscription'), 'free': t('Free'), 'rent': t('Rent only'), 'other': t('Not on your services')} %}
     {% set cost_label = t('{currency} / film', currency=currency or t('Cost')) %}
     <div class="deadline-banner" id="deadline-banner" role="status" hidden data-deadlines="{{ deadlines|tojson|forceescape }}"></div>
@@ -126,7 +126,7 @@
           {% for service in costs.services %}
           <tr data-service="{{ service.name }}" data-only="{{ service.only_here|length }}" data-films="{{ service.films }}" data-hours="{{ service.hours }}" data-value="{{ service.value }}" data-detail="{{ service|tojson|forceescape }}" data-history="{{ (history.get(service.name) or [])|tojson|forceescape }}">
             <td class="service-name" data-label="{{ t('Service') }}"><button class="service-open" type="button" data-service="{{ service.name }}" aria-haspopup="dialog">{% if logos.get(service.name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[service.name] }}" alt="" loading="lazy">{% endif %}<span>{{ service.name }}</span></button><button class="row-more" type="button" aria-expanded="false">{{ t('More') }}</button></td>
-            <td class="num" data-label="{{ t('Price / month') }}"><input class="form-control form-control-sm price-input" name="price" inputmode="decimal" autocomplete="off" placeholder="{{ t('{currency} / month', currency=currency or t('Price')) }}" value="{{ service.price if service.price is not none else '' }}" aria-label="{{ t('Price per month for {name}', name=service.name) }}"></td>
+            <td class="num" data-label="{{ t('Price / month') }}"><input class="form-control form-control-sm price-input{% if service.price is none %} is-empty{% endif %}" name="price" inputmode="decimal" autocomplete="off" placeholder="{{ t('{currency} / month', currency=currency or t('Price')) }}" value="{{ service.price if service.price is not none else '' }}" aria-label="{{ t('Price per month for {name}', name=service.name) }}"></td>
             <td data-label="{{ t('Renews / cancel by') }}"><button class="date-button" type="button" data-for="{{ service.name }}">{% if service.remind_on %}{{ service.remind_on }}{% else %}{{ t('Set date') }}{% endif %}</button><input class="visually-hidden date-input" type="date" name="remind_on" value="{{ service.remind_on or '' }}" tabindex="-1" aria-label="{{ t('Renewal or cancellation date for {name}', name=service.name) }}"><span class="cancel-state">{% if service.ends_on %}<span class="pill pill-warn" data-ends="{{ service.ends_on }}"></span> <button class="film-link cancel-sub" type="button" data-undo>{{ t('Undo') }}</button>{% else %}<button class="film-link cancel-sub" type="button">{{ t('Plan to cancel…') }}</button>{% endif %}</span></td>
             <td class="num" data-label="{{ t('Watchlist') }}">{{ service.films }}</td>
             <td class="num" data-label="{{ t('Only here') }}">{% if service.only_here %}{% if service.favorites %}<span class="fav-count" title="{{ t('{n} of them are favorites', n=service.favorites) }}"><i class="ti ti-heart-filled" aria-hidden="true"></i> {{ service.favorites }}</span> {% endif %}<details class="only-here"><summary>{{ service.only_here|length }}</summary><ul>{% for film in service.only_here %}<li>{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}</li>{% endfor %}</ul></details>{% else %}0{% endif %}</td>
@@ -137,7 +137,7 @@
           </tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th scope="row" colspan="6">{{ t('Total') }} <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-empty"{% if costs.monthly_total %} hidden{% endif %}>{{ t('Enter a price to see the total.') }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></th><td colspan="3"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
+        {# The total shows once a price is in; the answer at the top is the one place that asks for prices. #}<tfoot><tr><th scope="row" colspan="6"><span id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('Total') }} <span class="totals">{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></span></th><td colspan="3"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
       </table>
     </div>
     <details class="terms">
@@ -174,7 +174,7 @@
       {% set any_fav = costs.book|selectattr('favorites')|list|length > 0 %}
       <div class="table-scroll"><table class="status-table worth-table">
         <thead><tr><th scope="col">{{ t('Service') }}</th><th scope="col" class="num">{{ t('Films') }}</th>{% if any_fav %}<th scope="col" class="num">{{ t('Favorites') }}</th>{% endif %}<th scope="col" class="num">{{ t('Hours') }}</th><th scope="col"></th></tr></thead>
-        <tbody>{% for item in costs.book %}<tr data-worth="{{ item.name }}" data-book="{{ item|tojson|forceescape }}"{% if loop.index > 5 %} hidden{% endif %}><td class="service-name"><button class="service-open worth-open" type="button" data-service="{{ item.name }}" aria-haspopup="dialog">{% if logos.get(item.name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[item.name] }}" alt="" loading="lazy">{% endif %}<span>{{ item.name }}</span></button></td><td class="num">{{ item.films }}</td>{% if any_fav %}<td class="num">{% if item.favorites %}<i class="ti ti-heart-filled fav-count" aria-hidden="true"></i> {{ item.favorites }}{% else %}–{% endif %}</td>{% endif %}<td class="num">{{ item.hours }} h</td><td class="num worth-actions"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">{{ t('Show films') }}</a> <button class="btn btn-sm btn-outline-secondary try-it" type="button" data-service="{{ item.name }}">{{ t('Try it') }}</button></td></tr>{% endfor %}</tbody>
+        <tbody>{% for item in costs.book %}<tr data-worth="{{ item.name }}" data-book="{{ item|tojson|forceescape }}"{% if loop.index > 5 %} hidden{% endif %}><td class="service-name"><button class="service-open worth-open" type="button" data-service="{{ item.name }}" aria-haspopup="dialog">{% if logos.get(item.name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[item.name] }}" alt="" loading="lazy">{% endif %}<span>{{ item.name }}</span></button></td><td class="num">{{ item.films }}</td>{% if any_fav %}<td class="num">{% if item.favorites %}<i class="ti ti-heart-filled fav-count" aria-hidden="true"></i> {{ item.favorites }}{% else %}–{% endif %}</td>{% endif %}<td class="num">{{ item.hours }} h</td><td class="num worth-actions"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">{{ t('Show films') }}</a> <button class="btn btn-sm btn-outline-secondary try-it" type="button" data-service="{{ item.name }}">{{ t('Add to What if') }}</button></td></tr>{% endfor %}</tbody>
       </table></div>
       </details>
     </section>
@@ -184,14 +184,14 @@
       {# Closed at first: budget, next months, what if, other countries and overlap are a second look, not the answer. #}
       <details class="planner-box" id="planner-box">
       <summary><h2 id="planner-heading">{{ t('Plan') }}</h2></summary>
-      <p class="hint">{{ t('Uses the prices you entered. For services you do not have, enter what a month costs; the prices stay in this browser.') }}</p>
-      {% set budget_amount %}{% if currency %}{{ currency }} {% endif %}<output id="budget-value">15</output>{% endset %}
+      <p class="hint">{{ t('Uses the prices in the table above. Prices of services you do not have stay in this browser.') }}</p>
+      {% set budget_amount %}<output id="budget-value">{% if currency %}{{ currency }} {% endif %}15</output>{% endset %}
       <label class="budget-label" for="budget">{{ t('Monthly budget: {amount}', amount=budget_amount) }}</label>
       <input type="range" id="budget" min="0" max="50" step="1" value="15" aria-describedby="budget-result">
       <div id="budget-result" role="status" aria-live="polite"></div>
       <details class="candidate-details"><summary>{{ t('Prices of services you do not have') }}</summary><div id="candidate-prices" class="price-grid"></div></details>
-      <h3>{{ t('Next months, on top of your services') }}</h3>
-      <ol id="rotation" class="rotation"></ol>
+      <h3 id="rotation-heading">{{ t('Without prices: which service adds the most') }}</h3>
+      <ol id="rotation" class="rotation" aria-labelledby="rotation-heading"></ol>
       <h3 id="whatif-heading">{{ t('What if') }}</h3>
       <p class="hint">{{ t('Pretend you have or do not have a service. Nothing is saved.') }}</p>
       <div id="whatif" class="whatif" role="group" aria-labelledby="whatif-heading"></div>
