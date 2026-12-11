@@ -210,5 +210,10 @@
   "plural:{n} viewings got its day": {"one": "{n} seans dostał datę", "few": "{n} seanse dostały datę", "many": "{n} seansów dostało datę", "other": "{n} seansu dostało datę"},
   "They are on the Seen page.": "Są na stronie Obejrzane.",
   "{n}× · last {last}, first {first}": "{n}× · ostatnio {last}, pierwszy raz {first}",
-  "across all profiles": "we wszystkich profilach"
+  "across all profiles": "we wszystkich profilach",
+  "Film titles": "Tytuły filmów",
+  "Original": "Oryginalne",
+  "In my language": "W moim języku",
+  "In your language: the title TMDB has for the app's language, with the original one as a tooltip and in the details. Films get it with the next scan.": "W twoim języku: tytuł, który TMDB ma dla języka aplikacji, z oryginalnym jako podpowiedzią i w szczegółach. Filmy dostaną go przy następnym skanowaniu.",
+  "Film titles must be original or local.": "Tytuły filmów muszą być oryginalne lub lokalne."
 }
