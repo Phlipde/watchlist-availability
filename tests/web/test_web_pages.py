@@ -145,7 +145,10 @@ class TestHeader:
         store.update_job("other", status="complete")
         for path in ("/subscriptions", "/stats", "/settings"):
             html = client.get(path).get_data(as_text=True)
-            assert 'data-state="error"' in html and ">Last scan failed · data from 29 Nov<" in html, path
+            assert 'data-state="error"' in html and ">Last scan failed · synced " in html, path
+            assert 'aria-label="Last scan failed · synced ' in html and 'id="sync-short">Failed<' in html, (
+                path
+            )
         # Tonight and the watchlist write the words in the browser; the server only says the last run failed.
         for path in ("/", "/watchlist"):
             assert 'data-state="running" data-failed>' in client.get(path).get_data(as_text=True), path
@@ -359,5 +362,8 @@ def test_settings_say_where_a_letterboxd_name_comes_from(client, settings):
     assert "letterboxd-source" not in client.get("/settings").get_data(as_text=True)
     settings._defaults = replace(settings._defaults, letterboxd_username="from_env")
     html = client.get("/settings").get_data(as_text=True)
-    assert "letterboxd-source" in html and ".env file" in html
+    assert "letterboxd-source" in html and "Set on the server" in html
+    # The field stays empty (a blur must not store the server's name) and shows that name as its placeholder.
+    field = html.split('id="letterboxd-username"')[1].split(">")[0]
+    assert 'value=""' in field and 'placeholder="from_env (from server config)"' in field
     assert "TMDB_API_KEY" in html.split('id="advanced"')[1]  # developer words sit under Advanced

@@ -157,7 +157,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const list = sortFilms(abroadCandidates(shown).filter(film => checks.every(check => check(film, {services: state.selected, now: Date.now() / 1000, tonightEnd}))), 'priority', {favorites: state.favorites});
       if (list.length) rows.push({id: 'abroad', title: t('On your services abroad'), films: list, href: '/watchlist?where=abroad'});
     }
-    document.getElementById('context-text').innerHTML = t('{films} available on {services}', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(state.selected.size)}</a>`}) + (state.lastScan ? ` · ${escapeHtml(t('synced {time}', {time: ago(state.lastScan)}))}` : '');
+    document.getElementById('context-text').innerHTML = t('{films} available on {services}', {films: filmCount(available.length), services: `<a href="/subscriptions">${serviceCount(state.selected.size)}</a>`}) + (state.lastScan ? `<span class="context-synced"> · ${escapeHtml(t('synced {time}', {time: ago(state.lastScan)}))}</span>` : '');
     showServiceLinks(serviceLinksHtml(state.selected, available, logoOptions()));
     // Films that left a ticked service lately, with the service names ("Just left", the Top picks' reason line).
     const gone = recentlyGone(state.changes, [...state.films, ...state.unavailable], state.selected, Date.now() / 1000);
@@ -380,15 +380,5 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     decideDialog.showModal();
     startVote();
   }
-  // Phones: the floating "Help me decide" shrinks to its dice while you scroll down (it covered posters) and
-  // grows back when you scroll up or reach the top. The CSS only acts on it under 800px.
-  const fab = document.querySelector('.view-tonight .decide-actions');
-  let lastY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (Math.abs(y - lastY) < 8) return;
-    fab?.classList.toggle('is-compact', y > lastY && y > 120);
-    lastY = y;
-  }, {passive: true});
   return {renderTonightPage, togetherMode};
 }

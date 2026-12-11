@@ -37,6 +37,23 @@ def test_settings_are_saved_and_checked(app_server, page):
     assert app_server["settings"].weekly_hours != 12
 
 
+def test_settings_hide_keyboard_and_server_hints_on_a_phone(app_server, page, browser):
+    expect = playwright_api.expect
+    page.goto(f"{app_server['url']}/settings")
+    expect(page.locator(".settings-section kbd")).to_be_visible()
+    context = browser.new_context(
+        service_workers="block", has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844}
+    )
+    phone = context.new_page()
+    try:
+        phone.goto(f"{app_server['url']}/settings")
+        expect(phone.locator(".settings-section kbd")).to_be_hidden()
+        expect(phone.locator(".settings-section code", has_text="watchlist*.csv")).to_be_hidden()
+        expect(phone.get_by_role("link", name="import a CSV from Letterboxd or IMDb")).to_be_visible()
+    finally:
+        context.close()
+
+
 def test_settings_country_picker_saves_and_scans(app_server, page):
     expect = playwright_api.expect
     requests: list[str] = []
@@ -242,6 +259,7 @@ def test_planner_what_if_changes_nothing_that_is_saved(app_server, page):
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     expect(page.locator("#planner")).to_be_visible()
+    page.locator("#planner-box > summary").click()
     expect(page.locator("#whatif-result")).to_contain_text("As it is")
     page.locator('#whatif input[value="Netflix"]').uncheck()
     expect(page.locator("#whatif-result")).to_contain_text("What-if, nothing saved")

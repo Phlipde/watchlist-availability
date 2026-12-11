@@ -327,7 +327,11 @@ def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, pa
         expect(banner).to_contain_text("Letterboxd is not responding")
         expect(banner).to_contain_text("Showing the data from")
     # Said once in the page and once in the header (the words of every other page), no toast on top.
-    expect(page.locator("#sync-label")).to_contain_text("Last scan failed · data from ")
+    expect(page.locator("#sync-label")).to_contain_text("Last scan failed · synced ")
+    # A reload rejoins the failed scan (?scan=): the line comes with the page, so the films do not move.
+    html = page.request.get(page.url).text()
+    assert '<div class="state-banner" id="state-banner" role="status">' in html
+    assert "reach Letterboxd · synced " in html  # the apostrophe is escaped
     expect(page.locator("#retry-scan")).to_contain_text("Scan again")
     expect(page.locator("#state-retry")).to_have_text("Scan again")
     expect(page.locator("#app-toast")).not_to_contain_text("Scan failed")
@@ -386,10 +390,14 @@ def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, 
         page.evaluate("document.getElementById('retry-scan').click()")  # the sync panel's button
         banner = page.locator("#state-banner")
         expect(banner).to_be_visible(timeout=15000)
-    short = re.compile(r"^Couldn't reach Letterboxd · showing data from \d+ \w+$")
+    short = re.compile(r"^Couldn't reach Letterboxd · synced (just now|\d+ min ago)$")
     expect(page.locator("#state-short")).to_have_text(short)
     expect(page.locator("#state-long")).to_be_hidden()
-    assert banner.bounding_box()["height"] <= 48  # one line
+    # The words wrap instead of being cut off.
+    assert page.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.getElementById('state-short'))")
+    assert page.evaluate(
+        "(e => e.getBoundingClientRect().right <= innerWidth)(document.getElementById('state-banner'))"
+    )
     page.get_by_role("button", name="Dismiss").click()
     expect(banner).to_be_hidden()
     # Remembered for this browser session and profile: the reload rejoins the failed scan, and only the

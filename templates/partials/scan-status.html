@@ -1,5 +1,5 @@
 <details class="sync" id="sync">
-  <summary class="sync-toggle" id="sync-toggle" data-state="running"{% if sync_state == 'error' %} data-failed{% endif %}><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">{{ t("Scanning…") }}</span></summary>
+  <summary class="sync-toggle" id="sync-toggle" data-state="running"{% if sync_state == 'error' %} data-failed{% endif %}><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">{{ t("Scanning…") }}</span><span class="sync-short" id="sync-short">{{ t("Scanning…") }}</span></summary>
   <div class="sync-panel">
 <div class="progress-wrap" id="loading-panel">
           <p class="feedback" id="status-message" role="status">{{ t("Preparing your watchlist...") }}</p>

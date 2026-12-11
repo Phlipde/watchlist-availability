@@ -35,6 +35,7 @@ def test_what_if_shows_the_top_five_and_a_show_all_button(app_server, page, monk
     monkeypatch.setitem(conftest.BUNDLES[949]["providers"], "DE", {name: ["flatrate"] for name in names})
     scanned(page, app_server["url"])
     page.goto(f"{app_server['url']}/subscriptions")
+    page.locator("#planner-box > summary").click()
     fields = page.locator("#whatif .check-field")
     assert fields.count() >= 8
     expect(page.locator("#whatif .check-field:visible")).to_have_count(5)
@@ -55,7 +56,7 @@ def test_settings_tabs_are_one_row_and_developer_words_sit_under_advanced(app_se
     expect(page.locator("#tmdb-test")).to_be_hidden()
     page.locator("#advanced > summary").click()
     expect(page.locator("#tmdb-test")).to_be_visible()
-    expect(page.locator("#letterboxd-source")).to_contain_text(".env")
+    expect(page.locator("#letterboxd-source")).to_contain_text("Set on the server")
     assert "TMDB_API_KEY" not in page.locator("#settings-form > section").first.inner_text()
 
 
@@ -77,8 +78,8 @@ def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
     # /seen loads header.js, the film pages load app.js: both bring the button.
     for width, side, path in (
         (1280, "right", "/watchlist"),
-        (390, "left", "/watchlist"),
-        (390, "left", "/seen"),
+        (390, "right", "/watchlist"),
+        (390, "right", "/seen"),
     ):
         page.set_viewport_size({"width": width, "height": 700})
         page.goto(app_server["url"] + path)
@@ -91,7 +92,7 @@ def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
         page.evaluate("scrollTo(0, 1500)")
         expect(button).to_be_visible()
         box = button.bounding_box()
-        assert (box["x"] > width / 2) == (side == "right")  # phones: left, Filters and Tonight sit right
+        assert (box["x"] > width / 2) == (side == "right")  # phones too: beside Filters or Help me decide
         button.click()
         page.wait_for_function("scrollY === 0")
         expect(button).to_be_hidden()

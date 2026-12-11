@@ -1,5 +1,6 @@
 """Helpers the route modules share: the sorts, the status overview, page responses and logos."""
 
+import re
 import time
 from pathlib import Path
 
@@ -70,40 +71,76 @@ def ago_text(seconds: float, lang: str = "en") -> str:
     return i18n.t("{n} days ago", lang, n=minutes // 1440)
 
 
-# Short month names as Intl.DateTimeFormat writes them (de-DE "29. Nov.", pl-PL "29 lis"), so the
-# server's header reads like shortDate() in static/js/ui.js; strftime's %b follows the machine's locale.
-_MONTHS = {
-    "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
-    "de": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.".split(),
-    "pl": "sty lut mar kwi maj cze lip sie wrz paź lis gru".split(),
-}
-
-
-def short_date(seconds: float, lang: str = "en") -> str:
-    """ "29 Nov" ("29. Nov." in German), the same as shortDate() in static/js/ui.js."""
-    moment = time.localtime(seconds)
-    month = _MONTHS.get(lang, _MONTHS["en"])[moment.tm_mon - 1]
-    return f"{moment.tm_mday}. {month}" if lang == "de" else f"{moment.tm_mday} {month}"
-
-
-def sync_status(store: Store, country: str, profile_id: int, now: float, lang: str = "en") -> tuple[str, str]:
-    """The header's sync dot and words, the same as updateSyncLabel in static/js/scan-flow.js."""
+def sync_status(
+    store: Store, country: str, profile_id: int, now: float, lang: str = "en"
+) -> tuple[str, str, str]:
+    """The header's sync dot, words and the phone's short word, the same as updateSyncLabel in
+    static/js/scan-flow.js."""
     created = store.latest_scan_created(country, profile_id=profile_id)
     finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
     last = next((job for job in finished if job["country"] == country), None)
     if last and last["status"] == "error":
-        return (
-            "error",
-            i18n.t("Last scan failed · data from {date}", lang, date=short_date(created, lang))
+        text = (
+            i18n.t("Last scan failed · synced {ago}", lang, ago=ago_text(now - created, lang))
             if created
-            else i18n.t("Last scan failed", lang),
+            else i18n.t("Last scan failed", lang)
         )
+        return "error", text, i18n.t("Failed", lang)
     if created is None:
-        return "stale", i18n.t("Not synced yet", lang)
+        text = i18n.t("Not synced yet", lang)
+        return "stale", text, text
     ago = ago_text(now - created, lang)
     if now - created > 24 * 3600:
-        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago)
-    return "ok", i18n.t("Synced {ago}", lang, ago=ago)
+        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago), i18n.t("Out of date", lang)
+    return "ok", i18n.t("Synced {ago}", lang, ago=ago), i18n.t("Synced", lang)
+
+
+def scan_problem(message: str, lang: str = "en") -> dict:
+    """What a failed scan says in plain words, the same as scanProblem() in static/js/problems.js."""
+    text = (message or "").lower()
+    if (
+        re.search(r"tmdb[^.]*(401|key|api)", text)
+        or re.search(r"key[^.]*tmdb", text)
+        or "tmdb_api_key" in text
+    ):
+        words = (
+            "TMDB rejects the API key",
+            "TMDB does not accept the API key.",
+            "Check the key in Settings.",
+        )
+        link = "/settings#tmdb"
+    elif "letterboxd" in text or "watchlist" in text or "private" in text:
+        words = (
+            "Couldn't reach Letterboxd",
+            "Letterboxd is not responding, or the watchlist is not public.",
+            "Try again in a few minutes.",
+        )
+        link = ""
+    elif "tmdb" in text or re.search(r"request failed|timed out|timeout|connection", text):
+        words = ("Couldn't reach TMDB", "TMDB is not responding.", "Try again in a few minutes.")
+        link = ""
+    else:
+        words = ("The scan failed", "The scan failed.", "The reason is on the data page.")
+        link = "/settings/data"
+    short, long, action = (i18n.t(word, lang) for word in words)
+    return {"short": short, "text": long, "action": action, "link": link}
+
+
+def scan_banner(message: str, created: float | None, now: float, lang: str = "en") -> dict:
+    """The failed scan's line above the films, the same words as showStateBanner in static/js/scan-flow.js."""
+    problem = scan_problem(message, lang)
+    ago = ago_text(now - created, lang) if created else ""
+    old = f" {i18n.t('Showing the data from the last sync {ago}.', lang, ago=ago)}" if ago else ""
+    link = problem["link"]
+    link_text = i18n.t("Open settings", lang) if "settings#" in link else i18n.t("Details", lang)
+    return {
+        "long": f"{problem['text']}{old} {problem['action']}",
+        "short": i18n.t("{problem} · synced {ago}", lang, problem=problem["short"], ago=ago)
+        if ago
+        else problem["short"],
+        "link": link,
+        "link_text": link_text if link else "",
+    }
 
 
 ERROR_DAYS = 7

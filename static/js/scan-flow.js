@@ -1,6 +1,6 @@
 // The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
 import {local, profileKey} from './profile-storage.js';
-import {ago, dateTime, escapeHtml, shortDate} from './ui.js';
+import {ago, dateTime, escapeHtml} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
@@ -18,17 +18,22 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   const FAILED_KEY = 'scanFailedAt';
   const AUTO_SCAN_PAUSE = 6 * 3600 * 1000;
   // The dot in the header: nothing to see while the data is fresh; yellow when old, red after an error.
-  function setSync(name, text) {
-    document.getElementById('sync-toggle').dataset.state = name;
+  // Phones show only the dot and `short`; the full words are the bubble and the name.
+  function setSync(name, text, short = text) {
+    const toggle = document.getElementById('sync-toggle');
+    toggle.dataset.state = name;
+    toggle.dataset.tip = text;
+    toggle.setAttribute('aria-label', text);
     document.getElementById('sync-label').textContent = text;
+    document.getElementById('sync-short').textContent = short;
   }
   // One place decides the header's state from the age of the data; it runs again when the new scan has arrived.
   function updateSyncLabel(failed = false) {
     const age = state.lastScan ? Date.now() / 1000 - state.lastScan : Infinity;
-    if (failed) setSync('error', state.lastScan ? t('Last scan failed · data from {date}', {date: shortDate(state.lastScan)}) : t('Last scan failed'));
+    if (failed) setSync('error', state.lastScan ? t('Last scan failed · synced {ago}', {ago: ago(state.lastScan)}) : t('Last scan failed'), t('Failed'));
     else if (!state.lastScan) setSync('stale', t('Not synced yet'));  // a new profile: no scan to date
-    else if (age > 24 * 3600) setSync('stale', t('Out of date · {ago}', {ago: ago(state.lastScan)}));
-    else setSync('ok', state.lastScan ? t('Synced {ago}', {ago: ago(state.lastScan)}) : t('Synced'));
+    else if (age > 24 * 3600) setSync('stale', t('Out of date · {ago}', {ago: ago(state.lastScan)}), t('Out of date'));
+    else setSync('ok', t('Synced {ago}', {ago: ago(state.lastScan)}), t('Synced'));
   }
   // After a scan the button starts another one; "Scan again" is only right after an error.
   function showScanButton(failed = false) {
@@ -60,9 +65,9 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   // data stays on the page. The header's sync panel keeps the full reason.
   function showStateBanner(message) {
     const problem = scanProblem(message);
-    const old = state.lastScan ? ` ${t('Showing the data from {date}.', {date: dateTime(state.lastScan)})}` : '';
+    const old = state.lastScan ? ` ${t('Showing the data from the last sync {ago}.', {ago: ago(state.lastScan)})}` : '';
     document.getElementById('state-long').textContent = `${problem.text}${old} ${problem.action}`;
-    document.getElementById('state-short').textContent = state.lastScan ? t('{problem} · showing data from {date}', {problem: problem.short, date: shortDate(state.lastScan)}) : problem.short;
+    document.getElementById('state-short').textContent = state.lastScan ? t('{problem} · synced {ago}', {problem: problem.short, ago: ago(state.lastScan)}) : problem.short;
     const link = document.getElementById('state-link');
     link.hidden = !problem.link;
     if (problem.link) { link.href = problem.link; link.textContent = problem.link.includes('settings#') ? t('Open settings') : t('Details'); }

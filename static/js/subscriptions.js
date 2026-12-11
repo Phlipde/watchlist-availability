@@ -56,7 +56,7 @@ function recalc() {
     const cell = row.querySelector('.per-film');
     const only = Number(row.dataset.only);
     if (price && only) cell.innerHTML = `${est('perfilm')}<span data-money>${money(price / only)}</span>`;
-    else if (only) cell.innerHTML = `<button class="film-link add-price" type="button">${t('add price')}</button>`;
+    else if (only) cell.textContent = '–';  // the empty price field asks for the price; no second prompt here
   });
   if (table) {
     document.getElementById('total-month').textContent = money(total);
@@ -68,7 +68,6 @@ function recalc() {
     const note = document.getElementById('total-unpriced');
     note.hidden = missing === 0;
     note.textContent = `(${t('{n} without price', {n: missing})})`;
-    document.getElementById('price-hint').hidden = rows().some(row => priceOf(row) !== null);
   }
 }
 

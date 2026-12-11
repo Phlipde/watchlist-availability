@@ -30,7 +30,6 @@
     {% macro money(value, with_est=none, id=none) %}{% if currency %}{{ currency }} {% endif %}{% if with_est %}{{ est(with_est) }}{% endif %}<span data-money{% if id %} id="{{ id }}"{% endif %}>{{ '%.2f'|format(value) }}</span>{% endmacro %}
     {% set seg_labels = {'subscription': t('Subscriptions'), 'free': t('Free'), 'rent': t('Rent only'), 'other': t('Not on your services')} %}
     {% set cost_label = t('{currency} / film', currency=currency or t('Cost')) %}
-    {% set add_price_button %}<button class="film-link add-price" type="button">{{ t('Add prices') }}</button>{% endset %}
     <p class="hint sub-lead">{{ t('Which subscriptions are worth it for your watchlist in {country}.', country=country) }} <button class="btn btn-sm btn-outline-secondary add-service" id="add-service" type="button"><i class="ti ti-plus" aria-hidden="true"></i> {{ t('Add service') }}</button> <a class="btn btn-sm btn-outline-secondary" href="/settings/services">{{ t('All services') }}</a></p>
     <div class="deadline-banner" id="deadline-banner" role="status" hidden data-deadlines="{{ deadlines|tojson|forceescape }}"></div>
     {% if not last_scan_at %}<p class="meta">{{ t('No scan for {country} yet; the film counts appear after the first scan.', country=country) }}</p>{% endif %}
@@ -38,6 +37,8 @@
     {# The one answer first, from the recommendations: each row a verdict, its reason and one action. #}
     {% set unpriced = costs.services|selectattr('price', 'none')|map(attribute='name')|list %}
     {% set verdict = costs.recommendations|selectattr('type', 'in', ['cancel', 'keep'])|list %}
+    {# The page asks for prices once, here: the keep row, the prices row or else the first cancel row carries the button. #}
+    {% set price_card = (verdict|selectattr('type', 'equalto', 'cancel')|first) if unpriced and not verdict|selectattr('type', 'equalto', 'keep')|list else none %}
     {% if costs.recommendations or unpriced %}
     <section class="answer" aria-labelledby="answer-heading">
       <h2 class="h4" id="answer-heading">{{ t('Keep, cancel or try?') }}</h2>
@@ -51,6 +52,7 @@
             <p>{% if card.loses_nothing %}{{ t('You lose no watchlist film.') }}{% else %}<strong>{{ card.films }}</strong> {{ plural(card.films, one='film only there', other='films only there') }}{% if card.hours %} ({{ est('hours') }}{{ card.hours|round(0)|int }} h){% endif %}.{% endif %}{% if card.own_share %} {% if card.own_share != card.price %}{{ t('Saves {amount} a month (your share)', amount=money(card.own_share)) }}{% else %}{{ t('Saves {amount} a month', amount=money(card.own_share)) }}{% endif %}{% if card.per_film %} {{ t('= {amount} per film you would lose', amount=money(card.per_film, 'perfilm')) }}{% endif %}.{% endif %}{% if card.weeks %} {{ t('At your pace you would watch them in about') }} {{ est('pace') }}{{ plural([card.weeks|round(0)|int, 1]|max, one='{n} week', other='{n} weeks') }}.{% endif %}</p>
             {% if card.vs and card.per_film %}<p class="hint">{{ t('{name}: {films} films for {amount} each vs. {other}: {other_films} for {other_amount} each', name=card.name, films=card.films, amount=money(card.per_film, 'perfilm'), other=card.vs.name, other_films=card.vs.films, other_amount=money(card.vs.per_film, 'perfilm')) }}</p>{% endif %}
             {% if card.based_on == 'count' %}<p class="hint">{{ t('Based on the film count only: the price is missing, so the saving is not known.') }}</p>{% endif %}
+            {% if price_card and card is sameas price_card %}<p><button class="film-link add-price" type="button">{{ t('Enter the prices') }}</button></p>{% endif %}
           </div>
           <div class="answer-action">{% if svc and svc.ends_on %}<span class="meta">{{ t('Cancellation planned') }}</span>{% else %}<button class="btn btn-sm btn-outline-secondary answer-cancel" type="button" data-service="{{ card.name }}">{{ t('Plan to cancel {name}…', name=card.name) }}</button>{% endif %}</div>
           {% elif card.type == 'keep' %}
@@ -100,7 +102,7 @@
       {# Plain sentences from the same numbers: the share of the watchlist each paid service shows, and what only it has. #}
       {% set top = costs.services|selectattr('films')|sort(attribute='films', reverse=true)|list %}
       {% if top %}<ul class="insights">{% for service in top[:3] %}{% set share = (100 * service.films / costs.coverage.total)|round|int %}{% set only = service.only_here|length %}<li>{% if share >= 1 %}{{ t('{name} covers {share} % of your watchlist;', name=service.name, share=share) }}{% else %}{{ t('{name} covers under 1 % of your watchlist;', name=service.name) }}{% endif %} {% if only %}{{ plural(only, one='{n} film is only there', other='{n} films are only there') }}{% else %}{{ t('no film is only there') }}{% endif %}.</li>{% endfor %}</ul>{% endif %}
-      <p class="meta cost-line">{% if costs.monthly_total %}{{ t('{amount} / month', amount=money(costs.monthly_total)) }} · {{ t('{amount} / year', amount=money(costs.yearly_total)) }}{% if costs.unpriced %} ({{ t('{n} without price', n=costs.unpriced) }}){% endif %}{% else %}{{ t('{button} to see what your services cost', button=add_price_button) }}{% endif %}</p>
+      {% if costs.monthly_total %}<p class="meta cost-line">{{ t('{amount} / month', amount=money(costs.monthly_total)) }} · {{ t('{amount} / year', amount=money(costs.yearly_total)) }}{% if costs.unpriced %} ({{ t('{n} without price', n=costs.unpriced) }}){% endif %}</p>{% endif %}
     </section>
     {% endif %}
     {% if costs.services or costs.free_block or costs.free_empty %}
@@ -131,7 +133,7 @@
             <td class="num extra" data-label="{{ t('Value') }}">{{ est('value') }}{{ service.value }}</td>
             <td class="num extra" data-label="{{ t('Hours') }}">{% if service.only_here %}{{ est('hours') }}{{ service.hours|round(0)|int }} h{% else %}–{% endif %}</td>
             <td class="num extra" data-label="{{ t('Your pace') }}">{% if service.only_here %}{% set weeks = service.hours / weekly_hours %}{{ est('pace') }}{% if weeks >= 4.345 %}{{ t('{n} mo', n=(weeks / 4.345)|round(0)|int) }}{% else %}{{ t('{n} wk', n=[weeks|round(0)|int, 1]|max) }}{% endif %}{% else %}–{% endif %}</td>
-            <td class="num per-film" data-label="{{ cost_label }}">{% if service.per_film is not none %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(service.per_film) }}</span>{% elif service.only_here %}<button class="film-link add-price" type="button">{{ t('add price') }}</button>{% else %}–{% endif %}</td>
+            <td class="num per-film" data-label="{{ cost_label }}">{% if service.per_film is not none %}{{ est('perfilm') }}<span data-money>{{ '%.2f'|format(service.per_film) }}</span>{% else %}–{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -151,7 +153,6 @@
     </details>
     {% set calendar_url %}<code>{{ request.url_root }}calendar.ics?token=••••••</code>{% endset %}
     <p class="hint">{{ t('Put the dates in your calendar: subscribe to {url} in your calendar app.', url=calendar_url) }} <button class="btn btn-sm btn-outline-secondary copy-link" type="button" data-copy-url="{{ request.url_root }}calendar.ics?token={{ feed_token() }}">{{ t('Copy calendar link') }}</button> <span class="feedback copy-state" role="status"></span></p>
-    <p class="hint" id="price-hint" hidden>{{ t('Add the prices to see what the services cost and what a lost film costs you.') }} <button class="film-link add-price" type="button">{{ t('Add a price') }}</button></p>
     {% endif %}
 
     {% if costs.free_block or costs.free_empty %}
@@ -177,7 +178,9 @@
     {% endif %}
 
     <section class="planner" id="planner" aria-labelledby="planner-heading" hidden>
-      <h2 class="h4" id="planner-heading">{{ t('Plan') }}</h2>
+      {# Closed at first: budget, next months, what if, other countries and overlap are a second look, not the answer. #}
+      <details class="planner-box" id="planner-box">
+      <summary><h2 class="h4" id="planner-heading">{{ t('Plan') }}</h2></summary>
       <p class="hint">{{ t('Uses the prices you entered. For services you do not have, enter what a month costs; the prices stay in this browser.') }}</p>
       {% set budget_amount %}{% if currency %}{{ currency }} {% endif %}<output id="budget-value">15</output>{% endset %}
       <label class="budget-label" for="budget">{{ t('Monthly budget: {amount}', amount=budget_amount) }}</label>
@@ -193,6 +196,7 @@
       <p id="whatif-result" class="whatif-result" role="status" aria-live="polite"></p>
       {% if other_countries %}<details class="overlap"><summary>{{ t('Other countries') }}</summary><ul class="meta other-countries">{% for item in other_countries[:6] %}{% set oc_country %}<strong>{{ item.country }}</strong>{% endset %}{% set oc_gain %}<strong>+{{ item.gain }}</strong>{% endset %}<li>{{ t('With your services in {country} you would see {gain} films ({films} in all). Needs a VPN or being in that country.', country=oc_country, gain=oc_gain, films=item.films) }}</li>{% endfor %}</ul></details>{% endif %}
       <details class="overlap" id="overlap"><summary>{{ t('Overlap of your services') }}</summary><p class="hint" id="overlap-text"></p><div class="table-scroll"><table class="status-table overlap-table" id="overlap-table"></table></div></details>
+      </details>
     </section>
 
     <section class="rent-row" aria-labelledby="rent-heading">

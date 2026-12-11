@@ -46,3 +46,9 @@ test('up to three different films, and rolling again shows new ones first', () =
   assert.equal(new Set(second.map(film => film.key)).size, 3);
   assert.deepEqual(decidePicks([], new Set()), []);
 });
+
+test('with the default answers a well rated film is picked far more often than a poorly rated one', () => {
+  const pair = [{key: 'low', letterboxd_rating: 2.2}, {key: 'good', letterboxd_rating: 4.0}];
+  const rolls = Array.from({length: 100}, (_, index) => decidePicks(pair, new Set(), 1, () => index / 100)[0].key);
+  assert.ok(rolls.filter(key => key === 'good').length >= 85);
+});
