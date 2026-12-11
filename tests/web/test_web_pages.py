@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import re
 import time
 from dataclasses import replace
 
@@ -61,6 +62,30 @@ class TestPages:
         assert "TMDB is down" in page
         assert "Unknown Film (2001)" in page and "Fuzzy" not in page and 'href="/settings/matches"' in page
         assert "1 h ago" in page
+
+    def test_data_page_folds_repeated_errors_and_hides_the_path(self, client, store):
+        now = time.time()
+        message = "No 'watchlist*.csv' file found in C:\\Users\\me\\Downloads.\nExport your watchlist."
+        for index, ago in enumerate((22 * 3600, 3600, 300)):
+            store.create_job(f"csv{index}", "DE", "schedule", now - ago, profile_id=1)
+            store.update_job(f"csv{index}", status="error", message=message, finished_at=now - ago)
+        store.create_job("tmdb", "DE", "manual", now - 600, profile_id=1)
+        store.update_job("tmdb", status="error", message="TMDB request failed.", finished_at=now - 600)
+        errors = client.get("/api/status").get_json()["errors"]
+        assert [(error["count"], error["ago"], error["first_ago"]) for error in errors] == [
+            (3, "5 min ago", "22 h ago"),
+            (1, "10 min ago", ""),
+        ]
+        page = client.get("/settings/data").get_data(as_text=True)
+        assert "3× · last 5 min ago, first 22 h ago" in page
+        assert "No Letterboxd name is set" in page and 'href="/settings#letterboxd-username"' in page
+        # The raw message with its path is only inside a closed Details.
+        assert "Downloads" in page
+        assert "Downloads" not in re.sub(r"<details.*?</details>", "", page, flags=re.S)
+        assert '<details class="error-details"><summary>Details</summary><code>No &#39;watchlist' in page
+
+    def test_data_page_says_the_matches_count_covers_all_profiles(self, client):
+        assert "across all profiles" in client.get("/settings/data").get_data(as_text=True)
 
 
 def test_loaded_providers_appear_on_the_pages(client, store, settings):

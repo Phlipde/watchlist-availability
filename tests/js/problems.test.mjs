@@ -16,3 +16,9 @@ test('a failed scan names who is not answering and what to do', () => {
   assert.equal(scanProblem('TMDB request failed.').short, "Couldn't reach TMDB");
   assert.equal(scanProblem(undefined).short, 'The scan failed');
 });
+
+test('a missing watchlist export points to the Letterboxd name, not to Letterboxd being down', () => {
+  const problem = scanProblem("No 'watchlist*.csv' file found in C:\\Users\\me\\Downloads.");
+  assert.equal(problem.short, 'No watchlist to read');
+  assert.equal(problem.link, '/settings#letterboxd-username');
+});

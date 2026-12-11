@@ -58,5 +58,8 @@
   "Could not reach the app. Check that it is running, then try again.": "Die App ist nicht erreichbar. Prüfe, ob sie läuft, und versuche es dann erneut.",
   "Offline · data from {date}": "Offline · Daten vom {date}",
   "Reconnecting to the scan...": "Verbindung zum Abgleich wird wiederhergestellt…",
-  "The scan could not be cancelled. It may have just finished; reload the page.": "Der Abgleich ließ sich nicht abbrechen. Vielleicht ist er gerade fertig geworden; lade die Seite neu."
+  "The scan could not be cancelled. It may have just finished; reload the page.": "Der Abgleich ließ sich nicht abbrechen. Vielleicht ist er gerade fertig geworden; lade die Seite neu.",
+  "No watchlist to read": "Keine Watchlist zum Lesen",
+  "No Letterboxd name is set and no watchlist export was found.": "Es ist kein Letterboxd-Name eingetragen und kein Watchlist-Export gefunden.",
+  "Add your Letterboxd name in Settings.": "Trag deinen Letterboxd-Namen in den Einstellungen ein."
 }

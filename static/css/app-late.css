@@ -654,3 +654,8 @@ h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
 .stats-list:has(> .empty) .stats-all { display: none; }
 /* Stats: a section's intro line sat flush against the cards, tabs or note under it. */
 .stats-section > h2 + .hint { margin-bottom: 12px; }
+/* Data page: a repeated scan error is one row; its raw message (it can name a server path) stays under Details. */
+.error-group + .error-group { margin-top: 4px; }
+.error-details > summary { width: fit-content; cursor: pointer; color: var(--muted); }
+.error-details > code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .error-details > summary { display: flex; align-items: center; min-height: 44px; } }
