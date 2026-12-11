@@ -76,6 +76,7 @@ if (data && section && Object.keys(data.services).length) {
   });
   document.querySelectorAll('.try-it').forEach(button => button.addEventListener('click', () => {
     const box = [...whatif.querySelectorAll('input')].find(input => input.value === button.dataset.service);
+    document.getElementById('planner-box').open = true;  // closed at first; the box must be visible to take the focus
     if (box) { box.checked = true; box.closest('.check-field').hidden = false; selected.add(box.value); drawWhatIf(); }
     section.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     box?.focus();

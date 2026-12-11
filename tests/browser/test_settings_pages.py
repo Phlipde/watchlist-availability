@@ -242,6 +242,7 @@ def test_planner_what_if_changes_nothing_that_is_saved(app_server, page):
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     expect(page.locator("#planner")).to_be_visible()
+    page.locator("#planner-box > summary").click()
     expect(page.locator("#whatif-result")).to_contain_text("As it is")
     page.locator('#whatif input[value="Netflix"]').uncheck()
     expect(page.locator("#whatif-result")).to_contain_text("What-if, nothing saved")
