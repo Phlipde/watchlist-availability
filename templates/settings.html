@@ -86,11 +86,11 @@
         <h2 class="h4">{{ t("Automatic scan") }}</h2>
         <label class="form-label" for="scan-interval">{{ t("Scan the watchlist") }}</label>
         <select class="form-select w-auto mw-100" id="scan-interval" name="scan_interval_hours"{% if not is_admin %} disabled aria-describedby="scan-admin"{% endif %}>
-          {% for hours in intervals %}<option value="{{ hours }}" {% if hours == settings.scan_interval_hours %}selected{% endif %}>{% if hours == 0 %}{{ t("Never (only when the page is opened)") }}{% elif hours == 168 %}{{ t("Once a week") }}{% elif hours == 24 %}{{ t("Once a day") }}{% else %}{{ t("Every {hours} hours", hours=hours) }}{% endif %}</option>{% endfor %}
+          {% for hours in intervals %}<option value="{{ hours }}" {% if hours == settings.scan_interval_hours %}selected{% endif %}>{% if hours == 0 %}{{ t("Not in the background") }}{% elif hours == 168 %}{{ t("Once a week") }}{% elif hours == 24 %}{{ t("Once a day") }}{% else %}{{ t("Every {hours} hours", hours=hours) }}{% endif %}</option>{% endfor %}
         </select>
         {% if not is_admin %}<p class="hint" id="scan-admin">{{ t("The admin sets this for everyone.") }}</p>{% endif %}
         <p class="hint" id="scan-hint-auto"{% if not settings.scan_interval_hours %} hidden{% endif %}>{{ t("Runs in the background while the app is running, also when nobody has the page open.") }}</p>
-        <p class="hint" id="scan-hint-never"{% if settings.scan_interval_hours %} hidden{% endif %}>{{ t("No scan runs by itself: a page starts one when you open it and the data is a day old.") }}</p>
+        <p class="hint" id="scan-hint-never"{% if settings.scan_interval_hours %} hidden{% endif %}>{{ t("Nothing runs in the background. Tonight and the Watchlist scan when you open them and the data is a day old, but not within 6 hours of a failed scan. Settings → Data has Scan now.") }}</p>
       </section>
 
       <details class="settings-section settings-advanced" id="advanced"{% if not settings.tmdb_api_key_set %} open{% endif %}>

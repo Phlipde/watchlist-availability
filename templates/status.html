@@ -20,6 +20,15 @@
     {% include "partials/settings-nav.html" %}
     {% if not status.tmdb_api_key_set %}<p class="error">{{ t("The TMDB API key is missing, so no scan can run.") }}</p>{% endif %}
 
+    {# The scan's controls live here, not in the header (the header only says when one runs). #}
+    <section class="scan-section" id="scan-section" aria-labelledby="scan-heading">
+      <h2 class="h4" id="scan-heading">{{ t("Scan") }}</h2>
+      {% include "partials/sync-failure.html" %}
+      <div class="toolbar"><button class="btn btn-sm {{ 'btn-accent' if sync_failure else 'btn-outline-secondary' }}" id="scan-now" type="button"{% if scan_running %} hidden{% endif %}><i class="ti ti-refresh" aria-hidden="true"></i> {{ t("Scan again") if sync_failure else t("Scan now") }}</button><button class="btn btn-sm btn-outline-secondary" id="scan-cancel" type="button"{% if not scan_running %} hidden{% endif %}><i class="ti ti-player-stop" aria-hidden="true"></i> {{ t("Cancel scan") }}</button><span class="file-pick"><input class="file-input" id="scan-csv" type="file" accept=".csv,text/csv"><label class="btn btn-sm btn-outline-secondary" for="scan-csv">{{ t("Choose CSV…") }}</label></span><span class="feedback" id="scan-message" role="status"></span></div>
+      <p class="hint">{{ t("Scan a Letterboxd CSV export instead") }}</p>
+      <label class="check-field"><input id="grey-unavailable" type="checkbox"> {{ t("Hide films this scan finds unavailable") }}</label>
+    </section>
+
     <h2 class="h4">{{ t("This profile ({name})", name=active_profile.name) }}</h2>
     <div class="analysis-panel status-tiles" id="profile-status">
       <div class="analysis-item">{{ t("Last scan ({country}):", country=status.country) }} <strong class="time" data-time="{{ status.last_scan_at or '' }}">{{ t("never") }}</strong></div>
@@ -133,6 +142,7 @@
   </main>
   <script src="{{ url_for('static', filename='js/header.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/data-tools.js') }}" type="module"></script>
+  <script src="{{ url_for('static', filename='js/scan-control.js') }}" type="module"></script>
   <script src="{{ url_for('static', filename='js/copy-link.js') }}" type="module"></script>
   <script>
     document.querySelectorAll('.time').forEach(element => {

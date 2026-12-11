@@ -1,7 +1,7 @@
 {
+  "Scan": "Abgleich",
   "Scanning…": "Abgleich läuft…",
   "Scanning": "Abgleich läuft",
-  "Synced": "Abgeglichen",
   "Preparing your watchlist...": "Deine Watchlist wird vorbereitet…",
   "Preparing": "Vorbereitung",
   "{checked} checked · {available} available · {unavailable} unavailable · {failed} failed": "{checked} geprüft · {available} verfügbar · {unavailable} nicht verfügbar · {failed} fehlgeschlagen",
@@ -35,9 +35,6 @@
   "Search countries": "Länder suchen",
   "Country or code": "Land oder Kürzel",
   "No country matches.": "Kein Land passt.",
-  "Showing the data from the last sync {ago}.": "Gezeigt werden die Daten des letzten Abgleichs {ago}.",
-  "{problem} · synced {ago}": "{problem} · abgeglichen {ago}",
-  "Open settings": "Einstellungen öffnen",
   "Details": "Details",
   "Saved results from {date}.": "Gespeicherte Ergebnisse vom {date}.",
   "Saved results.": "Gespeicherte Ergebnisse.",

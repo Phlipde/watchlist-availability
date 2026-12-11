@@ -1,6 +1,6 @@
 import {lang, locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
-import {escapeHtml, numberText} from './ui.js';
+import {ago, escapeHtml, numberText} from './ui.js';
 import {createAppState, createScanState} from './state.js';
 import {bestAvailability} from './statistics.js';
 import {serviceGroup} from './catalog.js';
@@ -112,6 +112,8 @@ const state = createAppState();
     function baseLine(coming = comingCount) {
       comingCount = coming;
       document.getElementById('base-extra').innerHTML = baseExtra(coming, toCheck);
+      // How old the data is, said quietly as under Tonight; old data is normal, never a warning.
+      document.getElementById('result-synced').textContent = state.lastScan ? ` · ${t('synced {time}', {time: ago(state.lastScan)})}` : '';
     }
     const WHERE = {all: t('Only here'), both: t('Here and abroad'), abroad: t('Only abroad')};
     const VIEW = window.WATCHLIST_CONFIG.view;  // "tonight" (start page) or "watchlist"

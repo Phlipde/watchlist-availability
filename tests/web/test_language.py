@@ -77,10 +77,10 @@ def test_header_sync_words_follow_the_language():
     ]
 
 
-def test_header_sync_text_is_german_on_a_german_page(client):
+def test_the_scan_controls_are_german_on_a_german_page(client):
     client.put("/api/settings", json={"language": "de"})
-    html = client.get("/stats").get_data(as_text=True)
-    assert re.search(r'id="sync-label">(Noch nicht abgeglichen|Veraltet|Abgeglichen|Letzter Abgleich)', html)
+    html = client.get("/settings/data").get_data(as_text=True)
+    assert 'id="scan-heading">Abgleich<' in html and "Jetzt abgleichen</button>" in html
 
 
 def test_film_titles_in_the_app_language(client, store):

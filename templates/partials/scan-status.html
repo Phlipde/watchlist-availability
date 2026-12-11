@@ -1,5 +1,6 @@
-<details class="sync" id="sync">
-  <summary class="sync-toggle" id="sync-toggle" data-state="running"{% if sync_state == 'error' %} data-failed{% endif %}><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">{{ t("Scanning…") }}</span><span class="sync-short" id="sync-short">{{ t("Scanning…") }}</span></summary>
+{# The scan's controls of the film pages: never shown (the header has the progress text, Settings -> Data the
+   buttons), but scan-flow.js keeps its state in them. #}
+<div class="scan-controls" id="sync" hidden>
   <div class="sync-panel">
 <div class="progress-wrap" id="loading-panel">
           <p class="feedback" id="status-message" role="status">{{ t("Preparing your watchlist...") }}</p>
@@ -14,5 +15,5 @@
         <p class="error" id="error-message" role="alert" hidden></p>
         <div class="upload-label"><span>{{ t("Scan a Letterboxd CSV export instead") }}</span><div class="file-pick"><input class="file-input" id="csv-upload" type="file" accept=".csv,text/csv"><label class="btn btn-sm btn-outline-secondary" for="csv-upload">{{ t("Choose CSV…") }}</label><span class="file-name" id="csv-name">{{ t("No file chosen") }}</span></div></div>
   </div>
-</details>
 <div class="scan-line" id="scan-line" hidden><span></span></div>
+</div>
