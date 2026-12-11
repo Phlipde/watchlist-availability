@@ -607,3 +607,50 @@ body:has(#state-banner:not([hidden])) .context-synced { display: none; }
   .app-header .sync-short { display: inline; }
   body:has(h1.page-title) .app-header .header-page { display: none; }
 }
+/* Type: the system face with its own steps. Body 14, sub heads 16 (set apart by weight), section heads 20,
+   page titles 32; headings and film titles a little heavier and tighter than the body, numbers in even columns. */
+.page-title { font-size: var(--fs-heading); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+h2.h4 { font-size: var(--fs-title); font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
+h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
+.film-title, .tonight-title, .decide-title, .film-row-head h2 { font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+.film-hero-title { letter-spacing: -0.02em; text-wrap: balance; }
+.film-modal-meta, .tonight-meta, .decide-meta, .context-line, td { font-variant-numeric: tabular-nums; }
+
+/* Poster as surface on Tonight and in "Help me decide": the first film's poster (the image already loaded), blurred
+   and darkened behind the top. Soft on every edge, so no hard side line inside the page padding. */
+.tonight-page { position: relative; }
+.tonight-glow { inset: -8px 0 auto; height: 420px; -webkit-mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); }
+.decide-result { position: relative; isolation: isolate; }
+.decide-glow { inset: -16px -16px auto; height: 320px; -webkit-mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); }
+.decide-film { background: color-mix(in oklch, var(--surface-2) 72%, transparent); }
+/* /subscriptions: the answer first, flat sections, one clear type scale (title 24, sections 16, rows and body 14). */
+#subscriptions-page h2 { margin: 32px 0 8px; padding: 0; border: 0; font: 600 var(--fs-text)/1.3 system-ui, sans-serif; }
+#subscriptions-page summary h2, #subscriptions-page .rent-head h2, #subscriptions-page .sub-head h2 { margin: 0; }
+#subscriptions-page .answer { margin: 0 0 8px; padding: 0; border: 0; background: none; }
+#subscriptions-page .answer > h2 { margin-top: 8px; }
+#subscriptions-page .answer-row h3 { font-size: var(--fs-body); }
+#subscriptions-page .answer-row:first-child { padding-top: 8px; }
+.sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 32px 0 8px; }
+.sub-tools { display: flex; align-items: center; gap: 4px 16px; font: var(--fs-body) system-ui, sans-serif; }
+#subscriptions-page .worth, #subscriptions-page .planner, #subscriptions-page .free-block { margin-top: 32px; }
+#subscriptions-page .rent-row { margin-top: 32px; }
+.rent-none { margin-top: 24px; }
+.sub-more { margin: 12px 0 0; font: var(--fs-body) system-ui, sans-serif; }
+.sub-more > summary { width: fit-content; cursor: pointer; color: var(--muted); }
+.sub-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.sub-more .insights { margin-top: 6px; }
+@media (pointer: coarse) { #subscriptions-page :is(.terms, .sub-more) > summary { display: flex; align-items: center; min-height: 44px; } }
+/* Polish: toggle chips are drawn only by their border, so it meets 3:1 on the page and in dialogs (--line-field was ~2:1). */
+.quick-chip:not([aria-pressed="true"]), .chip:not([aria-pressed="true"]), .decide-option input:not(:checked) + span { border-color: var(--line-toggle); }
+.quick-chip:not([aria-pressed="true"]):hover, .chip:not([aria-pressed="true"]):hover, .decide-option input:not(:checked) + span:hover { border-color: var(--line-hover); }
+/* Polish: 44px targets under coarse pointers for the stand-alone controls that were still 16-40px tall. */
+@media (pointer: coarse) {
+  :is(.sub-more, .terms, .overlap, .candidate-details, .only-here) > summary { min-height: 44px; padding-top: 12px; }
+  .cancel-sub, .stats-all, .service-open { display: inline-flex; align-items: center; min-height: 44px; }
+  main.page :is(.form-control, .form-select):not([type=range]) { min-height: 44px; }
+}
+/* Stats: Tabler's .empty component centred "Nothing yet."/"No data yet." with 3rem padding; a "Show all" under an empty list led nowhere. */
+.stats-section .empty { display: block; height: auto; margin: 0; padding: 0; text-align: left; }
+.stats-list:has(> .empty) .stats-all { display: none; }
+/* Stats: a section's intro line sat flush against the cards, tabs or note under it. */
+.stats-section > h2 + .hint { margin-bottom: 12px; }

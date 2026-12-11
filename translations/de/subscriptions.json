@@ -142,7 +142,6 @@
   "Watchlist films you can watch on this service without paying per film. Hidden and set-aside films count here; Tonight leaves them out and shows new films in their own row, so its service rows can be shorter.": "Watchlist-Filme, die du bei diesem Dienst ohne Zahlung pro Film schauen kannst. Ausgeblendete und zurückgestellte Filme zählen hier mit; Heute Abend lässt sie weg und zeigt neue Filme in einer eigenen Reihe, daher können die Dienstreihen dort kürzer sein.",
   "What do the columns mean?": "Was bedeuten die Spalten?",
   "What if": "Was wäre, wenn",
-  "Which subscriptions are worth it for your watchlist in {country}.": "Welche Abos sich für deine Watchlist in {country} lohnen.",
   "With your services in {country} you would see {gain} films ({films} in all). Needs a VPN or being in that country.": "Mit deinen Diensten in {country} würdest du {gain} Filme mehr sehen ({films} insgesamt). Dafür brauchst du ein VPN oder musst in diesem Land sein.",
   "Without a monthly price the cost of each film you would lose is not known, so no subscription is judged yet. Missing: {names}.": "Ohne Monatspreis sind die Kosten pro verlorenem Film unbekannt, daher wird noch kein Abo bewertet. Es fehlen: {names}.",
   "Worth a month?": "Einen Monat wert?",
@@ -220,5 +219,7 @@
   "plural:{n} films only on {service}": {
     "one": "{n} Film nur auf {service}",
     "other": "{n} Filme nur auf {service}"
-  }
+  },
+  "Share per service": "Anteil je Dienst",
+  "Your services": "Deine Dienste"
 }

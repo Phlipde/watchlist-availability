@@ -180,8 +180,8 @@ summary.offer-heading { cursor: pointer; }
 /* On a phone the main button stays in reach: the lower 20 % of the sheet is off screen until it is pulled up. */
 @media (max-width: 800px) {
   .film-modal-body { display: flex; flex-direction: column; }  /* sticky needs a flex or block parent, not a grid area */
-  .film-modal-primary { position: sticky; bottom: calc(20dvh + 8px); z-index: 2; box-shadow: 0 0 0 6px var(--surface-raised); }
-  .film-modal-primary:not(.btn-accent) { background-color: var(--surface-raised); }
+  .film-modal-primary { position: sticky; bottom: calc(20dvh + 8px); z-index: 2; box-shadow: var(--shadow-raised); }
+  .film-modal-primary:not(.btn-accent) { background-color: var(--surface-2); }  /* opaque: the tonal fill would let the text below show through */
   #film-details-modal.is-full .film-modal-primary { bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
 .film-hero-title { padding-bottom: 0; border-bottom: 0; }  /* the global h2 rule is no rule under a film title */
@@ -203,3 +203,9 @@ summary.offer-heading { cursor: pointer; }
 .film-abroad .offer-heading { margin: 0 0 2px; }
 .abroad-free { margin-top: 12px; }
 .abroad-row.is-free .abroad-hint { color: oklch(88.4% 0.068 151); }
+/* Poster as surface: the open film's poster (the same image as the small one), blurred and darkened behind the head.
+   Absolute, aria-hidden and without pointer events: no layout shift, the sheet still drags and scrolls; never animated.
+   brightness() keeps muted text at 4.5:1 even over a white poster. Tonight and "Help me decide" reuse it (app-late.css). */
+.poster-glow { position: absolute; z-index: -1; inset: 0 0 auto; height: 460px; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(black 30%, transparent); mask: linear-gradient(black 30%, transparent); }
+.poster-glow img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.2); filter: blur(32px) saturate(1.4) brightness(.32); opacity: .45; }
+#film-details-content { position: relative; isolation: isolate; }

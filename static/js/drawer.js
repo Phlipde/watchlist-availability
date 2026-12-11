@@ -108,6 +108,13 @@ export function seenHtml(key, ctx) {
 // first, with this one), similar (films), watched (Set of keys), serviceOf(film), keyOf(film), releaseText,
 // favoriteFields (HTML), whose(service) (Together only: 'your', "Anna's" or '' for a shared service),
 // watchlist (the own watchlist films, for "Same director" / "Same cast"; left out: no such rows).
+// The drawer's first pictures (backdrop and poster), also warmed ahead by film-details.js.
+export function heroImages(film, imageBaseUrl) {
+  return {
+    backdrop: film.backdrop_path ? `${imageBaseUrl.replace('/w500', '/w780')}${film.backdrop_path}` : '',
+    poster: film.poster_path ? `${imageBaseUrl}${film.poster_path}` : '',
+  };
+}
 export function drawerHtml(film, ctx) {
   const key = ctx.key;
   const name = escapeHtml(film.title);
@@ -119,11 +126,14 @@ export function drawerHtml(film, ctx) {
   const altLine = alt.length
     ? `<p class="alt-line">${altKinds ? t('Also free') : t('Also on')}: ${alt.map(item => `<a class="alt-chip" href="${escapeHtml(action.href || watchUrl(film, ctx.country))}" target="_blank" rel="noreferrer" aria-label="${escapeHtml(item.name)}" data-tip="${escapeHtml(item.name)}">${logoTile(ctx, item.name, 'provider-logo-sm')}</a>`).join('')}</p>`
     : '';
-  const backdrop = film.backdrop_path ? `<img class="film-hero-backdrop" src="${ctx.imageBaseUrl.replace('/w500', '/w780')}${escapeHtml(film.backdrop_path)}" alt="">` : '';
+  const pictures = heroImages(film, ctx.imageBaseUrl);
+  const backdrop = pictures.backdrop ? `<img class="film-hero-backdrop" src="${escapeHtml(pictures.backdrop)}" alt="">` : '';
   const trailerId = film.trailer_url ? new URL(film.trailer_url).searchParams.get('v') : null;
   const play = trailerId && backdrop ? `<button class="hero-play trailer-link" data-trailer="${escapeHtml(trailerId)}" type="button"><i class="ti ti-player-play-filled" aria-hidden="true"></i> ${t('Trailer')}</button>` : '';
   const trailerFallback = trailerId && !backdrop ? `<p class="film-modal-trailer"><button class="hero-play-inline trailer-link" data-trailer="${escapeHtml(trailerId)}" type="button"><i class="ti ti-player-play-filled" aria-hidden="true"></i> ${t('Trailer')}</button></p>` : '';
-  const poster = film.poster_path ? `<img class="film-hero-poster" src="${ctx.imageBaseUrl}${escapeHtml(film.poster_path)}" alt="${escapeHtml(t('Poster for {title}', {title: film.title}))}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
+  const poster = pictures.poster ? `<img class="film-hero-poster" src="${escapeHtml(pictures.poster)}" alt="${escapeHtml(t('Poster for {title}', {title: film.title}))}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
+  // The same poster again as a blurred surface behind the head (one image request); no poster, no layer.
+  const glow = pictures.poster ? `<div class="poster-glow" aria-hidden="true"><img src="${escapeHtml(pictures.poster)}" alt=""></div>` : '';
   // The other names the film goes by: the original one and the one in the scanned country (German title for DE).
   const otherTitles = [...new Set([film.local_title, film.original_title])].filter(other => other && other !== film.title);
   const original = otherTitles.length ? `<p class="film-original-title">${otherTitles.map(escapeHtml).join(' · ')}</p>` : '';
@@ -172,7 +182,7 @@ export function drawerHtml(film, ctx) {
     ? `<p class="film-modal-chips">${words.slice(0, 8).map(chip).join('')}${words.slice(8).map(word => chip(word).replace('class="chip-link"', 'class="chip-link is-extra" hidden')).join('')}${words.length > 8 ? `<button class="chip-link chip-more" type="button" aria-expanded="false">+${words.length - 8}</button>` : ''}</p>` : '';
   const release = ctx.releaseText ? `<p class="film-modal-release">${t('Coming {when}', {when: escapeHtml(ctx.releaseText)})}</p>` : '';
 
-  return `${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? `<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">${t('more')}</button>` : ''}</div>${release}${credits}${collection}${similar}${sameRows}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
+  return `${glow}${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? `<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">${t('more')}</button>` : ''}</div>${release}${credits}${collection}${similar}${sameRows}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
 
 const HISTORY_TEXT = {

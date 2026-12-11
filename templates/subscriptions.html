@@ -30,7 +30,6 @@
     {% macro money(value, with_est=none, id=none) %}{% if currency %}{{ currency }} {% endif %}{% if with_est %}{{ est(with_est) }}{% endif %}<span data-money{% if id %} id="{{ id }}"{% endif %}>{{ '%.2f'|format(value) }}</span>{% endmacro %}
     {% set seg_labels = {'subscription': t('Subscriptions'), 'free': t('Free'), 'rent': t('Rent only'), 'other': t('Not on your services')} %}
     {% set cost_label = t('{currency} / film', currency=currency or t('Cost')) %}
-    <p class="hint sub-lead">{{ t('Which subscriptions are worth it for your watchlist in {country}.', country=country) }} <button class="btn btn-sm btn-outline-secondary add-service" id="add-service" type="button"><i class="ti ti-plus" aria-hidden="true"></i> {{ t('Add service') }}</button> <a class="btn btn-sm btn-outline-secondary" href="/settings/services">{{ t('All services') }}</a></p>
     <div class="deadline-banner" id="deadline-banner" role="status" hidden data-deadlines="{{ deadlines|tojson|forceescape }}"></div>
     {% if not last_scan_at %}<p class="meta">{{ t('No scan for {country} yet; the film counts appear after the first scan.', country=country) }}</p>{% endif %}
 
@@ -41,7 +40,7 @@
     {% set price_card = (verdict|selectattr('type', 'equalto', 'cancel')|first) if unpriced and not verdict|selectattr('type', 'equalto', 'keep')|list else none %}
     {% if costs.recommendations or unpriced %}
     <section class="answer" aria-labelledby="answer-heading">
-      <h2 class="h4" id="answer-heading">{{ t('Keep, cancel or try?') }}</h2>
+      <h2 id="answer-heading">{{ t('Keep, cancel or try?') }}</h2>
       <ul class="answer-rows">
         {% for card in costs.recommendations %}
         <li class="answer-row" data-rec="{{ card.type }}:{{ card.name }}">
@@ -101,10 +100,11 @@
       <ul class="coverage-key">{% for segment in costs.coverage.segments if segment.films %}<li><span class="key-dot seg-{{ segment.id }}" aria-hidden="true"></span>{{ seg_labels[segment.id] }} {{ segment.share }} %{% if segment.id == 'other' and costs.coverage.other.subscription %} <span class="meta">· {{ t('{n} of them in a subscription you do not have', n=costs.coverage.other.subscription) }}</span>{% endif %}</li>{% endfor %}</ul>
       {# Plain sentences from the same numbers: the share of the watchlist each paid service shows, and what only it has. #}
       {% set top = costs.services|selectattr('films')|sort(attribute='films', reverse=true)|list %}
-      {% if top %}<ul class="insights">{% for service in top[:3] %}{% set share = (100 * service.films / costs.coverage.total)|round|int %}{% set only = service.only_here|length %}<li>{% if share >= 1 %}{{ t('{name} covers {share} % of your watchlist;', name=service.name, share=share) }}{% else %}{{ t('{name} covers under 1 % of your watchlist;', name=service.name) }}{% endif %} {% if only %}{{ plural(only, one='{n} film is only there', other='{n} films are only there') }}{% else %}{{ t('no film is only there') }}{% endif %}.</li>{% endfor %}</ul>{% endif %}
-      {% if costs.monthly_total %}<p class="meta cost-line">{{ t('{amount} / month', amount=money(costs.monthly_total)) }} · {{ t('{amount} / year', amount=money(costs.yearly_total)) }}{% if costs.unpriced %} ({{ t('{n} without price', n=costs.unpriced) }}){% endif %}</p>{% endif %}
+      {% if top %}<details class="sub-more"><summary>{{ t('Share per service') }}</summary><ul class="insights">{% for service in top[:3] %}{% set share = (100 * service.films / costs.coverage.total)|round|int %}{% set only = service.only_here|length %}<li>{% if share >= 1 %}{{ t('{name} covers {share} % of your watchlist;', name=service.name, share=share) }}{% else %}{{ t('{name} covers under 1 % of your watchlist;', name=service.name) }}{% endif %} {% if only %}{{ plural(only, one='{n} film is only there', other='{n} films are only there') }}{% else %}{{ t('no film is only there') }}{% endif %}.</li>{% endfor %}</ul></details>{% endif %}
     </section>
     {% endif %}
+    {# Add and the full list sit with the table they change, not above the answer. #}
+    <div class="sub-head"><h2 id="services-heading">{{ t('Your services') }}</h2><span class="sub-tools"><button class="btn btn-sm btn-outline-secondary add-service" id="add-service" type="button"><i class="ti ti-plus" aria-hidden="true"></i> {{ t('Add service') }}</button>{% if costs.services or costs.free_block or costs.free_empty %} <a class="film-link" href="/settings/services">{{ t('All services') }}</a>{% endif %}</span></div>
     {% if costs.services or costs.free_block or costs.free_empty %}
     {% if costs.services %}
     <div class="table-scroll">
@@ -137,7 +137,7 @@
           </tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th scope="row" colspan="2">{{ t('Total') }} <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-empty"{% if costs.monthly_total %} hidden{% endif %}>{{ t('Enter a price to see the total.') }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></th><td colspan="7"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
+        <tfoot><tr><th scope="row" colspan="6">{{ t('Total') }} <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-empty"{% if costs.monthly_total %} hidden{% endif %}>{{ t('Enter a price to see the total.') }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></th><td colspan="3"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
       </table>
     </div>
     <details class="terms">
@@ -152,12 +152,12 @@
       </dl>
     </details>
     {% set calendar_url %}<code>{{ request.url_root }}calendar.ics?token=••••••</code>{% endset %}
-    <p class="hint">{{ t('Put the dates in your calendar: subscribe to {url} in your calendar app.', url=calendar_url) }} <button class="btn btn-sm btn-outline-secondary copy-link" type="button" data-copy-url="{{ request.url_root }}calendar.ics?token={{ feed_token() }}">{{ t('Copy calendar link') }}</button> <span class="feedback copy-state" role="status"></span></p>
+    <details class="sub-more"><summary>{{ t('Calendar with the subscription dates') }}</summary><p class="hint">{{ t('Put the dates in your calendar: subscribe to {url} in your calendar app.', url=calendar_url) }} <button class="btn btn-sm btn-outline-secondary copy-link" type="button" data-copy-url="{{ request.url_root }}calendar.ics?token={{ feed_token() }}">{{ t('Copy calendar link') }}</button> <span class="feedback copy-state" role="status"></span></p></details>
     {% endif %}
 
     {% if costs.free_block or costs.free_empty %}
     <section class="free-block" aria-labelledby="free-heading">
-      <h2 class="h4" id="free-heading">{{ t('Free services') }} <span class="row-count">{{ plural(costs.free_films, one='{n} film free', other='{n} films free') }}</span></h2>
+      <h2 id="free-heading">{{ t('Free services') }} <span class="row-count">{{ plural(costs.free_films, one='{n} film free', other='{n} films free') }}</span></h2>
       <ul class="chip-list">{% for item in costs.free_block %}<li class="static-chip">{% if logos.get(item.name) %}<img class="provider-logo-sm" src="{{ logo_base_url }}{{ logos[item.name] }}" alt="" loading="lazy">{% endif %}{{ item.name }} <span class="option-count">{{ item.films }}</span> <button class="chip-x" type="button" data-remove="{{ item.name }}" aria-label="{{ t('Remove {name} from your services', name=item.name) }}"><i class="ti ti-x" aria-hidden="true"></i></button></li>{% endfor %}{% if costs.free_empty %}<li class="hint">{{ t('+{n} with no films', n=costs.free_empty) }}</li>{% endif %}</ul>
     </section>
     {% endif %}
@@ -167,20 +167,23 @@
 
     {% if costs.book %}
     <section class="worth" aria-labelledby="worth-heading">
-      <h2 class="h4" id="worth-heading">{{ t('Worth a month?') }}</h2>
+      {# Closed at first: the answer's "Try" rows come from the same list. #}
+      <details class="planner-box worth-box" id="worth-box">
+      <summary><h2 id="worth-heading">{{ t('Worth a month?') }}</h2></summary>
       <p class="hint">{{ t('Services you do not have, by the watchlist films none of your services has. Open a service to see what it would add.') }}</p>
       {% set any_fav = costs.book|selectattr('favorites')|list|length > 0 %}
       <div class="table-scroll"><table class="status-table worth-table">
         <thead><tr><th scope="col">{{ t('Service') }}</th><th scope="col" class="num">{{ t('Films') }}</th>{% if any_fav %}<th scope="col" class="num">{{ t('Favorites') }}</th>{% endif %}<th scope="col" class="num">{{ t('Hours') }}</th><th scope="col"></th></tr></thead>
         <tbody>{% for item in costs.book %}<tr data-worth="{{ item.name }}" data-book="{{ item|tojson|forceescape }}"{% if loop.index > 5 %} hidden{% endif %}><td class="service-name"><button class="service-open worth-open" type="button" data-service="{{ item.name }}" aria-haspopup="dialog">{% if logos.get(item.name) %}<img class="provider-logo" src="{{ logo_base_url }}{{ logos[item.name] }}" alt="" loading="lazy">{% endif %}<span>{{ item.name }}</span></button></td><td class="num">{{ item.films }}</td>{% if any_fav %}<td class="num">{% if item.favorites %}<i class="ti ti-heart-filled fav-count" aria-hidden="true"></i> {{ item.favorites }}{% else %}–{% endif %}</td>{% endif %}<td class="num">{{ item.hours }} h</td><td class="num worth-actions"><a class="btn btn-sm btn-outline-secondary" href="/watchlist?providers={{ item.name|urlencode }}&cost=subscription">{{ t('Show films') }}</a> <button class="btn btn-sm btn-outline-secondary try-it" type="button" data-service="{{ item.name }}">{{ t('Try it') }}</button></td></tr>{% endfor %}</tbody>
       </table></div>
+      </details>
     </section>
     {% endif %}
 
     <section class="planner" id="planner" aria-labelledby="planner-heading" hidden>
       {# Closed at first: budget, next months, what if, other countries and overlap are a second look, not the answer. #}
       <details class="planner-box" id="planner-box">
-      <summary><h2 class="h4" id="planner-heading">{{ t('Plan') }}</h2></summary>
+      <summary><h2 id="planner-heading">{{ t('Plan') }}</h2></summary>
       <p class="hint">{{ t('Uses the prices you entered. For services you do not have, enter what a month costs; the prices stay in this browser.') }}</p>
       {% set budget_amount %}{% if currency %}{{ currency }} {% endif %}<output id="budget-value">15</output>{% endset %}
       <label class="budget-label" for="budget">{{ t('Monthly budget: {amount}', amount=budget_amount) }}</label>
@@ -199,12 +202,13 @@
       </details>
     </section>
 
+    {# An empty rent row is one line, not a heading with a 0 over a sentence. #}
+    {% if costs.rent_only %}
     <section class="rent-row" aria-labelledby="rent-heading">
-      <div class="rent-head"><h2 class="h4" id="rent-heading">{{ t('Rent only') }} <span class="row-count">{{ costs.rent_only|length }}</span></h2>{% if costs.rent_only %}<a class="film-link" href="{{ rent_href }}">{{ t('See all') }}</a>{% endif %}</div>
-      {% if costs.rent_only %}
+      <div class="rent-head"><h2 id="rent-heading">{{ t('Rent only') }} <span class="row-count">{{ costs.rent_only|length }}</span></h2><a class="film-link" href="{{ rent_href }}">{{ t('See all') }}</a></div>
       <ul class="rent-track">{% for film in costs.rent_only[:24] %}<li><a href="/watchlist?film={{ film.key|urlencode }}"{% if not film.key %} hidden{% endif %}>{% if film.poster_path %}<img src="{{ image_base_url }}{{ film.poster_path }}" alt="" loading="lazy">{% else %}<span class="no-poster" aria-hidden="true">{{ t('No poster') }}</span>{% endif %}<span class="rent-title">{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}</span></a></li>{% endfor %}</ul>
-      {% else %}<p class="meta">{{ t('No film is only available to rent.') }}</p>{% endif %}
     </section>
+    {% else %}<p class="meta rent-none">{{ t('No film is only available to rent.') }}</p>{% endif %}
   </main>
   <div class="toast-bar" id="toast" role="status" hidden><span id="toast-text"></span><button class="film-link" id="toast-undo" type="button" hidden>{{ t('Undo') }}</button></div>
   <dialog class="small-dialog" id="cancel-dialog" aria-labelledby="cancel-title">

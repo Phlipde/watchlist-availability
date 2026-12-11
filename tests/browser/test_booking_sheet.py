@@ -21,6 +21,7 @@ def mubi_offers(monkeypatch):
 def scanned(app_server, page):
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
+    page.locator("#worth-box > summary").click()  # "Worth a month?" starts closed
 
 
 def test_worth_row_opens_what_booking_would_add_and_gives_the_focus_back(mubi_offers, app_server, page):

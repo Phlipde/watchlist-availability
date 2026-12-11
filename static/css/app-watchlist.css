@@ -141,7 +141,6 @@ body:has(.more-filters[open])::after { content: ""; position: fixed; inset: 0; z
 .chip-x { margin-left: 4px; padding: 0 2px; border: 0; background: transparent; color: var(--text-2); cursor: pointer; }
 .chip-x:hover { color: var(--text); }
 @media (pointer: coarse) { .chip-x { position: relative; } .chip-x::before { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); } }
-.sub-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .small-dialog .menu-field { margin-top: 12px; }
 /* Phone watchlist head: search and Filters on one row, tabs and count on the next, posters right below. */
 .sheet-view { display: none; }
