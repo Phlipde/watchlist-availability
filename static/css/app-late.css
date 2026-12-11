@@ -671,6 +671,7 @@ h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
   .compare-mode .poster .favorite { top: 50px; }
   .poster .poster-badge { left: auto; right: 8px; }
   .film-row-head, .bars { padding-right: 52px; }
+}
 /* /subscriptions on a phone (critique F12, F13, seg targets): every box of the page opens with the same chevron
    summary; an empty price field waits for "Enter the prices" (the one prompt, at the top); smaller gaps between
    sections; the coverage bar's segments a 44px target (the bar and its segments clipped the old ::after). */
