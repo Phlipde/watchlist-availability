@@ -13,9 +13,16 @@ export const WEIGHT_SKIPPED = 0.2;
 export const SKIP_DAYS = 7;
 export const RATED_LETTERBOXD = 3.8;
 export const RATED_TMDB = 7.5;  // used when the film has no Letterboxd rating
+export const WEIGHT_UNRATED = 0.5;  // no rating at all: possible, but less likely than a good film
 
 const letterboxd = film => Number(film.letterboxd_rating) || 0;
 export const isHighlyRated = film => (letterboxd(film) ? letterboxd(film) >= RATED_LETTERBOXD : Number(film.rating) >= RATED_TMDB);
+
+// Below "highly rated" the chance falls with the cube of the rating: Letterboxd 3.0 ~0.5, 2.2 ~0.2; highly rated 1.
+export function ratingWeight(film) {
+  const score = letterboxd(film) ? letterboxd(film) / RATED_LETTERBOXD : (Number(film.rating) || 0) / RATED_TMDB;
+  return score > 0 ? Math.min(1, score) ** 3 : WEIGHT_UNRATED;
+}
 
 // Skipped films {key: seconds}, without the ones older than SKIP_DAYS; bad data gives {}.
 export function pruneSkipped(raw, now) {
@@ -32,7 +39,7 @@ export function pickWeight(film, {favorites = new Map(), gone = new Map(), skipp
   let weight = film.group === 'both' ? WEIGHT_BOTH : 1;
   if (favorites.has(key)) weight *= WEIGHT_FAVORITE;
   if (gone.has(key)) weight *= WEIGHT_GONE;
-  if (isHighlyRated(film)) weight *= WEIGHT_RATED;
+  weight *= isHighlyRated(film) ? WEIGHT_RATED : ratingWeight(film);
   if (Object.hasOwn(skipped, key)) weight *= WEIGHT_SKIPPED;
   return weight;
 }

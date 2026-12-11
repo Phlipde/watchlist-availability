@@ -10,9 +10,19 @@ test('weights multiply: favorite x3, left recently x2, highly rated x1.5, skippe
   const gone = new Map([['1', ['Netflix']]]);
   assert.equal(pickWeight({key: '1', letterboxd_rating: 4.1}, {favorites, gone}), 3 * 2 * 1.5);
   assert.equal(pickWeight({key: '2', rating: 7.5}), 1.5);
-  assert.equal(pickWeight({key: '3', letterboxd_rating: 3.7, rating: 9}), 1);  // Letterboxd wins over TMDB
-  assert.equal(pickWeight({key: '1'}, {favorites, skipped: {1: NOW}}), 3 * 0.2);
-  assert.equal(pickWeight({key: 'constructor'}, {skipped: {}}), 1);  // an object's own keys only
+  assert.equal(pickWeight({key: '3', letterboxd_rating: 3.7, rating: 9}), (3.7 / 3.8) ** 3);  // Letterboxd wins over TMDB
+  assert.equal(pickWeight({key: '1', rating: 8}, {favorites, skipped: {1: NOW}}), 3 * 1.5 * 0.2);
+  assert.equal(pickWeight({key: 'constructor', rating: 8}, {skipped: {}}), 1.5);  // an object's own keys only
+});
+
+test('a low rated film is less likely than an unrated one, which is less likely than a good one', () => {
+  const low = pickWeight({key: '1', letterboxd_rating: 2.2});
+  const unrated = pickWeight({key: '2'});
+  const good = pickWeight({key: '3', letterboxd_rating: 4.0});
+  assert.ok(low < unrated && unrated < good, `${low} < ${unrated} < ${good}`);
+  assert.equal(unrated, 0.5);
+  assert.ok(low < 0.25);
+  assert.equal(pickWeight({key: '4', rating: 6}), (6 / 7.5) ** 3);  // TMDB when Letterboxd has none
 });
 
 test('the choice follows the weights, with an injectable random', () => {
