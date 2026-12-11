@@ -78,6 +78,7 @@ def test_arrow_keys_and_buttons_move_through_the_films_in_the_drawer(app_server,
     titles = page.locator("article.film .film-title").all_inner_texts()
     page.locator("article.film .film-open").first.click()
     expect(page.locator("#film-details-title")).to_have_text(titles[0])
+    expect(page.locator("#film-prev")).to_be_visible()
     page.locator("#film-next").click()
     expect(page.locator("#film-details-title")).to_have_text(titles[1])
     page.keyboard.press("ArrowLeft")

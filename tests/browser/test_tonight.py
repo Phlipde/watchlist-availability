@@ -31,12 +31,25 @@ def test_tonight_page_rows_chips_and_pick_for_me(app_server, page):
     expect(page.locator("#film-details-title")).to_have_text("Heat")
     # The drawer covers the button, so it carries the reason and a way to roll again.
     expect(page.locator("#film-details-content .pick-reason")).to_contain_text("Picked for you")
+    # A pick has no place in a list: no previous / next arrows, and the arrow keys do nothing.
+    expect(page.locator("#film-next")).to_be_hidden()
+    expect(page.locator("#film-prev")).to_be_hidden()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#film-details-content .pick-reason")).to_be_visible()
     page.get_by_role("button", name="Pick another").click()
     expect(page.locator("#film-details-title")).to_have_text("Heat")  # the only film that fits
     # The skipped film is remembered on this device for a week (keyed per profile).
     assert (
         page.evaluate("Object.keys(JSON.parse(localStorage.getItem('p1:pickSkipped') || '{}')).length") == 1
     )
+    # Focus stays in the drawer after the redraw, so Escape closes it.
+    expect(page.locator("#film-details-content .pick-again")).to_be_focused()
+    page.keyboard.press("Escape")
+    # Opened from a row, the drawer has its arrows again.
+    expect(page.locator("#film-details-modal")).to_be_hidden()
+    page.locator("#tonight-rows article.film .film-open").first.click()
+    expect(page.locator("#film-details-title")).to_have_text("Heat")
+    expect(page.locator("#film-next")).to_be_visible()
 
 
 def test_deadline_banner_and_hidden_recommendation(app_server, page):

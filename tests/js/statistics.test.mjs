@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 
 import {AVAILABILITY, bestAvailability, countBy, plausibleYear, watchlistStats} from '../../static/js/statistics.js';
 import {serviceGroup} from '../../static/js/catalog.js';
@@ -92,7 +93,9 @@ test('bestAvailability: own subscription beats free, free beats ads, ads beat a 
   assert.equal(of({Arte: ['free'], MUBI: ['flatrate']}), 'free');
   assert.equal(of({Joyn: ['ads'], MUBI: ['flatrate']}), 'ads');
   assert.equal(of({MUBI: ['flatrate'], Apple: ['rent']}), 'other_subscription');
-  assert.equal(of({Apple: ['buy']}), 'rent_buy');
+  // Buying alone is not streaming: the scan files such a film as not available (results.py), so it is no rental.
+  assert.equal(of({Apple: ['buy']}), 'unavailable');
+  assert.equal(of({Apple: ['rent', 'buy']}), 'rent_buy');
   assert.equal(of({}), 'unavailable');
 });
 
@@ -126,4 +129,18 @@ test('coming soon counts only films without an offer, as base.py', () => {
   const {overview} = watchlistStats({...scan, results: [...scan.results, rental]}, {now: NOW});
   assert.equal(overview.comingSoon, 1);
   assert.equal(overview.total - overview.comingSoon, 5);
+});
+
+test('stats and subscriptions count one data set the same (tests/test_coverage_numbers.py checks the other page)', async () => {
+  const kase = JSON.parse(await readFile(new URL('../count_agreement_cases.json', import.meta.url), 'utf8'));
+  const now = Date.parse(kase.today) / 1000;
+  const {overview} = watchlistStats(kase, {subscriptions: kase.subscriptions, now});
+  const a = overview.availability;
+  const expected = kase.expected;
+  assert.equal(overview.comingSoon, expected.coming_soon);
+  assert.equal(overview.total - overview.comingSoon, expected.watchlist);
+  assert.equal(overview.total - a.coming_soon, expected.watchlist);  // the bar's rows add up to the same watchlist
+  assert.equal(a.own_subscription, expected.covered);
+  assert.equal(a.rent_buy, expected.rent_only);
+  assert.equal(a.other_subscription + a.free + a.ads + a.unavailable, expected.not_on_your_services);
 });

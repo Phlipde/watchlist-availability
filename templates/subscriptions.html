@@ -196,7 +196,7 @@
     </section>
 
     <section class="rent-row" aria-labelledby="rent-heading">
-      <div class="rent-head"><h2 class="h4" id="rent-heading">{{ t('Only to rent') }} <span class="row-count">{{ costs.rent_only|length }}</span></h2>{% if costs.rent_only %}<a class="film-link" href="{{ rent_href }}">{{ t('See all') }}</a>{% endif %}</div>
+      <div class="rent-head"><h2 class="h4" id="rent-heading">{{ t('Rent only') }} <span class="row-count">{{ costs.rent_only|length }}</span></h2>{% if costs.rent_only %}<a class="film-link" href="{{ rent_href }}">{{ t('See all') }}</a>{% endif %}</div>
       {% if costs.rent_only %}
       <ul class="rent-track">{% for film in costs.rent_only[:24] %}<li><a href="/watchlist?film={{ film.key|urlencode }}"{% if not film.key %} hidden{% endif %}>{% if film.poster_path %}<img src="{{ image_base_url }}{{ film.poster_path }}" alt="" loading="lazy">{% else %}<span class="no-poster" aria-hidden="true">{{ t('No poster') }}</span>{% endif %}<span class="rent-title">{{ film.title }}{% if film.year %} ({{ film.year }}){% endif %}</span></a></li>{% endfor %}</ul>
       {% else %}<p class="meta">{{ t('No film is only available to rent.') }}</p>{% endif %}

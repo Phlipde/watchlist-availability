@@ -182,7 +182,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px
 .key-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
 .cost-line { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 
-/* Only to rent: a row of small posters. */
+/* Rent only: a row of small posters. */
 .rent-row { margin-top: 28px; }
 .rent-head { display: flex; align-items: baseline; justify-content: space-between; }
 .rent-track { display: flex; gap: 12px; margin: 8px 0 0; padding: 0 0 8px; overflow-x: auto; list-style: none; scroll-snap-type: x proximity; mask: linear-gradient(90deg, transparent, black 2% 96%, transparent); }

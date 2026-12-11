@@ -194,6 +194,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   });
   // Previous / next film of the list behind the drawer (the grid or the Tonight rows, as drawn); ← and → do the same.
   function neighbourFilm(step) {
+    if (document.querySelector('#film-details-modal .drawer-nav').hidden) return;  // a search result or a pick: no list to page through
     const keys = [...new Set([...document.querySelectorAll('#results article.film[data-key], #results tr[data-key], #tonight-rows article.film[data-key]')].map(card => card.dataset.key))];
     const current = new URL(location.href).searchParams.get('film');
     const next = keys[keys.indexOf(current) + step];

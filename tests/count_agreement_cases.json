@@ -1,0 +1,116 @@
+{
+  "_comment": "One data set for both pages: Subscriptions (costs.overview + base.base_counts) and Stats (watchlistStats) must give the same numbers. Buy-only films sit in 'unavailable', as the scan files them (results.py).",
+  "today": "2026-11-17",
+  "subscriptions": [
+    "Netflix",
+    "Arte"
+  ],
+  "results": [
+    {
+      "key": "a",
+      "title": "Own paid",
+      "providers": {
+        "Netflix": [
+          "flatrate"
+        ]
+      }
+    },
+    {
+      "key": "b",
+      "title": "Own free",
+      "providers": {
+        "Arte": [
+          "free"
+        ]
+      }
+    },
+    {
+      "key": "c",
+      "title": "Other subscription",
+      "providers": {
+        "Disney+": [
+          "flatrate"
+        ]
+      }
+    },
+    {
+      "key": "d",
+      "title": "Free elsewhere",
+      "providers": {
+        "YouTube": [
+          "free"
+        ]
+      }
+    },
+    {
+      "key": "e",
+      "title": "Ads elsewhere",
+      "providers": {
+        "Joyn": [
+          "ads"
+        ]
+      }
+    },
+    {
+      "key": "f",
+      "title": "Rent",
+      "providers": {
+        "Apple TV Store": [
+          "rent"
+        ]
+      }
+    },
+    {
+      "key": "g",
+      "title": "Rent and buy",
+      "providers": {
+        "Apple TV Store": [
+          "rent",
+          "buy"
+        ],
+        "Google Play": [
+          "buy"
+        ]
+      }
+    }
+  ],
+  "unavailable": [
+    {
+      "key": "h",
+      "title": "Buy only",
+      "providers": {
+        "Google Play": [
+          "buy"
+        ]
+      }
+    },
+    {
+      "key": "i",
+      "title": "Buy only, home release ahead",
+      "providers": {
+        "Google Play": [
+          "buy"
+        ]
+      },
+      "home_date": "2027-01-01"
+    },
+    {
+      "key": "j",
+      "title": "No offer",
+      "providers": {}
+    },
+    {
+      "key": "k",
+      "title": "Coming soon",
+      "providers": {},
+      "cinema_date": "2027-02-01"
+    }
+  ],
+  "expected": {
+    "watchlist": 9,
+    "covered": 2,
+    "rent_only": 2,
+    "not_on_your_services": 5,
+    "coming_soon": 2
+  }
+}
