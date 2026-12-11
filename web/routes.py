@@ -267,7 +267,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             }
         s = active_settings(settings)
         lang = active_language(settings)
-        sync_state, sync_text = sync_status(store, s.country, s.profile_id, time.time(), lang)
+        sync_state, sync_text, sync_short = sync_status(store, s.country, s.profile_id, time.time(), lang)
         # Cloudflare names the visitor's country; a different one than the chosen gets a hint to switch.
         seen_in = request.headers.get("Cf-Ipcountry", "").strip().upper()
         return {
@@ -282,6 +282,7 @@ def register_routes(app: Flask, *, store: Store, settings: AppSettings, service:
             "header_countries": s.country_choices(),
             "sync_state": sync_state,
             "sync_text": sync_text,
+            "sync_short": sync_short,
             "profiles": g.profiles,
             "is_admin": g.get("admin", True),  # a friend in login mode does not see the admin's links
             "visitor_country": seen_in if config.valid_country(seen_in) and seen_in != s.country else "",

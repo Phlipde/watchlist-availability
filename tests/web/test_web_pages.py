@@ -145,7 +145,10 @@ class TestHeader:
         store.update_job("other", status="complete")
         for path in ("/subscriptions", "/stats", "/settings"):
             html = client.get(path).get_data(as_text=True)
-            assert 'data-state="error"' in html and ">Last scan failed · data from 29 Nov<" in html, path
+            assert 'data-state="error"' in html and ">Last scan failed · synced " in html, path
+            assert 'aria-label="Last scan failed · synced ' in html and 'id="sync-short">Failed<' in html, (
+                path
+            )
         # Tonight and the watchlist write the words in the browser; the server only says the last run failed.
         for path in ("/", "/watchlist"):
             assert 'data-state="running" data-failed>' in client.get(path).get_data(as_text=True), path

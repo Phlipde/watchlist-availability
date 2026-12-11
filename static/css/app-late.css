@@ -596,3 +596,14 @@ p, .hint, .meta, li { text-wrap: pretty; }
 /* F12: ticking a genre moves no row. The chosen chips and "Any of / All of" sit under the list (film-filters.html), and
    "Reset genres" keeps its place in the head while hidden (Bootstrap hides [hidden] with !important). */
 #genre-reset[hidden] { display: block !important; visibility: hidden; }
+
+/* Scan status said once (critique F13, F15): the Tonight line drops its "synced ..." while the failure line above
+   says it; phones show the sync pill as the dot and one word (full words in its bubble and name), and leave the
+   page name out of the header where the page shows its own heading. */
+body:has(#state-banner:not([hidden])) .context-synced { display: none; }
+.sync-short { display: none; }
+@media (max-width: 800px) {
+  .app-header #sync-label { display: none; }
+  .app-header .sync-short { display: inline; }
+  body:has(h1.page-title) .app-header .header-page { display: none; }
+}

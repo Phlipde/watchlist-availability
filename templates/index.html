@@ -22,7 +22,9 @@
   <main>
   {% include "partials/header.html" %}
   <h1 class="visually-hidden">{{ t("Tonight") if view == "tonight" else t("Watchlist") }}</h1>
-    <div class="state-banner" id="state-banner" role="status" hidden><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long"></span><span class="state-short" id="state-short"></span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">{{ t("Scan again") }}</button><a class="film-link" id="state-link" href="/settings/data" hidden></a><button class="banner-close" id="state-dismiss" type="button" aria-label="{{ t('Dismiss') }}" title="{{ t('Dismiss for this session') }}"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
+    {% set banner = scan_banner or {} %}<div class="state-banner" id="state-banner" role="status"{% if not scan_banner %} hidden{% endif %}><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long">{{ banner.long }}</span><span class="state-short" id="state-short">{{ banner.short }}</span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">{{ t("Scan again") }}</button><a class="film-link" id="state-link" href="{{ banner.link or '/settings/data' }}"{% if not banner.link %} hidden{% endif %}>{{ banner.link_text }}</a><button class="banner-close" id="state-dismiss" type="button" aria-label="{{ t('Dismiss') }}" title="{{ t('Dismiss for this session') }}"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
+    {# Dismissed for this session (scan-flow.js): gone before the first paint, so nothing moves. #}
+    {% if scan_banner %}<script>if (sessionStorage.getItem('p{{ active_profile.id }}:scanBannerDismissed') === '1') document.getElementById('state-banner').hidden = true;</script>{% endif %}
     <div class="workspace">
       <section>
         {% if view == 'tonight' %}{% include "partials/tonight.html" %}{% endif %}
