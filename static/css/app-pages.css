@@ -180,7 +180,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px
 .coverage-bar .seg:hover, .coverage-bar .seg:focus-visible { filter: brightness(1.2); outline: none; }
 .coverage-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-small); }
 .key-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
-.cost-line { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 
 /* Rent only: a row of small posters. */
 .rent-row { margin-top: 28px; }
@@ -197,7 +196,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px
 @media (pointer: coarse) {
   #result-tools .btn, #result-tools .form-select, .tonight-controls .btn, .tonight-controls .form-select, .sync-toggle, .quick-chip, .chip, .view-tab, .drawer-step, .sheet-close { min-height: 44px; }
   .sync-toggle, .drawer-step { min-width: 44px; justify-content: center; }
-  .rec-actions .film-link, .banner-actions .film-link, .rent-head .film-link, .film-row-head .film-link, .services-group-head .film-link, .toast-bar .film-link, .cost-line .film-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .rec-actions .film-link, .banner-actions .film-link, .rent-head .film-link, .film-row-head .film-link, .services-group-head .film-link, .toast-bar .film-link, .sub-tools .film-link { display: inline-flex; align-items: center; min-height: 44px; }
   .settings-group > summary, .bars-more > summary, .only-here summary, .stats-details > summary { display: flex; align-items: center; min-height: 44px; }
   .service-row { min-height: 44px; }
   .coverage-bar .seg { position: relative; }
