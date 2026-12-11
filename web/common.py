@@ -7,7 +7,7 @@ from pathlib import Path
 from flask import abort, g, make_response, render_template, request
 from markupsafe import Markup, escape
 
-from watchlist_app import base, costs, i18n, matches, providers, scheduler, tmdb, validation
+from watchlist_app import base, costs, i18n, matches, providers, results, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -314,6 +314,13 @@ def active_language(settings: AppSettings) -> str:
         chosen = active_settings(settings).language if g.get("profile_id") is not None else ""
         g.language = chosen or i18n.pick_language(request.headers.get("Accept-Language"))
     return g.language
+
+
+def titled(films: list[dict], settings: AppSettings) -> list[dict]:
+    """The films under the titles the profile chose (Settings: "Film titles")."""
+    if active_settings(settings).film_titles != "local":
+        return films
+    return results.with_language_titles(films, active_language(settings))
 
 
 def request_language() -> str:

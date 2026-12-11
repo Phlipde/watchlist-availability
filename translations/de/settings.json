@@ -208,5 +208,10 @@
   "They show after the next scan.": "Sie erscheinen nach dem nächsten Abgleich.",
   "plural:Added {n} viewings": {"one": "{n} Sichtung hinzugefügt", "other": "{n} Sichtungen hinzugefügt"},
   "plural:{n} viewings got its day": {"one": "{n} Sichtung hat ein Datum bekommen", "other": "{n} Sichtungen haben ein Datum bekommen"},
-  "They are on the Seen page.": "Sie stehen auf der Seite Gesehen."
+  "They are on the Seen page.": "Sie stehen auf der Seite Gesehen.",
+  "Film titles": "Filmtitel",
+  "Original": "Original",
+  "In my language": "In meiner Sprache",
+  "In your language: the title TMDB has for the app's language, with the original one as a tooltip and in the details. Films get it with the next scan.": "In deiner Sprache: der Titel, den TMDB für die Sprache der App kennt, mit dem Originaltitel als Tooltip und in den Details. Filme bekommen ihn mit dem nächsten Scan.",
+  "Film titles must be original or local.": "Filmtitel müssen original oder lokal sein."
 }

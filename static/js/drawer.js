@@ -134,8 +134,8 @@ export function drawerHtml(film, ctx) {
   const poster = pictures.poster ? `<img class="film-hero-poster" src="${escapeHtml(pictures.poster)}" alt="${escapeHtml(t('Poster for {title}', {title: film.title}))}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
   // The same poster again as a blurred surface behind the head (one image request); no poster, no layer.
   const glow = pictures.poster ? `<div class="poster-glow" aria-hidden="true"><img src="${escapeHtml(pictures.poster)}" alt=""></div>` : '';
-  // The other names the film goes by: the original one and the one in the scanned country (German title for DE).
-  const otherTitles = [...new Set([film.local_title, film.original_title])].filter(other => other && other !== film.title);
+  // The other names the film goes by: the watchlist's (shown in the app language), the original one and the one in the scanned country (German title for DE).
+  const otherTitles = [...new Set([film.other_title, film.local_title, film.original_title])].filter(other => other && other !== film.title);
   const original = otherTitles.length ? `<p class="film-original-title">${otherTitles.map(escapeHtml).join(' · ')}</p>` : '';
   const hero = `<div class="film-hero${backdrop ? '' : ' no-backdrop'}">${backdrop}${play}</div><div class="film-hero-head">${poster}<div class="film-hero-text"><h2 class="film-hero-title${long ? ' is-long' : ''}" id="film-hero-title" title="${name}">${name}</h2>${original}<p class="film-modal-meta">${escapeHtml(metaLine(film, ctx.country, Date.now() / 1000))}</p></div></div>`;
 

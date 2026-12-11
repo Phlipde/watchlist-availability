@@ -39,6 +39,9 @@
         <label class="form-label" for="language-select">{{ t("Language of the app") }}</label>
         <select class="form-select w-auto" id="language-select" aria-describedby="language-hint">{% for code, name in languages.items() %}<option value="{{ code }}" lang="{{ code }}" {% if code == lang %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
         <p class="hint" id="language-hint">{{ t("Each profile has its own language. Until one is chosen, the browser's language is used. The page reloads after a change.") }}</p>
+        <label class="form-label" for="film-titles">{{ t("Film titles") }}</label>
+        <select class="form-select w-auto" id="film-titles" name="film_titles" aria-describedby="film-titles-hint"><option value="original" {% if settings.film_titles == "original" %}selected{% endif %}>{{ t("Original") }}</option><option value="local" {% if settings.film_titles == "local" %}selected{% endif %}>{{ t("In my language") }}</option></select>
+        <p class="hint" id="film-titles-hint">{{ t("In your language: the title TMDB has for the app's language, with the original one as a tooltip and in the details. Films get it with the next scan.") }}</p>
       </section>
 
       <section class="settings-section">

@@ -248,3 +248,22 @@ def test_tmdb_details_reach_the_film():
 def test_the_local_title_becomes_a_film_field():
     found = {**_found({"Netflix": {"flatrate"}}), "local_title": "Der Titel"}
     assert results.make_film(WatchlistEntry("Title", 2010), found, None).local_title == "Der Titel"
+
+
+def test_titles_per_app_language_come_from_the_country_titles():
+    found = {**_found({}), "details": {"titles": {"DE": "Der Titel", "FR": "Le Titre", "US": "Other"}}}
+    film = results.make_film(WatchlistEntry("Title", 2010), found, None)
+    assert film.titles == {"de": "Der Titel"}  # English is TMDB's own title; French is no app language
+
+
+def test_films_take_the_title_in_the_language_or_keep_theirs():
+    films = [
+        {"key": "1", "title": "Title", "titles": {"de": "Der Titel"}},
+        {"key": "2", "title": "Old scan"},  # saved before titles existed: kept as it is
+        {"key": "3", "title": "Same", "titles": {"de": "Same"}},
+    ]
+    shown = results.with_language_titles(films, "de")
+    assert shown[0] == {**films[0], "title": "Der Titel", "other_title": "Title"}
+    assert shown[1:] == films[1:]
+    assert results.with_language_titles(films, "pl") == films
+    assert films[0]["title"] == "Title"  # the stored films are not changed

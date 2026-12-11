@@ -25,7 +25,9 @@ function runtimeSpoken(minutes) {
 }
 
 function filmLink(film, key, pageHref, className = 'film-open') {
-  return `<a class="${className}" href="${escapeHtml(filmHref(pageHref, key))}" data-key="${escapeHtml(key)}" title="${escapeHtml(film.title)}">${escapeHtml(film.title)}</a>`;
+  // A title shown in the app language carries the watchlist's one as a tooltip bubble (icons.js) instead.
+  const tip = film.other_title ? `data-tip="${escapeHtml(film.other_title)}" aria-label="${escapeHtml(`${film.title} (${film.other_title})`)}"` : `title="${escapeHtml(film.title)}"`;
+  return `<a class="${className}" href="${escapeHtml(filmHref(pageHref, key))}" data-key="${escapeHtml(key)}" ${tip}>${escapeHtml(film.title)}</a>`;
 }
 
 // The one line under a card: the logo of the best way and what it is in words, "+N" for the other services.
