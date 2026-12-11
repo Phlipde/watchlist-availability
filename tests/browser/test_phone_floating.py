@@ -1,4 +1,4 @@
-"""Browser tests: phone floating buttons share one row and cover nothing; genre rows stay put (F11, F12)."""
+"""Browser tests: phone floating buttons form one column, cover nothing (F7, F11); genre rows stay (F12)."""
 
 import pytest
 
@@ -44,7 +44,7 @@ def open_page(app_server, page, path):
     ("path", "fab", "name"),
     [("/watchlist", "#tools-toggle", "Filters"), ("/", "#decide-open", "Help me decide")],
 )
-def test_back_to_top_sits_beside_the_folded_floating_button(app_server, page, path, fab, name):
+def test_back_to_top_sits_above_the_folded_floating_button(app_server, page, path, fab, name):
     expect = playwright_api.expect
     page.emulate_media(reduced_motion="reduce")  # no transition: the boxes are final at once
     open_page(app_server, page, path)
@@ -59,11 +59,9 @@ def test_back_to_top_sits_beside_the_folded_floating_button(app_server, page, pa
     expect(button).to_have_accessible_name(name)  # folded to its icon, the name stays
     top_box, fab_box = top.bounding_box(), button.bounding_box()
     assert 44 <= fab_box["width"] <= 46
-    assert top_box["x"] + top_box["width"] <= fab_box["x"]  # beside it, on its left, no overlap
-    assert (
-        abs((top_box["y"] + top_box["height"]) - (fab_box["y"] + fab_box["height"])) <= 1
-    )  # one bottom line
-    assert fab_box["x"] + fab_box["width"] > PHONE["width"] - 20  # the row sits bottom right
+    assert top_box["y"] + top_box["height"] <= fab_box["y"]  # above it, no overlap
+    assert abs((top_box["x"] + top_box["width"]) - (fab_box["x"] + fab_box["width"])) <= 1  # one right edge
+    assert fab_box["x"] + fab_box["width"] > PHONE["width"] - 20  # the column sits bottom right
     page.evaluate("scrollTo(0, 0)")
     page.wait_for_function(f"document.querySelector('{fab} .fab-label').getBoundingClientRect().width > 20")
 
@@ -103,7 +101,7 @@ def test_floating_buttons_leave_the_last_content_clear(app_server, page, path):
     for a in boxes:
         for b in boxes:
             if a is not b:
-                assert a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"]
+                assert a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"]
 
 
 def test_ticking_genres_in_the_phone_sheet_moves_no_row(app_server, page):
@@ -123,3 +121,59 @@ def test_ticking_genres_in_the_phone_sheet_moves_no_row(app_server, page):
         assert abs(after["y"] - before["y"]) <= 1, (index, before, after)
     expect(page.locator("#genre-match")).to_be_visible()
     expect(page.locator("#genre-chosen .chip")).to_have_count(2)
+
+
+# Each target in view, at every scroll step, is what a tap at its centre hits: no floating button on top (F7).
+COVERED = """selector => {
+  const hits = [];
+  for (const el of document.querySelectorAll(selector)) {
+    const box = el.getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+    if (!box.width || y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
+    const top = document.elementFromPoint(x, y);
+    if (top && top !== el && !el.contains(top) && top.closest('.to-top, .decide-actions, .phone-filters'))
+      hits.push([Math.round(x), Math.round(y), top.className]);
+  }
+  return hits;
+}"""
+# The fake watchlist has one film on the subscribed service: twelve copies fill both grid columns.
+MORE_CARDS = """() => {
+  const card = document.querySelector('#results .films article.film');
+  for (let n = 0; n < 11; n += 1) card.after(card.cloneNode(true));
+}"""
+
+
+@pytest.mark.parametrize(
+    ("path", "target"),
+    [
+        ("/", "#tonight-rows .film-row-head .film-link"),
+        ("/watchlist", "#results .films .poster .favorite"),
+        ("/watchlist#compact", "#results .films .poster .favorite"),
+        ("/stats", ".bars li .bar-value"),
+    ],
+)
+def test_floating_buttons_cover_no_control_while_scrolling(app_server, browser, path, target):
+    expect = playwright_api.expect
+    app_server["settings"].update({"subscriptions": ["Netflix", "Arte"]})  # Tonight gets linked rows
+    context = browser.new_context(service_workers="block", has_touch=True, is_mobile=True, viewport=PHONE)
+    page = context.new_page()
+    try:
+        page.emulate_media(reduced_motion="reduce")
+        if path.endswith("#compact"):
+            page.add_init_script("localStorage.setItem('p1:viewMode', 'compact')")
+        open_watchlist(page, app_server["url"] + "/watchlist")  # the first scan, which Tonight and Stats need
+        if path != "/watchlist#compact":
+            page.goto(app_server["url"] + path)
+        expect(page.locator(target).first).to_be_attached(timeout=15000)
+        if path.startswith("/watchlist"):
+            page.evaluate(MORE_CARDS)
+        # Room above, so every target passes the floating buttons, with back-to-top shown and without.
+        page.evaluate(SPACER.replace("3000px", "1800px"))
+        height = page.evaluate("document.documentElement.scrollHeight - innerHeight")
+        covered = []
+        for y in range(0, height + 20, 20):
+            page.evaluate(f"scrollTo(0, {y})")
+            covered += page.evaluate(COVERED, target)
+        assert covered == [], covered
+    finally:
+        context.close()
