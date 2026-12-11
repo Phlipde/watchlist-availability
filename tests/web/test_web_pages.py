@@ -392,3 +392,10 @@ def test_settings_say_where_a_letterboxd_name_comes_from(client, settings):
     field = html.split('id="letterboxd-username"')[1].split(">")[0]
     assert 'value=""' in field and 'placeholder="from_env (from server config)"' in field
     assert "TMDB_API_KEY" in html.split('id="advanced"')[1]  # developer words sit under Advanced
+
+
+def test_saving_another_setting_keeps_the_server_letterboxd_name(settings):
+    # The page sends every field; the empty name field must not hide the .env name.
+    settings._defaults = replace(settings._defaults, letterboxd_username="from_env")
+    settings.update({"letterboxd_username": "", "country": "DE"})
+    assert settings.letterboxd_username == "from_env" and settings.letterboxd_username_from_env

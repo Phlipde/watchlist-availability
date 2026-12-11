@@ -45,7 +45,7 @@ class AppSettings:
             return self._store.get_profile_setting(key, profile_id=self.profile_id)
         return self._store.get_setting(key)
 
-    def _set(self, key: str, value: str) -> None:
+    def _set(self, key: str, value: str | None) -> None:
         if is_profile_setting(key):
             self._store.set_profile_setting(key, value, profile_id=self.profile_id)
         else:
@@ -367,4 +367,5 @@ class AppSettings:
                 costs.clean_costs(changes["costs"], set(own))
             )
         for key, value in validated.items():
-            self._set(key, value)
+            # an empty name means "none of my own": NULL lets profile 1 fall back to the .env name
+            self._set(key, None if key == "letterboxd_username" and not value else value)
