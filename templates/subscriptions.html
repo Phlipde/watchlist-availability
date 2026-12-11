@@ -104,7 +104,7 @@
     </section>
     {% endif %}
     {# Add and the full list sit with the table they change, not above the answer. #}
-    <div class="sub-head"><h2 id="services-heading">{{ t('Your services') }}</h2><span class="sub-tools"><button class="btn btn-sm btn-outline-secondary add-service" id="add-service" type="button"><i class="ti ti-plus" aria-hidden="true"></i> {{ t('Add service') }}</button> <a class="film-link" href="/settings/services">{{ t('All services') }}</a></span></div>
+    <div class="sub-head"><h2 id="services-heading">{{ t('Your services') }}</h2><span class="sub-tools"><button class="btn btn-sm btn-outline-secondary add-service" id="add-service" type="button"><i class="ti ti-plus" aria-hidden="true"></i> {{ t('Add service') }}</button>{% if costs.services or costs.free_block or costs.free_empty %} <a class="film-link" href="/settings/services">{{ t('All services') }}</a>{% endif %}</span></div>
     {% if costs.services or costs.free_block or costs.free_empty %}
     {% if costs.services %}
     <div class="table-scroll">
@@ -137,7 +137,7 @@
           </tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th scope="row" colspan="2">{{ t('Total') }} <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-empty"{% if costs.monthly_total %} hidden{% endif %}>{{ t('Enter a price to see the total.') }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></th><td colspan="7"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
+        <tfoot><tr><th scope="row" colspan="6">{{ t('Total') }} <span class="totals" id="totals"{% if not costs.monthly_total %} hidden{% endif %}>{{ t('{amount} / month', amount=money(costs.monthly_total, id='total-month')) }} · {{ t('{amount} / year', amount=money(costs.yearly_total, id='total-year')) }}</span> <span class="hint" id="total-empty"{% if costs.monthly_total %} hidden{% endif %}>{{ t('Enter a price to see the total.') }}</span> <span class="hint" id="total-unpriced"{% if not costs.unpriced %} hidden{% endif %}>({{ t('{n} without price', n=costs.unpriced) }})</span></th><td colspan="3"><span class="feedback" id="save-state" role="status"></span></td></tr></tfoot>
       </table>
     </div>
     <details class="terms">

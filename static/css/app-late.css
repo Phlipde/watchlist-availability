@@ -640,3 +640,17 @@ h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
 .sub-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .sub-more .insights { margin-top: 6px; }
 @media (pointer: coarse) { #subscriptions-page :is(.terms, .sub-more) > summary { display: flex; align-items: center; min-height: 44px; } }
+/* Polish: toggle chips are drawn only by their border, so it meets 3:1 on the page and in dialogs (--line-field was ~2:1). */
+.quick-chip:not([aria-pressed="true"]), .chip:not([aria-pressed="true"]), .decide-option input:not(:checked) + span { border-color: var(--line-toggle); }
+.quick-chip:not([aria-pressed="true"]):hover, .chip:not([aria-pressed="true"]):hover, .decide-option input:not(:checked) + span:hover { border-color: var(--line-hover); }
+/* Polish: 44px targets under coarse pointers for the stand-alone controls that were still 16-40px tall. */
+@media (pointer: coarse) {
+  :is(.sub-more, .terms, .overlap, .candidate-details, .only-here) > summary { min-height: 44px; padding-top: 12px; }
+  .cancel-sub, .stats-all, .service-open { display: inline-flex; align-items: center; min-height: 44px; }
+  main.page :is(.form-control, .form-select):not([type=range]) { min-height: 44px; }
+}
+/* Stats: Tabler's .empty component centred "Nothing yet."/"No data yet." with 3rem padding; a "Show all" under an empty list led nowhere. */
+.stats-section .empty { display: block; height: auto; margin: 0; padding: 0; text-align: left; }
+.stats-list:has(> .empty) .stats-all { display: none; }
+/* Stats: a section's intro line sat flush against the cards, tabs or note under it. */
+.stats-section > h2 + .hint { margin-bottom: 12px; }

@@ -180,7 +180,7 @@ summary.offer-heading { cursor: pointer; }
 /* On a phone the main button stays in reach: the lower 20 % of the sheet is off screen until it is pulled up. */
 @media (max-width: 800px) {
   .film-modal-body { display: flex; flex-direction: column; }  /* sticky needs a flex or block parent, not a grid area */
-  .film-modal-primary { position: sticky; bottom: calc(20dvh + 8px); z-index: 2; box-shadow: 0 0 0 6px var(--surface-raised); }
+  .film-modal-primary { position: sticky; bottom: calc(20dvh + 8px); z-index: 2; box-shadow: var(--shadow-raised); }
   .film-modal-primary:not(.btn-accent) { background-color: var(--surface-2); }  /* opaque: the tonal fill would let the text below show through */
   #film-details-modal.is-full .film-modal-primary { bottom: calc(8px + env(safe-area-inset-bottom)); }
 }

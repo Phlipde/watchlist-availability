@@ -114,6 +114,7 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
   const card = (title, body, note = '') => `<div class="stats-card"><h3>${esc(title)}</h3>${note ? `<p class="hint">${note}</p>` : ''}${body}</div>`;
   const decadeNote = o.unknownYears ? plural(o.unknownYears, {one: '{n} film without a confirmed release year is left out.', other: '{n} films without a confirmed release year are left out.'}, {n: number(o.unknownYears)}) : '';
   const keywords = stats.keywords.slice(0, 15);
+  const gapList = (title, list) => list.length ? `<h4 class="stats-sub">${title}</h4><ul class="plain-list">${gaps(list)}</ul>` : '';
   const gaps = list => list.map(item => `<li><a href="/watchlist?film=${encodeURIComponent(item.film.key)}">${esc(item.film.title)}</a> <span class="muted">${ratingsOf(item.film).map(ratingText).join(' · ')}</span></li>`).join('');
   // The tiles count the watchlist (released films); these charts add the films coming soon.
   const onList = o.total - o.comingSoon;
@@ -129,7 +130,7 @@ export function distribution(stats, {nameOfLanguage, nameOfCountry, ageNote}) {
       ${card(t('Letterboxd rating'), histogram(stats.ratingHistogram, {unit: value => value.toFixed(2), hrefOf: bin => anyService({rating: `lb:${bin.from}`})}), stats.withoutRating ? plural(stats.withoutRating, {one: '{n} film without a rating is not counted.', other: '{n} films without a rating are not counted.'}, {n: number(stats.withoutRating)}) : '')}
       ${card(t('Age rating'), bars(stats.ageRatings, o.total, {hrefOf: name => anyService({ages: name})}), ageNote)}
       ${card(t('Language and country'), `${sentence(stats.languages, o.total, nameOfLanguage, code => anyService({lang: code}))}${sentence(stats.countries, o.total, nameOfCountry, code => anyService({origin: code}))}`)}
-      ${card(t('Critics against crowd'), `<p class="hint">${t('Letterboxd compared with TMDB, both out of 10.')}</p><h4 class="stats-sub">${t('Letterboxd likes more')}</h4><ul class="plain-list">${gaps(stats.ratingGap.positive)}</ul><h4 class="stats-sub">${t('TMDB likes more')}</h4><ul class="plain-list">${gaps(stats.ratingGap.negative)}</ul>`)}
+      ${card(t('Critics against crowd'), `<p class="hint">${t('Letterboxd compared with TMDB, both out of 10.')}</p>${(gapList(t('Letterboxd likes more'), stats.ratingGap.positive) + gapList(t('TMDB likes more'), stats.ratingGap.negative)) || `<p class="empty">${t('No data yet.')}</p>`}`)}
     </div>
     ${keywords.length ? `<details class="bars-more"><summary>${t('Keywords')}</summary><ul class="tag-cloud">${keywords.map(([word, count]) => `<li><a href="${esc(anyService({keyword: word}))}">${esc(word)} <span class="muted">${count}</span></a></li>`).join('')}</ul></details>` : ''}`);
 }
