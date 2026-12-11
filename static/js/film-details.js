@@ -5,22 +5,29 @@ import {similarOnServices} from './similar.js';
 import {favoriteFields, filmHref} from './rendering.js';
 import {filmKey} from './filtering.js';
 import {abroadHtml, abroadRows, countryCount, filterFlags, freeAbroadRows} from './abroad.js';
-import {abroadSummary, drawerHtml, historyHtml, seriesOrder} from './drawer.js';
+import {abroadSummary, drawerHtml, heroImages, historyHtml, seriesOrder} from './drawer.js';
+import {createPreloader} from './preload.js';
 import {addToWatchlist, removeFromWatchlist} from './own-list.js';
 import {addSeen, removeSeen, today} from './seen.js';
 
 export function createFilmDetails({state, results, imageBaseUrl, openModal, modalOpeners, setDrawerKey, watchedKeys, hiddenKeys, includedOn, upcomingText, toggleFavorite, updateFavoriteField, setCompared, showToast, renderFilms, reloadLatest = async () => {}, together = () => null}) {
   const pageTitle = document.title;
+  // JSON, or null when the answer is not ok; an answer preloaded on hover is used when there is one (preload.js).
+  const fetchJson = url => fetch(url).then(response => (response.ok ? response.json() : null));
+  const saveData = Boolean(navigator.connection?.saveData);
+  const preload = createPreloader({fetchJson, saveData});
+  const loadJson = async url => (await preload.take(url)) || fetchJson(url);
+  const historyUrl = key => `/api/changes/${encodeURIComponent(key)}`;
+  const countriesUrl = tmdbId => `/api/films/${encodeURIComponent(tmdbId)}/countries`;
   // "Availability history (n)": the film's stored changes, folded, from one event on; the drawer may show another film by then.
   async function showHistory(key) {
     let events;
     try {
-      const response = await fetch(`/api/changes/${encodeURIComponent(key)}`);
-      if (!response.ok) return;
-      events = await response.json();
+      events = await loadJson(historyUrl(key));
     } catch {
       return;
     }
+    if (!events) return;
     const target = document.getElementById('film-history');
     if (!target || target.dataset.key !== key) return;
     target.innerHTML = historyHtml(events, Date.now() / 1000);
@@ -30,12 +37,11 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   async function showElsewhere(tmdbId, key, own) {
     let byCountry;
     try {
-      const response = await fetch(`/api/films/${encodeURIComponent(tmdbId)}/countries`);
-      if (!response.ok) return;
-      byCountry = await response.json();
+      byCountry = await loadJson(countriesUrl(tmdbId));
     } catch {
       return;
     }
+    if (!byCountry) return;
     const target = document.getElementById('film-abroad');
     // The dialog may show another film by now.
     if (!target || document.getElementById('modal-favorite-fields')?.dataset.key !== key) return;
@@ -91,12 +97,28 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
   const backStack = [];
   let shownKey = null;
   const outside = new Map();  // key -> film, filled by showOutsideFilm
+  const findFilm = (key, mode = together()) => [...state.films, ...state.unavailable].find(item => filmKey(item) === key) || mode?.films.find(item => filmKey(item) === key);
+  // Hover, focus or a touch on a card: fetch what the open drawer waits for, and warm its first pictures (not with saveData).
+  const warmedPictures = new Set();
+  let lastWarmed = null;
+  function warm(event) {
+    const key = event.target.closest?.('#results article.film[data-key], #results tr[data-key], #tonight-rows article.film[data-key]')?.dataset.key;
+    if (!key || key === lastWarmed || saveData) return;
+    lastWarmed = key;
+    const film = findFilm(key);
+    if (!film) return;
+    preload.want([...(film.tmdb_id ? [countriesUrl(film.tmdb_id)] : []), historyUrl(key)]);
+    if (warmedPictures.has(key) || warmedPictures.size >= 30) return;
+    warmedPictures.add(key);
+    for (const src of Object.values(heroImages(film, imageBaseUrl))) if (src) new Image().src = src;
+  }
+  ['pointerover', 'focusin', 'pointerdown'].forEach(type => document.addEventListener(type, warm, {passive: true}));
   // how: 'jump' (a film picked inside the drawer), 'back' (the back button), 'stay' (the same film redrawn) or ''.
   function showFilmDetails(key, opener = document.activeElement, how = '') {
     // Together on Tonight (tonight-page.js): the partners' films too, the members' services, whose each one is.
     const mode = together();
     const all = [...state.films, ...state.unavailable];
-    const listed = all.find(item => filmKey(item) === key) || mode?.films.find(item => filmKey(item) === key);
+    const listed = findFilm(key, mode);
     // A film from the search dialog that is not on the watchlist: no address, no actions, no paging.
     const film = listed || outside.get(key);
     if (!film) return;
@@ -107,6 +129,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
     if (how === 'jump' && detailsOpen && shownKey && shownKey !== key) backStack.push(shownKey);
     else if (how !== 'back' && how !== 'stay') backStack.length = 0;
     shownKey = key;
+    lastWarmed = null;  // its preloaded answers are used up: the next hover loads them again
     const backFilm = backStack.length ? [...all, ...(mode?.films || [])].find(item => filmKey(item) === backStack.at(-1)) : null;
     document.getElementById('film-details-title').textContent = film.title;
     document.title = `${film.title} · ${pageTitle}`;  // the tab names the open film
