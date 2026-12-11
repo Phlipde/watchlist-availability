@@ -380,15 +380,5 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     decideDialog.showModal();
     startVote();
   }
-  // Phones: the floating "Help me decide" shrinks to its dice while you scroll down (it covered posters) and
-  // grows back when you scroll up or reach the top. The CSS only acts on it under 800px.
-  const fab = document.querySelector('.view-tonight .decide-actions');
-  let lastY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (Math.abs(y - lastY) < 8) return;
-    fab?.classList.toggle('is-compact', y > lastY && y > 120);
-    lastY = y;
-  }, {passive: true});
   return {renderTonightPage, togetherMode};
 }

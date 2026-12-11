@@ -21,10 +21,10 @@
           <details class="filter-pop" id="genre-pop"><summary class="filter-button">{{ t("Genre") }} <span class="filter-value" id="genre-summary"></span></summary><div class="filter-menu genre-menu" id="genre-menu">
             <div class="menu-head"><span class="menu-group">{{ t("Genre") }}</span><button class="film-link" type="button" id="genre-reset" hidden>{{ t("Reset genres") }}</button></div>
             <input class="form-control form-control-sm" id="genre-search" type="search" placeholder="{{ t('Find a genre…') }}" aria-label="{{ t('Find a genre') }}">
-            <div class="chip-group genre-chosen" id="genre-chosen" role="group" aria-label="{{ t('Chosen genres') }}"></div>
-            <div class="segmented genre-match" id="genre-match" role="radiogroup" aria-label="{{ t('Films with') }}" hidden><label><input type="radio" name="genre-match" value="any" checked><span>{{ t("Any of them") }}</span></label><label><input type="radio" name="genre-match" value="all"><span>{{ t("All of them") }}</span></label></div>
             <input type="hidden" id="genre-mode" value="any" data-default="any">
-            <p class="hint"><span class="hint-mouse">{{ t("Alt-click or “No” excludes a genre.") }}</span><span class="hint-touch">{{ t("Tap “No” to exclude a genre.") }}</span></p><div id="genre-list"></div></div></details>
+            <p class="hint"><span class="hint-mouse">{{ t("Alt-click or “No” excludes a genre.") }}</span><span class="hint-touch">{{ t("Tap “No” to exclude a genre.") }}</span></p><div id="genre-list"></div>
+            <div class="chip-group genre-chosen" id="genre-chosen" role="group" aria-label="{{ t('Chosen genres') }}"></div>
+            <div class="segmented genre-match" id="genre-match" role="radiogroup" aria-label="{{ t('Films with') }}" hidden><label><input type="radio" name="genre-match" value="any" checked><span>{{ t("Any of them") }}</span></label><label><input type="radio" name="genre-match" value="all"><span>{{ t("All of them") }}</span></label></div></div></details>
           <input type="hidden" id="runtime-filter" value="0" data-default="0"><input type="hidden" id="runtime-min" value="0" data-default="0">
           <details class="filter-pop" id="runtime-pop"><summary class="filter-button">{{ t("Runtime") }} <span class="filter-value" id="runtime-summary"></span></summary><div class="filter-menu range-menu runtime-menu">
             <div class="menu-head"><span class="menu-group">{{ t("Runtime in minutes") }}</span><button class="film-link" type="button" id="runtime-reset" hidden>{{ t("Reset runtime") }}</button></div>

@@ -78,8 +78,8 @@ def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
     # /seen loads header.js, the film pages load app.js: both bring the button.
     for width, side, path in (
         (1280, "right", "/watchlist"),
-        (390, "left", "/watchlist"),
-        (390, "left", "/seen"),
+        (390, "right", "/watchlist"),
+        (390, "right", "/seen"),
     ):
         page.set_viewport_size({"width": width, "height": 700})
         page.goto(app_server["url"] + path)
@@ -92,7 +92,7 @@ def test_back_to_top_shows_far_down_and_takes_the_page_up(app_server, page):
         page.evaluate("scrollTo(0, 1500)")
         expect(button).to_be_visible()
         box = button.bounding_box()
-        assert (box["x"] > width / 2) == (side == "right")  # phones: left, Filters and Tonight sit right
+        assert (box["x"] > width / 2) == (side == "right")  # phones too: beside Filters or Help me decide
         button.click()
         page.wait_for_function("scrollY === 0")
         expect(button).to_be_hidden()
