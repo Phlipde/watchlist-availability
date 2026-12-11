@@ -261,3 +261,25 @@ def test_phone_saved_table_view_falls_back_to_grid(app_server, browser):
     expect(page.locator("#results article.film").first).to_be_visible(timeout=15000)
     assert page.locator("#results table").count() == 0
     context.close()
+
+
+def test_phone_header_says_the_sync_state_in_one_word_and_no_page_name_beside_a_heading(app_server, browser):
+    expect = playwright_api.expect
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    )
+    page = context.new_page()
+    page.goto(f"{app_server['url']}/subscriptions")
+    toggle = page.locator("#sync-toggle")
+    full = page.locator("#sync-label").inner_text()
+    # The dot and one word; the full words are the bubble and the name.
+    expect(page.locator("#sync-label")).to_be_hidden()
+    expect(page.locator("#sync-short")).to_have_text(
+        re.compile("^(Synced|Out of date|Failed|Not synced yet)$")
+    )
+    expect(toggle).to_have_attribute("data-tip", full)
+    expect(toggle).to_have_attribute("aria-label", full)
+    # The page's own heading names it; the header does not repeat it.
+    expect(page.locator("h1.page-title")).to_be_visible()
+    expect(page.locator(".app-header .header-page")).to_be_hidden()
+    context.close()
