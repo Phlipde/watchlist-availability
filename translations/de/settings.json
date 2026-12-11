@@ -208,5 +208,7 @@
   "They show after the next scan.": "Sie erscheinen nach dem nächsten Abgleich.",
   "plural:Added {n} viewings": {"one": "{n} Sichtung hinzugefügt", "other": "{n} Sichtungen hinzugefügt"},
   "plural:{n} viewings got its day": {"one": "{n} Sichtung hat ein Datum bekommen", "other": "{n} Sichtungen haben ein Datum bekommen"},
-  "They are on the Seen page.": "Sie stehen auf der Seite Gesehen."
+  "They are on the Seen page.": "Sie stehen auf der Seite Gesehen.",
+  "{n}× · last {last}, first {first}": "{n}× · zuletzt {last}, zuerst {first}",
+  "across all profiles": "in allen Profilen"
 }

@@ -109,6 +109,13 @@ def scan_problem(message: str, lang: str = "en") -> dict:
             "Check the key in Settings.",
         )
         link = "/settings#tmdb"
+    elif "watchlist*.csv" in text or "add your letterboxd username" in text:
+        words = (
+            "No watchlist to read",
+            "No Letterboxd name is set and no watchlist export was found.",
+            "Add your Letterboxd name in Settings.",
+        )
+        link = "/settings#letterboxd-username"
     elif "letterboxd" in text or "watchlist" in text or "private" in text:
         words = (
             "Couldn't reach Letterboxd",
@@ -144,6 +151,34 @@ def scan_banner(message: str, created: float | None, now: float, lang: str = "en
 
 
 ERROR_DAYS = 7
+
+
+def error_groups(jobs: list[dict], now: float, lang: str = "en") -> list[dict]:
+    """The last days' failed scans with the same message folded into one row (jobs newest first).
+
+    The raw message can hold a server path: the page shows the plain words and keeps it under Details."""
+    groups: dict[tuple, dict] = {}
+    for job in jobs:
+        failed_run = job["status"] in ("error", "interrupted")
+        if job["started_at"] <= now - ERROR_DAYS * 86400 or not (failed_run or job["failed"]):
+            continue
+        key = (job["status"], job["message"] if failed_run else "")
+        group = groups.get(key)
+        if group is None:
+            groups[key] = {
+                "count": 1,
+                "ago": ago_text(now - job["started_at"], lang),
+                "first_ago": "",
+                "status": job["status"],
+                "status_text": status_word(job["status"], lang),
+                "message": i18n.t(job["message"], lang) if failed_run else "",
+                "problem": scan_problem(job["message"], lang) if failed_run else None,
+                "failed": job["failed"],
+            }
+        else:
+            group["count"] += 1
+            group["first_ago"] = ago_text(now - job["started_at"], lang)
+    return list(groups.values())
 
 
 def _syncs(
@@ -236,18 +271,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             now,
             lang,
         ),
-        "errors": [
-            {
-                "ago": ago_text(now - job["started_at"], lang),
-                "status": job["status"],
-                "status_text": status_word(job["status"], lang),
-                "message": i18n.t(job["message"], lang),
-                "failed": job["failed"],
-            }
-            for job in all_jobs
-            if job["started_at"] > now - ERROR_DAYS * 86400
-            and (job["status"] in ("error", "interrupted") or job["failed"])
-        ],
+        "errors": error_groups(all_jobs, now, lang),
         "base": base.base_counts(latest, to_check_count(store, latest)),
         "provider_catalog": {
             "count": len(catalog),

@@ -208,5 +208,7 @@
   "They show after the next scan.": "Pojawią się po następnym skanowaniu.",
   "plural:Added {n} viewings": {"one": "Dodano {n} seans", "few": "Dodano {n} seanse", "many": "Dodano {n} seansów", "other": "Dodano {n} seansu"},
   "plural:{n} viewings got its day": {"one": "{n} seans dostał datę", "few": "{n} seanse dostały datę", "many": "{n} seansów dostało datę", "other": "{n} seansu dostało datę"},
-  "They are on the Seen page.": "Są na stronie Obejrzane."
+  "They are on the Seen page.": "Są na stronie Obejrzane.",
+  "{n}× · last {last}, first {first}": "{n}× · ostatnio {last}, pierwszy raz {first}",
+  "across all profiles": "we wszystkich profilach"
 }
