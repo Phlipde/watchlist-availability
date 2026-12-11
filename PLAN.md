@@ -334,7 +334,7 @@ Offen aus der Kritik vom 2026-11-17 (25/40, Bericht in `.impeccable/critique/`):
 - [x] Favoriten-Stern sitzt neben „Details“ statt auf der Poster-Ecke.
 - [ ] Handy: „Wide view“ ausblenden; alle Bedienelemente oben statt im Daumenbereich; „Tonight“ beginnt erst rund 380 px weiter unten. → K1 und K3 Stand 2026-12-10: teilweise. „Wide view“ ist entfernt (K1, `static/js/app.js:450`); laut K1 steht die Seitenleiste am Handy weiter unten, und Tonight ist seit K3 eine eigene Seite.
 - [ ] Eigenes Gesicht: Schrift für Überschriften und Filmtitel, Poster als Fläche (z. B. unscharfer Hintergrund vom ersten Vorschlag), weniger umrandete Knöpfe (`/impeccable bolder` oder `/impeccable typeset`).
-- [ ] `graphify update .` lief in Git Bash nicht (`graphify` nicht im PATH); mit dem absoluten Pfad wie in den Hooks aufrufen.
+- [x] `graphify update .` lief in Git Bash nicht (`graphify` nicht im PATH); mit dem absoluten Pfad wie in den Hooks aufrufen. Stand 2026-12-11: erledigt, `graphify` liegt jetzt im PATH.
 - [x] Filmkarten sind hoch (Desktop rund 570 px, Handy rund 480 px). → Etappe 9l (der Titel übernimmt die Rolle von „Details“). Erledigt: Etappe 9l (alle Punkte dort sind [x]).
 - [x] (erledigt 2026-12-09: siehe Etappe K1) Notiz geht verloren, wenn ein Scan fertig wird, während man tippt (die Karten werden neu gezeichnet). → K1
 - [x] (erledigt 2026-12-09: Tonight ist seit K3 eine eigene Seite) Ein Film aus „Tonight“ steht im Raster noch einmal; vermutlich in Ordnung, nach einer Woche Nutzung entscheiden. → erledigt sich mit K3 (eigene Startseite)
