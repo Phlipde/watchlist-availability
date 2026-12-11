@@ -74,6 +74,7 @@ def test_price_is_saved_when_you_leave_the_field(app_server, page):
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     netflix = page.locator('tr[data-service="Netflix"]')
+    page.get_by_role("button", name="Enter the prices").first.click()  # empty fields wait for this
     netflix.locator('[name="price"]').fill("10,5")  # a comma is fine
     netflix.locator('[name="price"]').blur()
     expect(page.locator("#save-state")).to_have_text("Saved")
@@ -230,6 +231,7 @@ def test_service_drawer_saves_notes_and_splits_the_price(app_server, page):
     assert "Netflix" in app_server["store"].service_history("DE", profile_id=1)
     page.goto(f"{app_server['url']}/subscriptions")
     netflix = page.locator('tr[data-service="Netflix"]')
+    page.get_by_role("button", name="Enter the prices").first.click()
     netflix.locator('[name="price"]').fill("12")
     netflix.locator('[name="price"]').blur()
     expect(page.locator("#save-state")).to_have_text("Saved")
