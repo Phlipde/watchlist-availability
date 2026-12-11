@@ -98,6 +98,9 @@ def test_phone_worth_actions_sit_under_each_row_and_the_plan_starts_closed(app_s
     wait_complete(page, app_server["url"])
     page.goto(f"{app_server['url']}/subscriptions")
     expect = playwright_api.expect
+    # "Worth a month?" starts closed: the answer's "Try" rows come from the same list.
+    expect(page.locator("#worth-box")).not_to_have_attribute("open", "")
+    page.locator("#worth-box > summary").click()
     scroll = page.locator(".worth .table-scroll")
     assert scroll.evaluate("el => el.scrollWidth <= el.clientWidth")
     try_it = page.locator('tr[data-worth="MUBI"] .try-it')
@@ -117,6 +120,7 @@ def test_the_calendar_link_is_masked_and_copied_on_click(app_server, page):
     page.evaluate(
         "window.copied = null; navigator.clipboard.writeText = async text => { window.copied = text; }"
     )
+    page.get_by_text("Calendar with the subscription dates").click()
     assert "token=••••••" in page.locator("#subscriptions-page").inner_text()
     page.get_by_role("button", name="Copy calendar link").click()
     playwright_api.expect(page.locator(".copy-state").first).to_have_text("Copied")
@@ -127,7 +131,36 @@ def test_a_blocked_clipboard_shows_the_link_in_a_field(app_server, page):
     wait_complete(page, app_server["url"])
     page.goto(f"{app_server['url']}/subscriptions")
     page.evaluate("navigator.clipboard.writeText = async () => { throw new Error('blocked'); }; 0")
+    page.get_by_text("Calendar with the subscription dates").click()
     page.get_by_role("button", name="Copy calendar link").click()
     playwright_api.expect(page.locator(".copy-field")).to_have_value(
         __import__("re").compile(r"/calendar\.ics\?token=")
     )
+
+
+def test_phone_shows_the_answer_first_and_opens_the_rest_on_demand(app_server, page, monkeypatch):
+    expect = playwright_api.expect
+    monkeypatch.setitem(
+        conftest.BUNDLES[348], "providers", {"DE": {"MUBI": ["flatrate"], "Paramount Plus": ["flatrate"]}}
+    )
+    page.set_viewport_size({"width": 390, "height": 844})
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    # Right under the title comes the answer, in the first screen; no lead sentence or buttons above it.
+    first = page.locator("main > :is(section, p, div, details):visible").first
+    expect(first).to_have_class(re.compile(r"\banswer\b"))
+    box = page.locator(".answer").bounding_box()
+    assert box and box["y"] < 844 / 3
+    # The per-service shares, the calendar link, "Worth a month?" and the plan start closed and open on a tap.
+    for summary, inside in (
+        ("Share per service", page.locator(".insights")),
+        ("Calendar with the subscription dates", page.get_by_role("button", name="Copy calendar link")),
+        ("Worth a month?", page.locator('tr[data-worth="MUBI"] .worth-open')),
+        ("Plan", page.locator("#budget")),
+    ):
+        expect(inside).to_be_hidden()
+        page.locator("summary", has_text=summary).click()
+        expect(inside).to_be_visible()
+    # The month and year totals are said once, in the table.
+    expect(page.locator("#subscriptions-page")).not_to_contain_text("Which subscriptions are worth it")
+    assert page.locator(".cost-line").count() == 0
