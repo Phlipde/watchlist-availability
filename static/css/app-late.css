@@ -607,8 +607,7 @@ body:has(#state-banner:not([hidden])) .context-synced { display: none; }
   .app-header .sync-short { display: inline; }
   body:has(h1.page-title) .app-header .header-page { display: none; }
 }
-/* /subscriptions: the answer first, flat sections, one clear type scale (32 / 16 / 14). */
-#subscriptions-page .page-title { font-size: var(--fs-heading); }
+/* /subscriptions: the answer first, flat sections, one clear type scale (title 24, sections 16, rows and body 14). */
 #subscriptions-page h2 { margin: 32px 0 8px; padding: 0; border: 0; font: 600 var(--fs-text)/1.3 system-ui, sans-serif; }
 #subscriptions-page summary h2, #subscriptions-page .rent-head h2, #subscriptions-page .sub-head h2 { margin: 0; }
 #subscriptions-page .answer { margin: 0 0 8px; padding: 0; border: 0; background: none; }

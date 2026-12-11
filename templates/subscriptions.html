@@ -169,7 +169,7 @@
     <section class="worth" aria-labelledby="worth-heading">
       {# Closed at first: the answer's "Try" rows come from the same list. #}
       <details class="planner-box worth-box" id="worth-box">
-      <summary><h2 id="worth-heading">{{ t('Worth a month?') }} <span class="row-count">{{ costs.book|length }}</span></h2></summary>
+      <summary><h2 id="worth-heading">{{ t('Worth a month?') }}</h2></summary>
       <p class="hint">{{ t('Services you do not have, by the watchlist films none of your services has. Open a service to see what it would add.') }}</p>
       {% set any_fav = costs.book|selectattr('favorites')|list|length > 0 %}
       <div class="table-scroll"><table class="status-table worth-table">
