@@ -15,6 +15,20 @@ import {serviceLinksHtml} from './service-links.js';
 
 const filmCount = n => plural(n, {one: '{n} film', other: '{n} films'});
 const serviceCount = n => plural(n, {one: '{n} service', other: '{n} services'});
+// Poster as surface: a blurred copy of a poster already on the page behind a block. The same src, srcset and sizes
+// pick the same file, so no new request; no poster, no layer.
+function setGlow(id, from) {
+  const glow = document.getElementById(id);
+  if (!glow) return;
+  glow.replaceChildren();
+  glow.hidden = !from;
+  if (!from) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  for (const name of ['sizes', 'srcset', 'src']) if (from.getAttribute(name)) img.setAttribute(name, from.getAttribute(name));
+  glow.append(img);
+}
+const tonightGlow = () => setGlow('tonight-glow', document.querySelector('#tonight-rows .film img'));
 
 export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel, drawViews, ensureAbroad, abroadOnFor, abroadCandidates, abroadFor, abroadList, watchedKeys, hiddenKeys, includedOn, applyTonightRoving, showFilmDetails, showToast, detailsOpener}) {
   // Only "Fits tonight" is left on the page; older saved chips (moods, "Free only", ...) would filter with no way off.
@@ -146,7 +160,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
     showTogetherControls(togetherOn);
     document.querySelectorAll('.quick-chip').forEach(chip => chip.setAttribute('aria-pressed', String(tonightChips.has(chip.dataset.chip))));
     const context = {imageBaseUrl, providerLogos: window.WATCHLIST_CONFIG.providerLogos, logoBaseUrl: window.WATCHLIST_CONFIG.logoBaseUrl, selected: state.selected, favorites: state.favorites, compareKeys: state.compareKeys, greyKeys: new Set(), favoritesOnly: false, pageHref: location.href, country: document.getElementById('country-select').value, countryName: code => regionLabel.of(code) || code, abroadFor, abroadList, endsFrom: new Date().getHours() >= 17 ? Date.now() / 1000 : 0};  // from 17:00 the cards say when the film would end
-    if (togetherOn) { renderTogether({...context, abroadList: () => []}); startPendingVote(); return; }
+    if (togetherOn) { renderTogether({...context, abroadList: () => []}); tonightGlow(); startPendingVote(); return; }
     const {rows, available} = tonightRows(state.films, {services: state.selected, favorites: state.favorites, skip: new Set([...watchedKeys(), ...hiddenKeys()]), chips: tonightChips, now: Date.now() / 1000, tonightEnd});
     tonightAvailable = available;
     // With the abroad switch on (remembered in this browser) a last row lists what your services have abroad.
@@ -180,6 +194,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       || (state.films.length ? `<p class="empty">${escapeHtml(t('No film fits. Tick more services or turn a quick filter off.'))}</p>`
         : `<p class="empty">${escapeHtml(t('No films yet. They appear here once your watchlist has synced.'))}</p>`);
     applyTonightRoving();
+    tonightGlow();
     watchRows(more, draw);
     document.getElementById('tonight-gone').hidden = gone.length === 0;
     document.getElementById('tonight-gone-count').textContent = gone.length;
@@ -289,6 +304,7 @@ export function createTonightPage({state, imageBaseUrl, view: VIEW, regionLabel,
       const thumb = film.poster_path ? `<img class="search-thumb" src="${escapeHtml(imageBaseUrl.replace('/w500', '/w92') + film.poster_path)}" alt="" loading="lazy">` : '<span class="search-thumb is-empty" aria-hidden="true"><i class="ti ti-movie"></i></span>';
       return `<li><button class="decide-film" type="button" data-key="${escapeHtml(filmKey(film))}">${thumb}<span class="decide-text"><span class="decide-title">${title}</span><span class="decide-meta">${facts}${where}</span>${notes ? `<span class="decide-reason">${escapeHtml(notes)}</span>` : ''}</span></button></li>`;
     }).join('');
+    setGlow('decide-glow', document.querySelector('#decide-films li:first-child .search-thumb[src]'));
     (document.querySelector('#decide-films .decide-film') || document.getElementById('decide-back')).focus();
   }
   function showDecideForm() {

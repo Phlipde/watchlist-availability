@@ -607,3 +607,19 @@ body:has(#state-banner:not([hidden])) .context-synced { display: none; }
   .app-header .sync-short { display: inline; }
   body:has(h1.page-title) .app-header .header-page { display: none; }
 }
+/* Type: the system face with its own steps. Body 14, sub heads 16 (set apart by weight), section heads 20,
+   page titles 32; headings and film titles a little heavier and tighter than the body, numbers in even columns. */
+.page-title { font-size: var(--fs-heading); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+h2.h4 { font-size: var(--fs-title); font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
+h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
+.film-title, .tonight-title, .decide-title, .film-row-head h2 { font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+.film-hero-title { letter-spacing: -0.02em; text-wrap: balance; }
+.film-modal-meta, .tonight-meta, .decide-meta, .context-line, td { font-variant-numeric: tabular-nums; }
+
+/* Poster as surface on Tonight and in "Help me decide": the first film's poster (the image already loaded), blurred
+   and darkened behind the top. Soft on every edge, so no hard side line inside the page padding. */
+.tonight-page { position: relative; }
+.tonight-glow { inset: -8px 0 auto; height: 420px; -webkit-mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); }
+.decide-result { position: relative; isolation: isolate; }
+.decide-glow { inset: -16px -16px auto; height: 320px; -webkit-mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); mask: radial-gradient(farthest-side at 50% 0, black 30%, transparent); }
+.decide-film { background: color-mix(in oklch, var(--surface-2) 72%, transparent); }
