@@ -514,17 +514,16 @@ p, .hint, .meta, li { text-wrap: pretty; }
 .search-close-x { display: none; font-size: 1.25rem; }
 @media (pointer: coarse), (max-width: 575.98px) { .search-close { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; color: var(--text); } .search-close-key { display: none; } .search-close-x { display: inline; } }
 
-/* Back to top: bottom right on wide screens; on phones bottom right above the tab bar, above Filters or Help me decide. */
+/* Back to top: bottom right on wide screens; on phones bottom right above the tab bar, beside Filters or Help me decide. */
 .to-top { position: fixed; right: 20px; bottom: 20px; z-index: 1030; display: grid; place-items: center; width: var(--h-lg); height: var(--h-lg); padding: 0; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-raised); font-size: 1.25rem; cursor: pointer; }
 .to-top[hidden] { display: none; }
 .to-top:hover { border-color: rgb(255 255 255 / .45); }
 .to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 800px) {
   .to-top { right: 14px; bottom: calc(64px + 12px + env(safe-area-inset-bottom)); }
-  /* Above the page's own floating button, which is folded to 44px whenever back-to-top shows (to-top.js): one column (F7). */
+  /* Left of the page's own floating button, which is folded to 44px whenever back-to-top shows (to-top.js). */
+  :is(.view-watchlist, .view-tonight) .to-top { right: calc(14px + 44px + 8px); }
   body:has(.compare-bar:not([hidden])) .to-top { bottom: calc(64px + 56px + 12px + env(safe-area-inset-bottom)); }
-  body:is(.view-watchlist, .view-tonight) .to-top { bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
-  body:is(.view-watchlist, .view-tonight):has(.compare-bar:not([hidden])) .to-top { bottom: calc(64px + 56px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
 }
 
 /* Search: why a film of the list has no card in the grid (wraps, it is the one line that explains). */
@@ -652,17 +651,12 @@ h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
 .error-details > summary { width: fit-content; cursor: pointer; color: var(--muted); }
 .error-details > code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) { .error-details > summary { display: flex; align-items: center; min-height: 44px; } }
-/* F7 phones: the floating buttons are one 44px column at the right edge (back-to-top above the folded Filters /
-   Help me decide), and what sits at a right edge keeps out of it: the card heart moves to the poster's top left
-   (the New/Seen badge takes the right), "See all" and the stats values leave the column free. */
+/* F7 phones: the floating buttons share one row bottom right (back-to-top beside the folded Filters / Help me
+   decide); the last content keeps clear of that row. */
 @media (max-width: 800px) {
-  body:is(.view-watchlist, .view-tonight) main { padding-bottom: calc(64px + 12px + 2 * 44px + 8px + 16px + env(safe-area-inset-bottom)); }
-  body:is(.view-watchlist, .view-tonight):has(.compare-bar:not([hidden])) main { padding-bottom: calc(64px + 56px + 12px + 2 * 44px + 8px + 16px + env(safe-area-inset-bottom)); }
-  html:has(> body:is(.view-watchlist, .view-tonight)) { scroll-padding-bottom: calc(64px + 12px + 2 * 44px + 8px + 8px + env(safe-area-inset-bottom)); }
-  .poster .favorite { right: auto; left: 6px; }
-  .compare-mode .poster .favorite { top: 50px; }
-  .poster .poster-badge { left: auto; right: 8px; }
-  .film-row-head, .bars { padding-right: 52px; }
+  body:is(.view-watchlist, .view-tonight) main { padding-bottom: calc(64px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  body:is(.view-watchlist, .view-tonight):has(.compare-bar:not([hidden])) main { padding-bottom: calc(64px + 56px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  html:has(> body:is(.view-watchlist, .view-tonight)) { scroll-padding-bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
 }
 /* /subscriptions on a phone (critique F12, F13, seg targets): every box of the page opens with the same chevron
    summary; an empty price field waits for "Enter the prices" (the one prompt, at the top); smaller gaps between

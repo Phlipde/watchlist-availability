@@ -15,7 +15,7 @@ topButton.addEventListener('click', () => {
 document.body.append(topButton);
 // Phones: floating buttons with a label (Filters, Help me decide) fold to their icon once the page is scrolled
 // (CSS acts under 800px only). 120px is always below the back-to-top line, so back-to-top only ever sits
-// above a folded, 44px button.
+// beside a folded, 44px button.
 const showTop = () => {
   topButton.hidden = scrollY < innerHeight * 1.5;
   document.body.classList.toggle('fab-compact', scrollY > 120);
