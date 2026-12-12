@@ -122,6 +122,7 @@ def test_on_a_touch_phone_keywords_fold_and_small_links_have_44px_hit_areas(app_
         service_workers="block", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
     page = context.new_page()
+    page.emulate_media(reduced_motion="reduce")  # no sliding sheet or smooth scroll while boxes are measured
     page.goto(app_server["url"] + "/watchlist?film=949")
     chips = page.locator("#film-details-content .film-modal-chips")
     expect(chips).to_be_visible(timeout=15000)
@@ -133,7 +134,7 @@ def test_on_a_touch_phone_keywords_fold_and_small_links_have_44px_hit_areas(app_
     # F21: a tap 20px above the middle of each small link still hits it (an invisible 44px band).
     for selector in (".person-link", ".overview-more", ".film-modal-ratings button.rating"):
         link = page.locator(f"#film-details-content {selector}").first
-        link.evaluate("el => el.scrollIntoView({block: 'center'})")  # clear of the toast at the bottom
+        link.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")  # clear of the toast
         assert link.evaluate(
             "el => { const box = el.getBoundingClientRect(); const x = box.left + box.width / 2;"
             " const y = box.top + box.height / 2;"
