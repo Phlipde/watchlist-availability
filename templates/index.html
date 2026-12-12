@@ -22,9 +22,10 @@
   <main>
   {% include "partials/header.html" %}
   <h1 class="visually-hidden">{{ t("Tonight") if view == "tonight" else t("Watchlist") }}</h1>
-    {% set banner = scan_banner or {} %}<div class="state-banner" id="state-banner" role="status"{% if not scan_banner %} hidden{% endif %}><i class="ti ti-alert-circle state-icon" aria-hidden="true"></i><p id="state-text"><span class="state-long" id="state-long">{{ banner.long }}</span><span class="state-short" id="state-short">{{ banner.short }}</span></p><div class="banner-actions"><button class="film-link" id="state-retry" type="button">{{ t("Scan again") }}</button><a class="film-link" id="state-link" href="{{ banner.link or '/settings/data' }}"{% if not banner.link %} hidden{% endif %}>{{ banner.link_text }}</a><button class="banner-close" id="state-dismiss" type="button" aria-label="{{ t('Dismiss') }}" title="{{ t('Dismiss for this session') }}"><i class="ti ti-x" aria-hidden="true"></i></button></div></div>
-    {# Dismissed for this session (scan-flow.js): gone before the first paint, so nothing moves. #}
-    {% if scan_banner %}<script>if (sessionStorage.getItem('p{{ active_profile.id }}:scanBannerDismissed') === '1') document.getElementById('state-banner').hidden = true;</script>{% endif %}
+    {% include "partials/scan-status.html" %}
+    {# The last scan failed: one quiet line on Tonight (on the watchlist only when there is nothing to show); the
+       buttons and the full reason are on Settings -> Data. Old data alone is normal and says nothing here. #}
+    <p class="state-line" id="state-banner" role="status"{% if not (sync_failure and (view == 'tonight' or not has_data)) %} hidden{% endif %}><i class="ti ti-alert-circle" aria-hidden="true"></i> <span id="state-text">{{ t("Last scan failed") }} · <span id="state-short">{{ sync_failure.short if sync_failure }}</span></span> <a class="film-link" id="state-link" href="/settings/data">{{ t("Details") }}</a></p>
     <div class="workspace">
       <section>
         {% if view == 'tonight' %}{% include "partials/tonight.html" %}{% endif %}

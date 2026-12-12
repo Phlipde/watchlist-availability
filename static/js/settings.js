@@ -20,6 +20,7 @@ const fields = () => ({
   notify_url: document.getElementById('notify-url').value,
   notify_events: Object.fromEntries([...document.querySelectorAll('input[name=notify_event]')].map(box => [box.value, box.checked])),
   together_visible: document.getElementById('together-visible').checked,
+  film_titles: document.getElementById('film-titles').value,
 });
 function fill(values) {
   document.getElementById('letterboxd-username').value = values.letterboxd_username;
@@ -30,6 +31,7 @@ function fill(values) {
   document.getElementById('notify-url').value = values.notify_url;
   document.querySelectorAll('input[name=notify_event]').forEach(box => { box.checked = Boolean(values.notify_events[box.value]); });
   document.getElementById('together-visible').checked = values.together_visible;
+  document.getElementById('film-titles').value = values.film_titles;
   showDependent();
 }
 // Address, token and events only matter with a target; the scan hint follows the chosen interval.

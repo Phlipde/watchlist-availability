@@ -87,7 +87,6 @@
   "Delete the view {name}": "Usuń widok {name}",
   "Director: {name}": "Reżyser: {name}",
   "Dismiss": "Zamknij",
-  "Dismiss for this session": "Ukryj na czas tej sesji",
   "Edit filters": "Zmień filtry",
   "Ends {time}": "Koniec {time}",
   "Europe": "Europa",
@@ -351,5 +350,8 @@
     "few": "{n} serwisy: {names}",
     "many": "{n} serwisów: {names}",
     "other": "{n} serwisu: {names}"
-  }
+  },
+  "New on your services (14 days)": "Nowe w Twoich serwisach (14 dni)",
+  "Rent is empty: no rental shop is ticked.": "Wypożyczenie jest puste: nie zaznaczono żadnej wypożyczalni.",
+  "Choose rental shops": "Wybierz wypożyczalnie"
 }

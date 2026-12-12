@@ -15,6 +15,8 @@
   "Results": "Ergebnisse",
   "Profile: {name}. Switch profile": "Profil: {name}. Profil wechseln",
   "Switch profile": "Profil wechseln",
+  "Switched to {name}": "Zu {name} gewechselt",
+  "Back to {name}": "Zurück zu {name}",
   "Manage profiles": "Profile verwalten",
   "Sign out": "Abmelden",
   "Offline": "Offline",
@@ -25,11 +27,6 @@
   "{n} min ago": "vor {n} Min.",
   "{n} h ago": "vor {n} Std.",
   "{n} days ago": "vor {n} Tagen",
-  "Last scan failed · synced {ago}": "Letzter Abgleich fehlgeschlagen · abgeglichen {ago}",
-  "Out of date": "Veraltet",
   "Last scan failed": "Letzter Abgleich fehlgeschlagen",
-  "Not synced yet": "Noch nicht abgeglichen",
-  "Out of date · {ago}": "Veraltet · {ago}",
-  "Synced {ago}": "Abgeglichen {ago}",
   "Back to top": "Nach oben"
 }

@@ -74,6 +74,7 @@ def test_price_is_saved_when_you_leave_the_field(app_server, page):
     open_watchlist(page, app_server["url"] + "/watchlist")
     page.goto(f"{app_server['url']}/subscriptions")
     netflix = page.locator('tr[data-service="Netflix"]')
+    page.get_by_role("button", name="Enter the prices").first.click()  # empty fields wait for this
     netflix.locator('[name="price"]').fill("10,5")  # a comma is fine
     netflix.locator('[name="price"]').blur()
     expect(page.locator("#save-state")).to_have_text("Saved")
@@ -230,6 +231,7 @@ def test_service_drawer_saves_notes_and_splits_the_price(app_server, page):
     assert "Netflix" in app_server["store"].service_history("DE", profile_id=1)
     page.goto(f"{app_server['url']}/subscriptions")
     netflix = page.locator('tr[data-service="Netflix"]')
+    page.get_by_role("button", name="Enter the prices").first.click()
     netflix.locator('[name="price"]').fill("12")
     netflix.locator('[name="price"]').blur()
     expect(page.locator("#save-state")).to_have_text("Saved")
@@ -333,3 +335,20 @@ def test_a_diary_csv_shows_what_it_adds_then_adds_the_viewings(app_server, page)
         (949, "2026-11-02", 4.5),
         (348, "2026-10-02", None),
     ]
+
+
+def test_data_page_folds_a_repeated_error_and_keeps_its_details_closed(app_server, page):
+    expect = playwright_api.expect
+    store = app_server["store"]
+    now = dt.datetime.now().timestamp()
+    for index in range(3):
+        store.create_job(f"csv{index}", "DE", "schedule", now - 600 * (index + 1), profile_id=1)
+        store.update_job(f"csv{index}", status="error", message="No 'watchlist*.csv' file found in /srv/dl.")
+    page.goto(f"{app_server['url']}/settings/data")
+    row = page.locator("#recent-errors .error-group")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("3× · last 10 min ago, first 30 min ago")
+    expect(row).to_contain_text("Add your Letterboxd name in Settings.")
+    expect(row.locator("code")).to_be_hidden()  # the server path stays behind Details
+    row.get_by_text("Details").click()
+    expect(row.locator("code")).to_contain_text("/srv/dl")

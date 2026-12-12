@@ -41,3 +41,9 @@ def test_offer_type_changes_survive_a_backup():
     assert validation.clean_change({**change, "change": "now_paid"}, now=200)["change"] == "now_paid"
     assert validation.clean_change({**change, "change": "now_free"}, now=200)["change"] == "now_free"
     assert validation.clean_change({**change, "change": "renamed"}, now=200) is None
+
+
+def test_titles_keep_app_languages_and_text_only():
+    film = validation.clean_film({"title": "Heat", "titles": {"de": "Heat – Der Film", "xx": "No", "pl": 3}})
+    assert film["titles"] == {"de": "Heat – Der Film"}
+    assert validation.clean_film({"title": "Heat", "titles": "de"})["titles"] == {}

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import re
 import time
 from dataclasses import replace
 
@@ -61,6 +62,30 @@ class TestPages:
         assert "TMDB is down" in page
         assert "Unknown Film (2001)" in page and "Fuzzy" not in page and 'href="/settings/matches"' in page
         assert "1 h ago" in page
+
+    def test_data_page_folds_repeated_errors_and_hides_the_path(self, client, store):
+        now = time.time()
+        message = "No 'watchlist*.csv' file found in C:\\Users\\me\\Downloads.\nExport your watchlist."
+        for index, ago in enumerate((22 * 3600, 3600, 300)):
+            store.create_job(f"csv{index}", "DE", "schedule", now - ago, profile_id=1)
+            store.update_job(f"csv{index}", status="error", message=message, finished_at=now - ago)
+        store.create_job("tmdb", "DE", "manual", now - 600, profile_id=1)
+        store.update_job("tmdb", status="error", message="TMDB request failed.", finished_at=now - 600)
+        errors = client.get("/api/status").get_json()["errors"]
+        assert [(error["count"], error["ago"], error["first_ago"]) for error in errors] == [
+            (3, "5 min ago", "22 h ago"),
+            (1, "10 min ago", ""),
+        ]
+        page = client.get("/settings/data").get_data(as_text=True)
+        assert "3× · last 5 min ago, first 22 h ago" in page
+        assert "No Letterboxd name is set" in page and 'href="/settings#letterboxd-username"' in page
+        # The raw message with its path is only inside a closed Details.
+        assert "Downloads" in page
+        assert "Downloads" not in re.sub(r"<details.*?</details>", "", page, flags=re.S)
+        assert '<details class="error-details"><summary>Details</summary><code>No &#39;watchlist' in page
+
+    def test_data_page_says_the_matches_count_covers_all_profiles(self, client):
+        assert "across all profiles" in client.get("/settings/data").get_data(as_text=True)
 
 
 def test_loaded_providers_appear_on_the_pages(client, store, settings):
@@ -131,27 +156,43 @@ class TestHeader:
             headers.add(head.count("<a ") >= 5)
         assert headers == {True}
 
-    def test_a_failed_last_scan_reads_the_same_on_every_page(self, client, store):
+    def test_a_failed_last_scan_is_said_on_the_data_page_and_tonight_not_in_the_header(self, client, store):
         created = time.mktime((2026, 11, 29, 12, 0, 0, 0, 0, -1))
         store.save_scan(
             "DE", "src", "k", [{"key": "1", "title": "Heat"}], [], {}, created=created, profile_id=1
         )
         store.create_job("ok", "DE", "manual", created, profile_id=1)
         store.update_job("ok", status="complete")
-        assert ">Out of date · " in client.get("/settings").get_data(as_text=True)
+
+        def header(path):
+            html = client.get(path).get_data(as_text=True)
+            start = html.index('<header class="app-header"')
+            return html, html[start : html.index("</header>", start)]
+
+        before = {path: header(path)[1] for path in self.PAGES}
         store.create_job("bad", "DE", "manual", created + 60, profile_id=1)
         store.update_job("bad", status="error", message="Could not load the Letterboxd watchlist.")
         store.create_job("other", "FR", "manual", created + 120, profile_id=1)  # another country's run
         store.update_job("other", status="complete")
-        for path in ("/subscriptions", "/stats", "/settings"):
-            html = client.get(path).get_data(as_text=True)
-            assert 'data-state="error"' in html and ">Last scan failed · synced " in html, path
-            assert 'aria-label="Last scan failed · synced ' in html and 'id="sync-short">Failed<' in html, (
-                path
-            )
-        # Tonight and the watchlist write the words in the browser; the server only says the last run failed.
-        for path in ("/", "/watchlist"):
-            assert 'data-state="running" data-failed>' in client.get(path).get_data(as_text=True), path
+        for path in self.PAGES:
+            html, head = header(path)
+            # Old data and a failed scan leave the header as it was: idle, no words, nothing red.
+            assert head == before[path], path
+            assert 'id="sync-toggle" role="status" aria-live="polite" data-state="idle"' in head, path
+            assert "Last scan failed" not in head and "Out of date" not in head, path
+        html = client.get("/settings/data").get_data(as_text=True)
+        line = html[html.index('id="sync-failure"') : html.index("</p>", html.index('id="sync-failure"'))]
+        assert "hidden" not in line.split(">")[0] and "Letterboxd is not responding" in line
+        assert "Scan again</button>" in html and 'id="scan-csv"' in html and 'id="grey-unavailable"' in html
+        # Tonight says it in one quiet line; the watchlist with films to show does not.
+        assert 'id="state-banner" role="status">' in client.get("/").get_data(as_text=True)
+        assert 'id="state-banner" role="status" hidden>' in client.get("/watchlist").get_data(as_text=True)
+
+    def test_the_header_says_scanning_only_while_a_scan_runs(self, client, store):
+        store.create_job("busy", "DE", "manual", time.time(), profile_id=1)  # status "running"
+        head = client.get("/stats").get_data(as_text=True)
+        assert 'data-state="running" data-job="busy"' in head and ">Scanning…</span>" in head
+        assert 'id="scan-cancel" type="button">' in client.get("/settings/data").get_data(as_text=True)
 
     def test_settings_live_in_the_profile_menu_not_the_page_tabs(self, client):
         html = client.get("/settings/data").get_data(as_text=True)
@@ -367,3 +408,10 @@ def test_settings_say_where_a_letterboxd_name_comes_from(client, settings):
     field = html.split('id="letterboxd-username"')[1].split(">")[0]
     assert 'value=""' in field and 'placeholder="from_env (from server config)"' in field
     assert "TMDB_API_KEY" in html.split('id="advanced"')[1]  # developer words sit under Advanced
+
+
+def test_saving_another_setting_keeps_the_server_letterboxd_name(settings):
+    # The page sends every field; the empty name field must not hide the .env name.
+    settings._defaults = replace(settings._defaults, letterboxd_username="from_env")
+    settings.update({"letterboxd_username": "", "country": "DE"})
+    assert settings.letterboxd_username == "from_env" and settings.letterboxd_username_from_env

@@ -8,6 +8,7 @@ from typing import Any
 
 from tqdm import tqdm
 
+from .i18n import LANGUAGES
 from .lookup import lookup_film
 from .models import Film, WatchlistEntry, sort_kinds
 from .providers import display_providers
@@ -25,6 +26,32 @@ def scan_workers() -> int:
         return max(1, int(os.getenv("WATCHLIST_SCAN_WORKERS", DEFAULT_SCAN_WORKERS)))
     except ValueError:
         return DEFAULT_SCAN_WORKERS
+
+
+def language_titles(details: dict) -> dict[str, str]:
+    """The film's title in each app language but English (TMDB's own), where TMDB has one that differs.
+
+    shortcut: the language's own country stands in for it (de -> DE, pl -> PL); key the TMDB translations
+    by language as well if an app language without such a country (e.g. "pt-BR") comes."""
+    by_country = details.get("titles") or {}
+    return {
+        code: by_country[code.upper()] for code in LANGUAGES if code != "en" and by_country.get(code.upper())
+    }
+
+
+def with_language_titles(films: list[dict], language: str) -> list[dict]:
+    """Films titled in `language` where they have such a title; the title they had moves to `other_title`.
+
+    Films from older scans have no `titles` and keep their title."""
+    shown = []
+    for film in films:
+        local = (film.get("titles") or {}).get(language)
+        shown.append(
+            {**film, "title": local, "other_title": film["title"]}
+            if local and local != film["title"]
+            else film
+        )
+    return shown
 
 
 def make_film(entry: WatchlistEntry, found: dict, targets: dict[str, str] | None) -> Film:
@@ -56,6 +83,7 @@ def make_film(entry: WatchlistEntry, found: dict, targets: dict[str, str] | None
         director=details.get("director"),
         original_title=details.get("original_title"),
         local_title=found.get("local_title"),
+        titles=language_titles(details),
         imdb_id=details.get("imdb_id"),
         cast=list(details.get("cast") or []),
         keywords=list(details.get("keywords") or []),

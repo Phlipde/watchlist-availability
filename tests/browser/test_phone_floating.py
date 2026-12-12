@@ -1,4 +1,4 @@
-"""Browser tests: phone floating buttons share one row and cover nothing; genre rows stay put (F11, F12)."""
+"""Browser tests: phone floating buttons share one row (F7, F11); genre rows stay (F12)."""
 
 import pytest
 
@@ -60,9 +60,7 @@ def test_back_to_top_sits_beside_the_folded_floating_button(app_server, page, pa
     top_box, fab_box = top.bounding_box(), button.bounding_box()
     assert 44 <= fab_box["width"] <= 46
     assert top_box["x"] + top_box["width"] <= fab_box["x"]  # beside it, on its left, no overlap
-    assert (
-        abs((top_box["y"] + top_box["height"]) - (fab_box["y"] + fab_box["height"])) <= 1
-    )  # one bottom line
+    assert abs((top_box["y"] + top_box["height"]) - (fab_box["y"] + fab_box["height"])) <= 1  # same bottom
     assert fab_box["x"] + fab_box["width"] > PHONE["width"] - 20  # the row sits bottom right
     page.evaluate("scrollTo(0, 0)")
     page.wait_for_function(f"document.querySelector('{fab} .fab-label').getBoundingClientRect().width > 20")

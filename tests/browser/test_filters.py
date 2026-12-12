@@ -83,6 +83,11 @@ def test_filter_bar_cost_genres_runtime_and_the_address(app_server, page):
     expect(page.locator("#visible-count")).to_have_text("2")
     # Cost: Free leaves Heat (Netflix subscription) out; each segment shows its count.
     expect(page.locator('[data-cost-count="free"]')).to_have_text("1")
+    # No rental shop is ticked (the fake data has none): Rent is 0 and #rent-hint says why.
+    expect(page.locator('[data-cost-count="rent"]')).to_have_text("0")
+    # Shown in the phone filter sheet only (like #cost-hint); the desktop tile has a title.
+    expect(page.locator("#rent-hint")).not_to_have_attribute("hidden", "")
+    expect(page.locator("#rent-hint a")).to_have_attribute("href", "/settings/services")
     page.locator('#cost-options label:has(input[value="free"])').click()
     assert visible_titles(page) == ["Alien"]
     expect(page.locator('#filter-chips [data-filter-id="cost-filter"]')).to_contain_text("Cost: Free")
