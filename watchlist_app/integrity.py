@@ -1,13 +1,16 @@
 """Read-only check for rows that point at nothing: run it before a layout adds foreign keys.
 
     python -m watchlist_app.integrity path/to/.watchlist.sqlite3
+    python -m watchlist_app.integrity postgresql://user:password@host/db
 
-opens the database read-only and prints the orphan count of every relation (exit code 1 if any).
+opens the database read-only (PostgreSQL: closed without a commit) and prints the orphan count of every
+relation (exit code 1 if any).
 """
 
 import sqlite3
 import sys
 
+from .db import connect, is_postgres
 from .store_schema import OWNED_TABLES
 
 # (name, table, the row's id, the condition that makes the row an orphan)
@@ -36,9 +39,20 @@ RELATIONS = tuple(
 )
 
 
-def orphans(db: sqlite3.Connection, examples: int = 5) -> dict[str, tuple[int, list]]:
-    """{relation: (orphan count, a few example ids)}; relations of missing tables are left out."""
-    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+def table_names(db) -> set[str]:
+    """The tables of a SQLite connection, or of a db.PostgresConnection's schema."""
+    if isinstance(db, sqlite3.Connection):
+        return {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    sql = "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()"
+    return {row[0] for row in db.execute(sql).fetchall()}
+
+
+def orphans(db, examples: int = 5) -> dict[str, tuple[int, list]]:
+    """{relation: (orphan count, a few example ids)}; relations of missing tables are left out.
+
+    `db` is a sqlite3 connection or a db.PostgresConnection (both take `?`).
+    """
+    tables = table_names(db)
     found = {}
     for name, table, id_column, condition in RELATIONS:
         if table not in tables or name.split("-> ")[1].split(".")[0] not in tables:
@@ -52,11 +66,11 @@ def orphans(db: sqlite3.Connection, examples: int = 5) -> dict[str, tuple[int, l
 
 
 def main(path: str) -> int:
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db = connect(path) if is_postgres(path) else sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         found = orphans(db)
     finally:
-        db.close()
+        db.close()  # PostgreSQL: closing without a commit keeps nothing
     for name, (count, ids) in found.items():
         print(f"{name}: {count}" + (f" (e.g. {ids})" if count else ""))
     return 1 if any(count for count, _ in found.values()) else 0

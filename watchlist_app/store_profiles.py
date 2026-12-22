@@ -47,7 +47,8 @@ class ProfileStore(StoreBase):
                     (profile_id, profile["name"], profile["email"], now),
                 )
                 self._db.execute(
-                    "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                    "INSERT INTO settings (key, value) VALUES (?, ?) "
+                    "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
                     (LAST_PROFILE_SETTING, str(profile_id)),
                 )
         except sqlite3.IntegrityError:
@@ -89,7 +90,7 @@ class ProfileStore(StoreBase):
         with self._lock, self._db:
             self._db.execute("DELETE FROM watched WHERE profile_id = ?", (profile_id,))
             self._db.executemany(
-                "INSERT OR IGNORE INTO watched (profile_id, film_key) VALUES (?, ?)",
+                "INSERT INTO watched (profile_id, film_key) VALUES (?, ?) ON CONFLICT DO NOTHING",
                 [(profile_id, key) for key in keys],
             )
             self._db.execute(

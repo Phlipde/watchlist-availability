@@ -11,6 +11,9 @@ from watchlist_app import store as store_module
 from watchlist_app.store import SCHEMA_VERSION, Store
 from watchlist_app.store_schema import LINKED_TABLE_NAMES, OWNED_TABLES
 
+# SQLite's layout history, files and messages; PostgreSQL starts at the current layout.
+pytestmark = pytest.mark.sqlite_only
+
 # Rows of a layout-6 database with two people, one of every kind.
 V6_ROWS = {
     "profiles": [

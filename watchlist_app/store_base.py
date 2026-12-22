@@ -2,10 +2,15 @@
 
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
+from . import db
 from .integrity import orphans
-from .store_schema import _MIGRATIONS, _SCHEMA, SCHEMA_VERSION
+from .store_schema import _MIGRATIONS, _SCHEMA, FIRST_PROFILE_SQL, SCHEMA_VERSION, postgres_schema
+
+# Any number, the same in every process: two app processes starting at once create the layout only once.
+_SCHEMA_LOCK = 7426
 
 
 def _refuse_orphans(db: sqlite3.Connection, path: str) -> None:
@@ -25,17 +30,35 @@ def _refuse_orphans(db: sqlite3.Connection, path: str) -> None:
         )
 
 
+def create_postgres_layout(connection) -> None:
+    """The current layout in an empty PostgreSQL schema with its version, in the caller's transaction."""
+    connection.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
+    for statement in postgres_schema():
+        connection.execute(statement)
+    connection.execute("INSERT INTO schema_version (version) VALUES (?)", (SCHEMA_VERSION,))
+
+
 class StoreBase:
-    """One SQLite connection, used under a lock by all Store methods."""
+    """One database connection (SQLite file, or PostgreSQL for a `postgresql://` URL), used under a lock
+    by all Store methods."""
 
     def __init__(self, path: Path | str):
-        if str(path) != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.path = str(path)
+        self.postgres = db.is_postgres(self.path)
+        if not self.postgres and self.path != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self.offers_version = 0  # counts the saved offers, so answers built from them can be cached safely
         self.matches_cache: tuple | None = None  # (key, rows) of the status page's match check
-        self._db = sqlite3.connect(str(path), check_same_thread=False)
+        self._db = db.connect(self.path)
+        if self.postgres:
+            try:
+                with self._lock, self._db:
+                    self._open_postgres()
+            except BaseException:
+                self._db.close()
+                raise
+            return  # PostgreSQL always checks foreign keys
         try:
             with self._lock:
                 self._open()
@@ -47,6 +70,18 @@ class StoreBase:
         # Set outside a transaction, on every connection (SQLite-only, see docs/PLAN-server-freunde.md).
         self._db.execute("PRAGMA foreign_keys = ON")
 
+    def _open_postgres(self) -> None:
+        """PostgreSQL starts at the current layout; its version lives in a table (no PRAGMA user_version)."""
+        self._db.execute("SELECT pg_advisory_xact_lock(?)", (_SCHEMA_LOCK,))
+        self._db.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
+        version = self._db.execute("SELECT max(version) FROM schema_version").fetchone()[0]
+        if version is None:
+            create_postgres_layout(self._db)
+            self._db.execute(FIRST_PROFILE_SQL, (time.time(),))
+        elif version != SCHEMA_VERSION:
+            # No PostgreSQL migrations yet: a new layout needs one here, next to the SQLite one.
+            raise RuntimeError(f"The database has layout {version}; this app needs {SCHEMA_VERSION}.")
+
     def _open(self) -> None:
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA_VERSION:
@@ -54,7 +89,10 @@ class StoreBase:
         if not self._db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table'").fetchone():
             # An empty database gets the current layout at once, in one transaction; _SCHEMA would not fit
             # an older one.
-            self._db.executescript(f"BEGIN;\n{_SCHEMA}\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
+            self._db.executescript(f"BEGIN;\n{_SCHEMA}")
+            self._db.execute(FIRST_PROFILE_SQL, (time.time(),))
+            self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self._db.commit()
             return
         version = max(version, 1)  # tables without a version: the baseline layout 1
         copy_path = Path(f"{self.path}.pre-v{SCHEMA_VERSION}")
@@ -76,12 +114,17 @@ class StoreBase:
         with self._lock:
             self._db.close()
 
+    # `with self._db` commits, or rolls back on an error (PostgreSQL refuses every later statement of a
+    # failed transaction); every block that writes uses it.
     def _write(self, sql: str, parameters=()) -> sqlite3.Cursor:
-        with self._lock:
-            cursor = self._db.execute(sql, parameters)
-            self._db.commit()
-            return cursor
+        with self._lock, self._db:
+            return self._db.execute(sql, parameters)
+
+    def _insert(self, sql: str, parameters=()) -> int:
+        """Run an INSERT and return the id the database gave the new row (no lastrowid in PostgreSQL)."""
+        with self._lock, self._db:
+            return self._db.execute(f"{sql} RETURNING id", parameters).fetchone()[0]
 
     def _read(self, sql: str, parameters=()) -> list[tuple]:
-        with self._lock:
+        with self._lock, self._db:  # ends PostgreSQL's transaction; nothing to commit in SQLite
             return self._db.execute(sql, parameters).fetchall()

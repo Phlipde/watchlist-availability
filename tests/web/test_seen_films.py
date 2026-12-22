@@ -110,6 +110,7 @@ def test_old_seen_marks_of_a_backup_become_seen_films(store):
     assert [flag["flag"] for flag in store.list_flags(profile_id=1)] == ["watched"]
 
 
+@pytest.mark.sqlite_only
 def test_layout_5_moves_its_seen_marks_over(tmp_path):
     path = tmp_path / "old.sqlite3"
     Store(path).close()

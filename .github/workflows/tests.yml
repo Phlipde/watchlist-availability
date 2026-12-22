@@ -32,3 +32,34 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Browser tests
         run: pytest -q -m browser
+
+  # The Python tests again, every Store on PostgreSQL (DATABASE_URL); the browser suite stays on SQLite.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: watchlist_test
+          # Byte order like SQLite, so ORDER BY title sorts the same in both
+          POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/watchlist_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Tests on PostgreSQL
+        run: pytest -q
