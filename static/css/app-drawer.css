@@ -209,3 +209,13 @@ summary.offer-heading { cursor: pointer; }
 .poster-glow { position: absolute; z-index: -1; inset: 0 0 auto; height: 460px; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(black 30%, transparent); mask: linear-gradient(black 30%, transparent); }
 .poster-glow img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.2); filter: blur(32px) saturate(1.4) brightness(.32); opacity: .45; }
 #film-details-content { position: relative; isolation: isolate; }
+
+/* Second brief and phone critique F21: the logo in the main button; 44px hit areas for the small drawer links. */
+.film-modal-primary .provider-logo-sm { width: 24px; height: 24px; }
+@media (pointer: coarse) {
+  /* Beats .chip-link in app-buttons.css (later in the cascade). */
+  .film-modal-chips .chip-link { min-height: 44px; padding: 0 14px; }
+  /* An invisible 44px band over the text links, so the line layout stays as it is. */
+  .pick-again, .overview-more, .person-link { position: relative; }
+  .pick-again::after, .overview-more::after, .person-link::after, .film-modal-ratings button.rating::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; translate: 0 -50%; }
+}

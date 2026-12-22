@@ -45,6 +45,7 @@ BUNDLES = {
             "genres": ["Action", "Thriller", "Sci-Fi"],
             "trailer_url": "https://www.youtube.com/watch?v=abc",
             "release_dates": {"DE": {"certification": "16", "home": "2099-03-01"}},
+            "titles": {"PL": "Gorączka"},  # only Polish: the German pages keep "Heat"
         },
         "providers": {"DE": {"Netflix": ["flatrate"]}, "GB": {"BBC iPlayer": ["free"]}},
     },

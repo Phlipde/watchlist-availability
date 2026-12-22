@@ -45,11 +45,13 @@ function ratingsHtml(film) {
 }
 
 
-function mainButton(action) {
+function mainButton(action, ctx) {
   const attrs = action.disabled ? 'aria-disabled="true"' : `href="${escapeHtml(action.href)}" target="_blank" rel="noreferrer"`;
   const tag = action.disabled ? 'span' : 'a';
   const tone = action.primary ? 'btn-accent' : 'btn-outline-secondary';
-  const icon = action.disabled ? '' : '<i class="ti ti-player-play" aria-hidden="true"></i> ';
+  // The service's logo leads the button; the play icon only when there is no logo.
+  const logo = action.service ? logoImg(ctx, action.service, 'provider-logo-sm') : '';
+  const icon = action.disabled ? '' : logo || '<i class="ti ti-player-play" aria-hidden="true"></i> ';
   return `<${tag} class="btn ${tone} film-modal-primary${action.disabled ? ' disabled' : ''}" ${attrs}>${icon}<span>${escapeHtml(action.text)}</span></${tag}>`;
 }
 
@@ -134,8 +136,8 @@ export function drawerHtml(film, ctx) {
   const poster = pictures.poster ? `<img class="film-hero-poster" src="${escapeHtml(pictures.poster)}" alt="${escapeHtml(t('Poster for {title}', {title: film.title}))}">` : '<span class="film-hero-poster film-hero-nopic" aria-hidden="true"></span>';
   // The same poster again as a blurred surface behind the head (one image request); no poster, no layer.
   const glow = pictures.poster ? `<div class="poster-glow" aria-hidden="true"><img src="${escapeHtml(pictures.poster)}" alt=""></div>` : '';
-  // The other names the film goes by: the original one and the one in the scanned country (German title for DE).
-  const otherTitles = [...new Set([film.local_title, film.original_title])].filter(other => other && other !== film.title);
+  // The other names the film goes by: the watchlist's (shown in the app language), the original one and the one in the scanned country (German title for DE).
+  const otherTitles = [...new Set([film.other_title, film.local_title, film.original_title])].filter(other => other && other !== film.title);
   const original = otherTitles.length ? `<p class="film-original-title">${otherTitles.map(escapeHtml).join(' · ')}</p>` : '';
   const hero = `<div class="film-hero${backdrop ? '' : ' no-backdrop'}">${backdrop}${play}</div><div class="film-hero-head">${poster}<div class="film-hero-text"><h2 class="film-hero-title${long ? ' is-long' : ''}" id="film-hero-title" title="${name}">${name}</h2>${original}<p class="film-modal-meta">${escapeHtml(metaLine(film, ctx.country, Date.now() / 1000))}</p></div></div>`;
 
@@ -178,11 +180,12 @@ export function drawerHtml(film, ctx) {
   const origin = (film.origin_countries || []).slice(0, 3);
   const words = dedupeKeywords(film.keywords, new Set([...(ctx.countryNames || []), ...origin.map(code => String(regionNames(code)).toLowerCase())]));
   const chip = word => `<a class="chip-link" href="/watchlist?keyword=${encodeURIComponent(word)}">${escapeHtml(word)}</a>`;
+  const shown = ctx.keywordLimit || 8;  // film-details.js passes 3 on phones, where the chips are noise
   const keywords = words.length
-    ? `<p class="film-modal-chips">${words.slice(0, 8).map(chip).join('')}${words.slice(8).map(word => chip(word).replace('class="chip-link"', 'class="chip-link is-extra" hidden')).join('')}${words.length > 8 ? `<button class="chip-link chip-more" type="button" aria-expanded="false">+${words.length - 8}</button>` : ''}</p>` : '';
+    ? `<p class="film-modal-chips">${words.slice(0, shown).map(chip).join('')}${words.slice(shown).map(word => chip(word).replace('class="chip-link"', 'class="chip-link is-extra" hidden')).join('')}${words.length > shown ? `<button class="chip-link chip-more" type="button" aria-expanded="false" aria-label="${escapeHtml(t('Show all keywords'))}">+${words.length - shown}</button>` : ''}</p>` : '';
   const release = ctx.releaseText ? `<p class="film-modal-release">${t('Coming {when}', {when: escapeHtml(ctx.releaseText)})}</p>` : '';
 
-  return `${glow}${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? `<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">${t('more')}</button>` : ''}</div>${release}${credits}${collection}${similar}${sameRows}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
+  return `${glow}${hero}<div class="film-modal-body">${ratingsHtml(film)}${badges}${mainButton(action, ctx)}${altLine}${otherServicesHtml(film, ctx, action)}${tools}${logLine}<section class="film-history" id="film-history" data-key="${escapeHtml(key)}" hidden></section>${trailerFallback}<div class="film-modal-about"><div class="overview-box${clamp ? ' clamped' : ''}"><p class="film-modal-overview" id="film-overview">${escapeHtml(overview)}</p>${clamp ? `<button class="overview-more" type="button" aria-expanded="false" aria-controls="film-overview">${t('more')}</button>` : ''}</div>${release}${credits}${collection}${similar}${sameRows}${keywords}${linkChips(film, ctx.country)}</div><div id="modal-favorite-fields" data-key="${escapeHtml(key)}">${ctx.favoriteFields}</div></div>`;
 }
 
 const HISTORY_TEXT = {

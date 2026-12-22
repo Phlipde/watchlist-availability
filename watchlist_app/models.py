@@ -66,6 +66,7 @@ class Film:
     director: str | None = None
     original_title: str | None = None  # shown under the title when it differs
     local_title: str | None = None  # the title in the scanned country, e.g. the German one for DE
+    titles: dict[str, str] = field(default_factory=dict)  # per app language where it differs: {"de": ...}
     imdb_id: str | None = None  # "tt0133093", for the IMDb link
     cast: list[str] = field(default_factory=list)
     keywords: list[str] = field(default_factory=list)

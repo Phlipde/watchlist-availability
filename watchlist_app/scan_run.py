@@ -25,7 +25,7 @@ WATCHED_TTL_SECONDS = 24 * 60 * 60
 ALL_PROVIDERS = "all"
 # Raise when films get new fields: a saved scan in an older format is not reused, so the new
 # fields arrive with the next scan instead of a day later.
-FILM_FORMAT = 5
+FILM_FORMAT = 6  # 6: titles per app language
 
 
 def refresh_provider_catalog(

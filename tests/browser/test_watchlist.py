@@ -313,33 +313,37 @@ def test_compare_bar_appears_with_the_first_film_and_marks_the_best_value(app_se
     expect(page.locator("#compare-bar")).to_be_hidden()
 
 
-def test_a_failed_scan_says_what_is_wrong_and_offers_to_try_again(app_server, page):
+FAIL = "Could not load the Letterboxd watchlist."
+
+
+def test_a_failed_scan_is_one_quiet_line_on_tonight_and_the_full_reason_on_the_data_page(app_server, page):
     expect = playwright_api.expect
-    open_watchlist(page, app_server["url"] + "/watchlist")
-    with patch(
-        "watchlist_app.scan_service.load_watchlist",
-        side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
-    ):
-        page.locator("#sync-toggle").click()
-        page.locator("#retry-scan").click()
-        banner = page.locator("#state-banner")
-        expect(banner).to_be_visible(timeout=15000)
-        expect(banner).to_contain_text("Letterboxd is not responding")
-        expect(banner).to_contain_text("Showing the data from")
-    # Said once in the page and once in the header (the words of every other page), no toast on top.
-    expect(page.locator("#sync-label")).to_contain_text("Last scan failed · synced ")
-    # A reload rejoins the failed scan (?scan=): the line comes with the page, so the films do not move.
-    html = page.request.get(page.url).text()
-    assert '<div class="state-banner" id="state-banner" role="status">' in html
-    assert "reach Letterboxd · synced " in html  # the apostrophe is escaped
-    expect(page.locator("#retry-scan")).to_contain_text("Scan again")
-    expect(page.locator("#state-retry")).to_have_text("Scan again")
+    open_watchlist(page, app_server["url"] + "/")
+    with patch("watchlist_app.scan_service.load_watchlist", side_effect=letterboxd.LetterboxdError(FAIL)):
+        page.evaluate("document.getElementById('retry-scan').click()")
+        line = page.locator("#state-banner")
+        expect(line).to_be_visible(timeout=15000)
+    expect(line).to_have_text(re.compile(r"Last scan failed · Couldn't reach Letterboxd\s+Details$"))
+    expect(line.get_by_role("link", name="Details")).to_have_attribute("href", "/settings/data")
+    # Old data is normal: the header stays quiet and nothing red, no toast on top.
+    expect(page.locator("#sync-toggle")).to_be_hidden()
     expect(page.locator("#app-toast")).not_to_contain_text("Scan failed")
-    # Scan again with the stub working again: the banner goes away.
-    expect(banner).to_be_visible()
-    page.locator("#sync-toggle").click()  # close the sync panel: it covers the banner
-    page.locator("#state-retry").click()
-    expect(page.locator("#state-banner")).to_be_hidden(timeout=15000)
+    # A reload says it again (the server knows the last scan failed); /stats: nothing in the header.
+    page.goto(app_server["url"] + "/")
+    expect(line).to_be_visible()
+    page.goto(app_server["url"] + "/stats")
+    expect(page.locator("#sync-toggle")).to_be_hidden()
+    expect(page.locator("#app-header")).not_to_contain_text("failed")
+    # Settings -> Data: the cause in plain words and "Scan again"; it works now, and the line goes away.
+    page.goto(app_server["url"] + "/settings/data")
+    expect(page.locator("#sync-failure")).to_contain_text("Letterboxd is not responding")
+    button = page.locator("#scan-now")
+    expect(button).to_have_text("Scan again")
+    button.click()
+    expect(page.locator("#sync-failure")).to_be_hidden(timeout=15000)  # the page reloads when the scan ends
+    expect(page.locator("#scan-now")).to_have_text("Scan now")
+    page.goto(app_server["url"] + "/")
+    expect(line).to_be_hidden()
 
 
 def test_after_a_failed_scan_old_data_waits_hours_before_the_next_automatic_scan(app_server, page):
@@ -350,9 +354,10 @@ def test_after_a_failed_scan_old_data_waits_hours_before_the_next_automatic_scan
         "watchlist_app.scan_service.load_watchlist",
         side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
     ):
-        page.evaluate("document.getElementById('retry-scan').click()")
-        expect(page.locator("#state-banner")).to_be_visible(timeout=15000)
-    assert page.evaluate("localStorage.getItem('p1:scanFailedAt')")
+        page.evaluate("document.getElementById('retry-scan').click()")  # the hidden panel's button (Shift+R)
+        assert wait_until(lambda: page.evaluate("localStorage.getItem('p1:scanFailedAt')"), 15)
+    # The watchlist has films to show: no line about the failure there, Settings -> Data has it.
+    expect(page.locator("#state-banner")).to_be_hidden()
 
     # The saved data is old now: every visit would scan by itself.
     def stale(route):
@@ -379,41 +384,36 @@ def test_after_a_failed_scan_old_data_waits_hours_before_the_next_automatic_scan
     assert page.evaluate("localStorage.getItem('p1:scanFailedAt')") is None
 
 
-def test_on_a_phone_a_failed_scan_is_one_line_that_can_be_dismissed(app_server, page):
+def test_on_a_phone_the_failure_line_fits_the_screen(app_server, page):
     expect = playwright_api.expect
     page.set_viewport_size({"width": 390, "height": 844})
-    open_watchlist(page, app_server["url"] + "/watchlist")
-    with patch(
-        "watchlist_app.scan_service.load_watchlist",
-        side_effect=letterboxd.LetterboxdError("Could not load the Letterboxd watchlist."),
-    ):
-        page.evaluate("document.getElementById('retry-scan').click()")  # the sync panel's button
-        banner = page.locator("#state-banner")
-        expect(banner).to_be_visible(timeout=15000)
-    short = re.compile(r"^Couldn't reach Letterboxd · synced (just now|\d+ min ago)$")
-    expect(page.locator("#state-short")).to_have_text(short)
-    expect(page.locator("#state-long")).to_be_hidden()
-    # The words wrap instead of being cut off.
-    assert page.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.getElementById('state-short'))")
+    open_watchlist(page, app_server["url"] + "/")
+    with patch("watchlist_app.scan_service.load_watchlist", side_effect=letterboxd.LetterboxdError(FAIL)):
+        page.evaluate("document.getElementById('retry-scan').click()")
+        expect(page.locator("#state-banner")).to_be_visible(timeout=15000)
     assert page.evaluate(
         "(e => e.getBoundingClientRect().right <= innerWidth)(document.getElementById('state-banner'))"
     )
-    page.get_by_role("button", name="Dismiss").click()
-    expect(banner).to_be_hidden()
-    # Remembered for this browser session and profile: the reload rejoins the failed scan, and only the
-    # header says so. A scan started by hand may show the line again.
-    page.reload()
-    expect(page.locator("#sync-toggle")).to_have_attribute("data-state", "error", timeout=15000)
-    expect(banner).to_be_hidden()
-    assert page.evaluate("sessionStorage.getItem('p1:scanBannerDismissed')") == "1"
 
 
-def test_header_says_synced_in_words_right_after_a_scan(app_server, page):
+def test_the_header_says_only_that_a_scan_runs_and_the_count_line_how_old_the_data_is(app_server, page):
     expect = playwright_api.expect
     open_watchlist(page, app_server["url"] + "/watchlist")
-    # The new scan has arrived: never "Out of date" beside fresh data; the words show on a desktop.
-    expect(page.locator("#sync-label")).to_have_text("Synced just now")
-    expect(page.locator("#sync-label")).to_be_visible()
+    header = page.locator("#sync-toggle")
+    expect(header).to_be_hidden()  # idle: no status pill, no words
+    expect(page.locator("#result-meta")).to_contain_text("· synced just now")
+
+    # While a scan runs the header says how far it is (the polls are held at 3 of 9).
+    def running(route):
+        route.fulfill(json={"status": "running", "completed": 3, "total": 9, "results": []})
+
+    page.route("**/api/scan/*", running)
+    page.evaluate("document.getElementById('retry-scan').click()")
+    expect(header).to_be_visible()
+    expect(header).to_have_text("Scanning 3/9")
+    expect(header).to_have_attribute("aria-live", "polite")
+    page.unroute("**/api/scan/*")
+    expect(header).to_be_hidden(timeout=15000)
 
 
 def test_cards_in_a_row_are_equally_high_and_say_where_to_watch_in_one_line(app_server, page):

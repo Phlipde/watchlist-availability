@@ -45,7 +45,7 @@ def test_removing_a_free_service_reloads_the_counts_after_the_undo_window(app_se
     playwright_api.expect(page.locator(".free-block")).to_be_visible()
     page.evaluate("window.notReloaded = true")
     page.locator('.free-block .chip-x[data-remove="Arte"]').click()
-    playwright_api.expect(page.locator("#toast-text")).to_contain_text("Arte removed")
+    playwright_api.expect(page.locator("#toast-text")).to_have_text("Removed Arte")
     # After the undo window the page loads again and the free block (Arte's films) is gone.
     playwright_api.expect(page.locator(".free-block")).to_have_count(0, timeout=10000)
     assert page.evaluate("window.notReloaded") is None
@@ -106,7 +106,7 @@ def test_phone_worth_actions_sit_under_each_row_and_the_plan_starts_closed(app_s
     try_it = page.locator('tr[data-worth="MUBI"] .try-it')
     box = try_it.bounding_box()
     assert box and box["x"] + box["width"] <= 390
-    # Budget, next months and what if wait behind one closed box; "Try it" opens it at that service.
+    # Budget, next months and what if wait behind one closed box; "Add to What if" opens it at that service.
     expect(page.locator("#planner-box")).not_to_have_attribute("open", "")
     expect(page.locator("#whatif")).to_be_hidden()
     try_it.click()
@@ -164,3 +164,79 @@ def test_phone_shows_the_answer_first_and_opens_the_rest_on_demand(app_server, p
     # The month and year totals are said once, in the table.
     expect(page.locator("#subscriptions-page")).not_to_contain_text("Which subscriptions are worth it")
     assert page.locator(".cost-line").count() == 0
+
+
+def test_plan_lists_only_services_you_do_not_have_and_follows_the_table_prices(app_server, page, monkeypatch):
+    # F11: Netflix is yours, its price lives on its row; MUBI is not yours and gets a field in the plan.
+    monkeypatch.setitem(conftest.BUNDLES[348], "providers", {"DE": {"MUBI": ["flatrate"]}})
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    expect = playwright_api.expect
+    page.locator("#planner-box > summary").click()
+    page.locator(".candidate-details > summary").click()
+    expect(page.locator("#candidate-prices [data-price]")).to_have_count(1)
+    expect(page.locator('#candidate-prices [data-price="MUBI"]')).to_have_count(1)
+    expect(page.locator("#budget-result")).to_contain_text("Nothing fits this budget")
+    # A price typed on Netflix's row reaches the budget without a reload.
+    page.get_by_role("button", name="Enter the prices").first.click()
+    price = page.locator('tr[data-service="Netflix"] [name=price]')
+    price.fill("9")
+    price.press("Tab")
+    expect(page.locator("#budget-result")).to_contain_text("Netflix")
+    expect(page.locator("#budget-result")).to_contain_text("€9.00")
+
+
+def test_one_chevron_summary_style_and_the_months_under_their_own_heading(app_server, page, monkeypatch):
+    monkeypatch.setitem(conftest.BUNDLES[348], "providers", {"DE": {"MUBI": ["flatrate"]}})
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    # F12: one summary style with a chevron for every box of the page (not the film counts in the table).
+    looks = page.locator("#subscriptions-page details:not(.only-here) > summary").evaluate_all(
+        "els => els.map(el => [getComputedStyle(el, '::after').content, getComputedStyle(el).color])"
+    )
+    assert len(looks) >= 5
+    assert all(content not in ("none", "normal") for content, _ in looks)
+    assert len({color for _, color in looks}) == 1
+    # F14: the month list sits under its own heading, apart from the budget's answer.
+    page.locator("#planner-box > summary").click()
+    playwright_api.expect(page.locator("#rotation-heading")).to_have_text(
+        "Without prices: which service adds the most"
+    )
+    playwright_api.expect(page.locator("#rotation")).to_contain_text("Month 1: MUBI")
+    # F24: the button says what it does.
+    playwright_api.expect(page.locator('tr[data-worth="MUBI"] .try-it')).to_have_text("Add to What if")
+
+
+def test_empty_price_fields_wait_for_the_one_prompt_and_numbers_follow_the_language(app_server, page):
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    expect = playwright_api.expect
+    # F13: no total and no empty field until "Enter the prices" is tapped.
+    price = page.locator('tr[data-service="Netflix"] [name=price]')
+    expect(price).to_be_hidden()
+    expect(page.locator("#totals")).to_be_hidden()
+    page.get_by_role("button", name="Enter the prices").first.click()
+    expect(price).to_be_focused()
+    price.fill("7.5")
+    price.press("Tab")
+    expect(page.locator("#totals")).to_contain_text("€7.50 / month")
+    # English writes percents without a space.
+    assert " %" not in page.locator(".coverage").inner_text()
+
+
+def test_coverage_segments_are_44px_targets_on_touch(app_server, browser):
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+    )
+    page = context.new_page()
+    wait_complete(page, app_server["url"])
+    page.goto(f"{app_server['url']}/subscriptions")
+    seg = page.locator(".coverage-bar .seg").first
+    box = seg.bounding_box()
+    assert box and box["height"] >= 44
+    hit = page.evaluate(
+        "([x, y]) => document.elementFromPoint(x, y)?.closest('.seg') !== null",
+        [box["x"] + box["width"] / 2, box["y"] + 4],
+    )
+    assert hit
+    context.close()

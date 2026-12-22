@@ -33,6 +33,19 @@ export function locale() {
   return LOCALES[lang()] || lang();
 }
 
+// Amounts in the page language: '15,00 €' in German, '€15.00' in English. `symbol` is the page's currency sign.
+export function formatAmount(value, symbol = '', digits = 2) {
+  const options = {minimumFractionDigits: digits, maximumFractionDigits: digits};
+  // shortcut: the euro is the only currency the app knows (costs.currency); another sign would go in front as is.
+  if (symbol === '€') return value.toLocaleString(locale(), {...options, style: 'currency', currency: 'EUR'});
+  return `${symbol ? `${symbol} ` : ''}${value.toLocaleString(locale(), options)}`;
+}
+
+// Every "39 %" or "+5 %" in a text written the way the page language writes percents ('39%' in English).
+export function formatPercents(text) {
+  return String(text).replace(/([+-]?\d+) ?%/g, (_, n) => new Intl.NumberFormat(locale(), {style: 'percent', signDisplay: /^[+-]/.test(n) ? 'exceptZero' : 'auto'}).format(Number(n) / 100));
+}
+
 // Put values into {name} placeholders; unknown names stay as they are.
 export function fill(text, vars) {
   if (!vars) return text;

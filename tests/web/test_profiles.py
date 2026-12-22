@@ -147,7 +147,6 @@ class TestProfilesInThePages:
     def test_a_new_profile_without_a_name_is_not_scanned_by_the_page(self, client, store, anna):
         client.set_cookie("wl_profile", str(anna))
         assert '"needsUsername": true' in client.get("/watchlist").get_data(as_text=True)
-        assert ">Not synced yet<" in client.get("/settings").get_data(as_text=True)  # not "Out of date"
         store.set_profile_setting("letterboxd_username", "anna", profile_id=anna)
         assert '"needsUsername": true' not in client.get("/watchlist").get_data(as_text=True)
 

@@ -87,7 +87,6 @@
   "Delete the view {name}": "Ansicht {name} löschen",
   "Director: {name}": "Regie: {name}",
   "Dismiss": "Schließen",
-  "Dismiss for this session": "Für diese Sitzung ausblenden",
   "Edit filters": "Filter ändern",
   "Ends {time}": "Ende {time}",
   "Europe": "Europa",
@@ -337,5 +336,8 @@
   "plural:{n} services: {names}": {
     "one": "{n} Dienst: {names}",
     "other": "{n} Dienste: {names}"
-  }
+  },
+  "New on your services (14 days)": "Neu bei deinen Diensten (14 Tage)",
+  "Rent is empty: no rental shop is ticked.": "Leihen ist leer: kein Leihshop ist angehakt.",
+  "Choose rental shops": "Leihshops wählen"
 }

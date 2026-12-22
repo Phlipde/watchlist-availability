@@ -161,6 +161,7 @@ export function createFilmDetails({state, results, imageBaseUrl, openModal, moda
       favoriteFields: saved ? favoriteFields(key, film.title, saved) : '',
       whose: mode?.whose,
       external,
+      keywordLimit: matchMedia('(max-width: 800px)').matches ? 3 : 8,
       onOwnList: !external && !mode && state.ownList.has(film.tmdb_id),
     };
     const content = document.getElementById('film-details-content');

@@ -144,3 +144,29 @@ test('Tonight shows three rows at once, the rest loads in batches while scrollin
   assert.equal(moreRowsShown(0, 10), 5);
   assert.equal(moreRowsShown(3, 4, 3), 4);
 });
+
+test('each linked Tonight row counts what its "See all" opens in the grid', async () => {
+  const {readFilters} = await import('../../static/js/filters.js');
+  const {countVisible} = await import('../../static/js/filtering.js');
+  const {emptyLink} = await import('../../static/js/link-filters.js');
+  const changed = (added, removed, days) => ({added, removed, since: NOW - days * DAY});
+  const films = [
+    {key: '1', title: 'Fresh', providers: {Netflix: ['flatrate']}, provider_changes: changed(['Netflix'], [], 2)},
+    {key: '2', title: 'Old news', providers: {Netflix: ['flatrate']}, provider_changes: changed(['Netflix'], [], 40)},
+    {key: '3', title: 'Switch', providers: {MUBI: ['flatrate']}, provider_changes: changed(['MUBI'], ['Netflix'], 1)},
+    {key: '4', title: 'New to rent', providers: {'Apple TV': ['rent']}, provider_changes: changed(['Apple TV'], [], 1)},
+    {key: '5', title: 'Free and new', providers: {Arte: ['free'], 'Apple TV': ['rent']}, provider_changes: changed(['Arte'], [], 3)},
+    {key: '6', title: 'Plain', providers: {MUBI: ['flatrate'], Arte: ['ads']}},
+  ];
+  const services = new Set(['Netflix', 'MUBI', 'Arte', 'Apple TV']);
+  const {rows} = tonightRows(films, {services, now: NOW});
+  const linked = rows.filter(row => row.href);
+  assert.deepEqual(linked.map(row => row.id).slice(0, 2), ['new', 'free']);
+  linked.forEach(row => {
+    const params = new URL(row.href, 'http://x').searchParams;
+    const values = {'change-filter': params.get('changes') || 'all', 'cost-filter': params.get('cost') || 'all'};
+    const filters = {...readFilters({getElementById: id => ({value: values[id] ?? ''})}, false), link: emptyLink()};
+    const selected = params.get('providers') ? new Set(params.get('providers').split(',')) : services;
+    assert.equal(row.total, countVisible(films, filters, {selected, favorites: new Map(), now: NOW}), row.id);
+  });
+});

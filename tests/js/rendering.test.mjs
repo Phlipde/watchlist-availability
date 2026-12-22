@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {numberText} from '../../static/js/ui.js';
 import {filmCard, filmHref, runtimeText, unavailableCard} from '../../static/js/rendering.js';
+import {searchFilms} from '../../static/js/search-match.js';
 
 const attack = '<img src=x onerror="alert(1)">';
 
@@ -171,4 +172,13 @@ test('a card shows the note line only with a non-empty cardNote, escaped', () =>
   const html = filmCard(film, 'Paid', {...context, cardNote: () => `Favorite · ${attack}`});
   assert.match(html, /<p class="film-note">Favorite · &lt;img/);
   assert.ok(!html.includes('<img src=x'));
+});
+
+test('a title in the app language shows the watchlist title as a tooltip; the search finds both', () => {
+  const context = {imageBaseUrl: '', selected: new Set(), favorites: new Map(), compareKeys: new Set(), greyKeys: new Set(), pageHref: 'http://host/'};
+  const film = {key: '1', title: 'Die Verurteilten', other_title: 'The Shawshank Redemption', providers: {}};
+  const html = filmCard(film, 'Paid', context);
+  assert.match(html, /data-tip="The Shawshank Redemption" aria-label="Die Verurteilten \(The Shawshank Redemption\)">Die Verurteilten<\/a>/);
+  assert.ok(!html.includes('title="Die Verurteilten"'));
+  assert.deepEqual(['shawshank', 'verurteilten'].map(query => searchFilms([film], query).length), [1, 1]);
 });

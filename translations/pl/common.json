@@ -15,6 +15,8 @@
   "Results": "Wyniki",
   "Profile: {name}. Switch profile": "Profil: {name}. Zmień profil",
   "Switch profile": "Zmień profil",
+  "Switched to {name}": "Przełączono na: {name}",
+  "Back to {name}": "Wróć do: {name}",
   "Manage profiles": "Zarządzaj profilami",
   "Sign out": "Wyloguj się",
   "Offline": "Offline",
@@ -25,11 +27,6 @@
   "{n} min ago": "{n} min temu",
   "{n} h ago": "{n} godz. temu",
   "{n} days ago": "{n} dni temu",
-  "Last scan failed · synced {ago}": "Ostatnie skanowanie nieudane · zsynchronizowano {ago}",
-  "Out of date": "Nieaktualne",
   "Last scan failed": "Ostatnie skanowanie nieudane",
-  "Not synced yet": "Jeszcze nie zsynchronizowano",
-  "Out of date · {ago}": "Nieaktualne · {ago}",
-  "Synced {ago}": "Zsynchronizowano {ago}",
   "Back to top": "Na górę"
 }

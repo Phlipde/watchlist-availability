@@ -19,6 +19,7 @@ from web.common import (
     request_language,
     say,
     t,
+    titled,
     together_partners,
 )
 
@@ -48,7 +49,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         if not scan:
             return revalidated(jsonify({"available": False, "stale": True, "subscriptions": own}), pid)
         annotated = with_changes(store, scan["country"], scan["results"], scan["unavailable"], profile_id=pid)
-        annotated["results"] = costs.mark_only_on_my_services(annotated["results"], own)
+        annotated["results"] = titled(costs.mark_only_on_my_services(annotated["results"], own), settings)
+        annotated["unavailable"] = titled(annotated["unavailable"], settings)
         # Older than a day (or the schedule interval) counts as stale, also with the schedule off.
         stale = time.time() >= scan["created"] + max(s.scan_interval_hours, 24) * 3600
         return revalidated(
@@ -124,8 +126,8 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
                 "available": True,
                 "stale": now >= own_scan["created"] + fresh_seconds,
                 **own_scan,
-                "results": results,
-                "unavailable": merged["unavailable"],
+                "results": titled(results, settings),
+                "unavailable": titled(merged["unavailable"], settings),
                 "changes": members[0]["changes"],
                 "free_services": sorted(providers.mostly_free_from_scan(results, merged["unavailable"])),
                 "rental_shops": sorted(providers.rental_from_scan(results, merged["unavailable"])),

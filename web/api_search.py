@@ -10,7 +10,7 @@ from watchlist_app.results import make_film
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
-from web.common import active_profile_id, active_settings, json_body, provider_logos, say, t
+from web.common import active_profile_id, active_settings, json_body, provider_logos, say, t, titled
 
 MAX_QUERY = 100
 MAX_RESULTS = 8
@@ -98,6 +98,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         film = film_from_bundle(bundle, tmdb_id, s.country) if bundle else None
         if film is None:
             return jsonify({"error": t("TMDB does not know this film.")}), 404
+        film = titled([film], settings)[0]
         logos = provider_logos(store)
         film["in_watchlist"] = tmdb_id in watchlist_ids(s)
         film["logos"] = {name: logos[name] for name in film["providers"] if name in logos}
@@ -127,7 +128,7 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
         store.save_bundle(tmdb_id, bundle)  # now on a watchlist: cached like the scanned films
         store.add_watchlist_item(tmdb_id, film["title"], film["year"], profile_id=s.profile_id)
         shown = store.put_into_latest_scan(s.country, film, profile_id=s.profile_id)
-        return jsonify({"film": film, "shown": shown}), 201
+        return jsonify({"film": titled([film], settings)[0], "shown": shown}), 201
 
     @app.post("/api/watchlist/import/preview")
     def preview_watchlist_import():

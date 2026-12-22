@@ -167,3 +167,16 @@ test('D4: "Other services (n)" counts the services that are not yours; groups wi
   assert.match(html, /<summary><span>Other services<\/span> <span class="os-count">\(2\)<\/span><span class="os-abroad"><\/span><\/summary>/);
   assert.deepEqual([...html.matchAll(/data-offer="([a-z]+)"/g)].map(match => match[1]), ['free', 'flatrate']);
 });
+
+test('main button leads with the service logo; keyword chips fold after the limit', () => {
+  const film = {key: '1', title: 'Heat', providers: {Netflix: ['flatrate']}, keywords: ['heist', 'robbery', 'cop', 'obsession', 'shootout']};
+  const ctx = {key: '1', own: new Set(['Netflix']), country: 'DE', logos: {Netflix: '/n.png'}, logoBaseUrl: 'https://img/', imageBaseUrl: '', series: [], similar: [], watched: new Set(), favoriteFields: '', serviceOf: () => '', keyOf: item => item.key};
+  const html = drawerHtml(film, ctx);
+  assert.match(html, /film-modal-primary[^>]*><img class="provider-logo-sm" src="https:\/\/img\/\/n.png"/);
+  assert.doesNotMatch(html, /film-modal-primary[^>]*><i class="ti ti-player-play"/);
+  assert.match(drawerHtml(film, {...ctx, logos: {}}), /film-modal-primary[^>]*><i class="ti ti-player-play"/);
+  assert.doesNotMatch(html, /chip-more/);  // 5 words, limit 8
+  const phone = drawerHtml(film, {...ctx, keywordLimit: 3});
+  assert.equal([...phone.matchAll(/class="chip-link is-extra" hidden/g)].length, 2);
+  assert.match(phone, /aria-label="Show all keywords">\+2<\/button>/);
+});

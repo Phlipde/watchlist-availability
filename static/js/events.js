@@ -1,32 +1,12 @@
 // What changed on the ticked services and what the Tonight page shows. Pure functions, tested with node.
-import {filmKey, sortFilms} from './filtering.js';
+import {filmKey, sortFilms, watchableOn, newOnServices} from './filtering.js';
 import {endsBefore} from './endtime.js';
 import {MOODS, hasMood} from './moods.js';
 import {t} from './i18n.js';
 
-const WATCH_KINDS = ['free', 'ads', 'flatrate'];  // watchable without paying per film
 const FREE_KINDS = ['free', 'ads'];
 const DAY = 24 * 3600;
 const KIND_NAMES = {free: t('free'), ads: t('with ads'), flatrate: t('subscription'), rent: t('rent')};
-
-// Ticked services on which the film can be watched without paying per film.
-export function watchableOn(film, services) {
-  return Object.entries(film.providers || {})
-    .filter(([service, kinds]) => services.has(service) && kinds.some(kind => WATCH_KINDS.includes(kind)))
-    .map(([service]) => service);
-}
-
-// New on your services: an "added" on a ticked service within `days`. A switch from one ticked
-// service to another (an "added" and a "removed" on ticked services at once) is no news.
-export function newOnServices(films, services, now, days = 14) {
-  return films.filter(film => {
-    const changes = film.provider_changes;
-    if (!changes || changes.since < now - days * DAY) return false;
-    const added = (changes.added || []).filter(service => services.has(service) && watchableOn(film, new Set([service])).length);
-    const removed = (changes.removed || []).filter(service => services.has(service));
-    return added.length > 0 && removed.length === 0;
-  });
-}
 
 // Recently gone from your services: one entry per film, newest first, with where it runs now.
 // Films still watchable on another ticked service are left out (a switch, nothing lost).
@@ -99,7 +79,7 @@ export function tonightRows(films, {services, favorites = new Map(), skip = new 
   const linked = list => ({films: take(sorted(list)), total: list.length});
   const rows = [
     {id: 'top', title: t('Top picks for tonight'), films: take(sorted(watchable.filter(film => tonightEnd && isRated(film) && endsBefore(film.runtime, now, tonightEnd))).slice(0, TOP_PICKS)), href: ''},
-    {id: 'new', title: t('New on your services'), ...linked(newOnServices(watchable, services, now)), href: '/watchlist?changes=added'},
+    {id: 'new', title: t('New on your services'), ...linked(newOnServices(watchable, services, now)), href: '/watchlist?changes=new'},
     {id: 'free', title: t('Free'), ...linked(watchable.filter(film => [...services].some(service => offeredAs(film, service, FREE_KINDS)))), href: '/watchlist?cost=free'},
   ];
   if (!freeOnly) {
@@ -142,3 +122,4 @@ export function togetherRows(films, {services, members = 2, favorites = new Map(
 }
 
 export {pickFilm, pickReason} from './pick.js';
+export {watchableOn, newOnServices};

@@ -1,6 +1,6 @@
-// The scan: the panel and the sync dot in the header, start, poll, resume, cancel, the saved result and a country switch.
-import {local, profileKey} from './profile-storage.js';
-import {ago, dateTime, escapeHtml} from './ui.js';
+// The scan: the progress text in the header, the (hidden) panel, start, poll, resume, cancel, the saved result and a country switch.
+import {local} from './profile-storage.js';
+import {dateTime, escapeHtml} from './ui.js';
 import {scanProblem} from './problems.js';
 import {scanResultText, updateScanFeedback} from './scans.js';
 import {filmKey} from './filtering.js';
@@ -10,36 +10,22 @@ import {plural, t} from './i18n.js';
 
 export function createScanFlow({state, scanState, results, filterBar, freeServices, rentalShops, mySubscriptions, greyKeys, populateGenres, renderFilms, showToast, loadFavorites, openPendingFilm, showTogether = () => false}) {
   const seen = new Set();
-  // The server knows when the last scan failed (Tonight/Watchlist render the header without the words).
-  let lastFailed = document.getElementById('sync-toggle').hasAttribute('data-failed');
-  // A dismissed failure line stays away for this browser session (per profile).
-  const BANNER_KEY = profileKey('scanBannerDismissed');
   // When the last scan failed (per profile): the page then waits this long before it starts one by itself.
   const FAILED_KEY = 'scanFailedAt';
   const AUTO_SCAN_PAUSE = 6 * 3600 * 1000;
-  // The dot in the header: nothing to see while the data is fresh; yellow when old, red after an error.
-  // Phones show only the dot and `short`; the full words are the bubble and the name.
-  function setSync(name, text, short = text) {
-    const toggle = document.getElementById('sync-toggle');
-    toggle.dataset.state = name;
-    toggle.dataset.tip = text;
-    toggle.setAttribute('aria-label', text);
-    document.getElementById('sync-label').textContent = text;
-    document.getElementById('sync-short').textContent = short;
+  // The header says only that a scan runs ("Scanning 12/459", a polite live region); idle it shows nothing,
+  // old data is a normal state. The text is written only when it changes, so screen readers are not flooded.
+  function setSync(name, text = '') {
+    document.getElementById('sync-toggle').dataset.state = name;
+    const label = document.getElementById('sync-label');
+    if (label.textContent !== text) label.textContent = text;
   }
-  // One place decides the header's state from the age of the data; it runs again when the new scan has arrived.
-  function updateSyncLabel(failed = false) {
-    const age = state.lastScan ? Date.now() / 1000 - state.lastScan : Infinity;
-    if (failed) setSync('error', state.lastScan ? t('Last scan failed · synced {ago}', {ago: ago(state.lastScan)}) : t('Last scan failed'), t('Failed'));
-    else if (!state.lastScan) setSync('stale', t('Not synced yet'));  // a new profile: no scan to date
-    else if (age > 24 * 3600) setSync('stale', t('Out of date · {ago}', {ago: ago(state.lastScan)}), t('Out of date'));
-    else setSync('ok', t('Synced {ago}', {ago: ago(state.lastScan)}), t('Synced'));
+  function updateSyncLabel() {
+    setSync('idle');
   }
-  // After a scan the button starts another one; "Scan again" is only right after an error.
+  // After a scan the (hidden) panel's button starts another one; "Scan again" is only right after an error.
   function showScanButton(failed = false) {
-    lastFailed = failed;
-    if (!failed) document.getElementById('state-banner').hidden = true;
-    updateSyncLabel(failed);
+    updateSyncLabel();
     document.getElementById('cancel-scan').hidden = true;
     document.getElementById('cancel-scan').disabled = false;
     const button = document.getElementById('retry-scan');
@@ -61,28 +47,13 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     // Greying out only means something while a new scan checks the old films.
     document.getElementById('grey-unavailable-label').hidden = !scanState.rescanInProgress;
   }
-  // A failed scan: one line in plain words with the way out (phones show only the short words), and the old
-  // data stays on the page. The header's sync panel keeps the full reason.
+  // A failed scan: one quiet line in plain words with "Details" (Settings -> Data has the reason and the buttons);
+  // the old data stays on the page. On the watchlist only when there is nothing to show.
   function showStateBanner(message) {
-    const problem = scanProblem(message);
-    const old = state.lastScan ? ` ${t('Showing the data from the last sync {ago}.', {ago: ago(state.lastScan)})}` : '';
-    document.getElementById('state-long').textContent = `${problem.text}${old} ${problem.action}`;
-    document.getElementById('state-short').textContent = state.lastScan ? t('{problem} · synced {ago}', {problem: problem.short, ago: ago(state.lastScan)}) : problem.short;
-    const link = document.getElementById('state-link');
-    link.hidden = !problem.link;
-    if (problem.link) { link.href = problem.link; link.textContent = problem.link.includes('settings#') ? t('Open settings') : t('Details'); }
-    document.getElementById('state-banner').hidden = sessionStorage.getItem(BANNER_KEY) === '1';
+    document.getElementById('state-short').textContent = scanProblem(message).short;
+    document.getElementById('state-banner').hidden = window.WATCHLIST_CONFIG.view !== 'tonight' && state.films.length > 0;
   }
-  document.getElementById('state-retry').addEventListener('click', () => {
-    document.getElementById('state-banner').hidden = true;
-    startScan();
-  });
-  document.getElementById('state-dismiss').addEventListener('click', () => {
-    sessionStorage.setItem(BANNER_KEY, '1');
-    document.getElementById('state-banner').hidden = true;
-    document.getElementById('sync-toggle').focus();  // the button hides; the header still says the scan failed
-  });
-  // No toast: the header and the one line above the films already say it.
+  // No toast: the line says it.
   function showScanError(message) {
     local.setItem(FAILED_KEY, String(Date.now()));
     showStateBanner(message);
@@ -106,7 +77,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     setProgress(100);
     document.getElementById('progress-count').textContent = t('Complete');
     document.getElementById('error-message').hidden = true;
-    showScanButton(lastFailed);
+    showScanButton();
   }
   // The panel's bar, plus a slim line at the top of the page while a scan runs (the old films stay visible below it).
   function setProgress(percent, label = `${Math.round(percent)}%`) {
@@ -163,8 +134,6 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     state.changes = changes || [];
     if (lastScan) {
       state.lastScan = lastScan;
-      // The scan has just arrived: a header that still says "Out of date" would contradict the page.
-      if (['ok', 'stale'].includes(document.getElementById('sync-toggle').dataset.state)) updateSyncLabel();
     }
     seen.clear();
     state.films.forEach(film => seen.add(filmKey(film)));
@@ -225,6 +194,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
     if (job.status === 'complete' || job.status === 'cancelled') { if (job.status === 'complete') setProgress(100); else document.getElementById('progress-bar').classList.add('cancelled'); document.getElementById('progress-count').textContent = job.status === 'complete' ? t('Complete') : t('Cancelled'); showScanButton();       if (job.status === 'complete') {
       scanState.rescanInProgress = false;
       local.removeItem(FAILED_KEY);
+      document.getElementById('state-banner').hidden = true;
       replaceWithScanResults(job.results, job.unavailable, job.changes, job.last_updated, job.free_services, job.rental_shops);
     }
     // The server moves favorites saved under "Title|Year" to the TMDB id after a scan.
@@ -245,7 +215,6 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
       results.setAttribute('aria-busy', 'true');
       results.innerHTML = `<div class="skeleton-grid" role="status" aria-label="${escapeHtml(t('Loading films'))}"><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div><div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line is-short"></div><div class="skeleton-logos"></div></div></div>`;
     }
-    if (!quiet) sessionStorage.removeItem(BANNER_KEY);
     if (!quiet) showToast(scanState.rescanInProgress ? t('Updating availability. Previous results remain visible.') : t('Starting watchlist scan...'));
     showScanRunning(); document.getElementById('error-message').hidden = true;
     document.getElementById('progress-bar').classList.remove('cancelled');
@@ -284,10 +253,7 @@ export function createScanFlow({state, scanState, results, filterBar, freeServic
   // fail and send a request on every visit); the saved data then shows as out of date and "Scan now" still works.
   // Returns whether it started one.
   function autoScan(snapshot) {
-    if (snapshot?.available && Date.now() - Number(local.getItem(FAILED_KEY) || 0) < AUTO_SCAN_PAUSE) {
-      lastFailed = false;
-      return false;
-    }
+    if (snapshot?.available && Date.now() - Number(local.getItem(FAILED_KEY) || 0) < AUTO_SCAN_PAUSE) return false;
     startScan(true);
     return true;
   }

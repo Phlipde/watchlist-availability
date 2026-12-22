@@ -1,0 +1,11 @@
+{# The scan error log of the data page: one row per repeated message, the raw text under Details. #}
+<h3 class="h5">{{ t("Errors in the last 7 days") }}</h3>
+{% if status.errors %}
+<ul class="meta" id="recent-errors">
+  {% for error in status.errors %}<li class="error-group">{% if error.count > 1 %}{{ t("{n}× · last {last}, first {first}", n=error.count, last=error.ago, first=error.first_ago) }}{% else %}{{ error.ago }}{% endif %}: <span class="pill status-{{ error.status if error.status in ('error', 'interrupted') else 'error' }}">{{ error.status_text }}</span>{% if error.problem %} {{ error.problem.text }}{% if error.problem.link != '/settings/data' %} {% if error.problem.link %}<a href="{{ error.problem.link }}">{{ error.problem.action }}</a>{% else %}{{ error.problem.action }}{% endif %}{% endif %}{% endif %}{% if error.failed %} · {{ plural(error.failed|length, one="{n} film failed", other="{n} films failed") }}{% endif %}{% if error.message %}
+    <details class="error-details"><summary>{{ t("Details") }}</summary><code>{{ error.message }}</code></details>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="meta" id="recent-errors">{{ t("None. Failed notifications are only written to the server log.") }}</p>
+{% endif %}

@@ -1,7 +1,7 @@
 {
+  "Scan": "Skanowanie",
   "Scanning…": "Skanowanie…",
   "Scanning": "Skanowanie",
-  "Synced": "Zsynchronizowano",
   "Preparing your watchlist...": "Przygotowuję listę do obejrzenia…",
   "Preparing": "Przygotowanie",
   "{checked} checked · {available} available · {unavailable} unavailable · {failed} failed": "{checked} sprawdzono · {available} dostępnych · {unavailable} niedostępnych · {failed} z błędem",
@@ -35,9 +35,6 @@
   "Search countries": "Szukaj krajów",
   "Country or code": "Kraj lub kod",
   "No country matches.": "Żaden kraj nie pasuje.",
-  "Showing the data from the last sync {ago}.": "Pokazano dane z ostatniej synchronizacji {ago}.",
-  "{problem} · synced {ago}": "{problem} · zsynchronizowano {ago}",
-  "Open settings": "Otwórz ustawienia",
   "Details": "Szczegóły",
   "Saved results from {date}.": "Zapisane wyniki z {date}.",
   "Saved results.": "Zapisane wyniki.",
@@ -58,5 +55,8 @@
   "Could not reach the app. Check that it is running, then try again.": "Nie można połączyć się z aplikacją. Sprawdź, czy działa, i spróbuj ponownie.",
   "Offline · data from {date}": "Offline · dane z {date}",
   "Reconnecting to the scan...": "Łączę ponownie ze skanowaniem…",
-  "The scan could not be cancelled. It may have just finished; reload the page.": "Nie udało się anulować skanowania. Mogło właśnie się zakończyć; odśwież stronę."
+  "The scan could not be cancelled. It may have just finished; reload the page.": "Nie udało się anulować skanowania. Mogło właśnie się zakończyć; odśwież stronę.",
+  "No watchlist to read": "Brak listy do odczytania",
+  "No Letterboxd name is set and no watchlist export was found.": "Nie podano nazwy Letterboxd i nie znaleziono eksportu listy.",
+  "Add your Letterboxd name in Settings.": "Dodaj swoją nazwę Letterboxd w Ustawieniach."
 }

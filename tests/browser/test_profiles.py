@@ -39,6 +39,24 @@ def test_switching_the_profile_in_the_header_shows_its_own_favorites(app_server,
     )
 
 
+def test_a_switch_says_so_offers_the_way_back_and_starts_no_scan(app_server, page):
+    expect = playwright_api.expect
+    store = app_server["store"]
+    tom = store.add_profile("Tom")
+    store.set_profile_setting("letterboxd_username", "tom", profile_id=tom)  # no scan yet: would auto-scan
+    open_watchlist(page, app_server["url"] + "/watchlist")
+    scans = []
+    page.on("request", lambda r: scans.append(r.url) if r.method == "POST" and "/api/scan" in r.url else None)
+    _switch_in_header(page, "Tom")
+    expect(page.locator("#toast-message")).to_have_text("Switched to Tom")
+    expect(page.locator("#toast-undo")).to_have_text("Back to Me")
+    page.wait_for_load_state("networkidle")  # the page has settled
+    assert scans == []
+    page.locator("#toast-undo").click()
+    expect(page.locator("body")).to_have_attribute("data-profile", "1", timeout=15000)
+    expect(page.locator("#toast-undo")).to_have_text("Back to Tom")
+
+
 def test_saved_views_belong_to_a_profile_and_an_old_one_goes_to_profile_1(app_server, page):
     expect = playwright_api.expect
     store = app_server["store"]

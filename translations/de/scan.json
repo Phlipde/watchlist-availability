@@ -1,7 +1,7 @@
 {
+  "Scan": "Abgleich",
   "Scanning…": "Abgleich läuft…",
   "Scanning": "Abgleich läuft",
-  "Synced": "Abgeglichen",
   "Preparing your watchlist...": "Deine Watchlist wird vorbereitet…",
   "Preparing": "Vorbereitung",
   "{checked} checked · {available} available · {unavailable} unavailable · {failed} failed": "{checked} geprüft · {available} verfügbar · {unavailable} nicht verfügbar · {failed} fehlgeschlagen",
@@ -35,9 +35,6 @@
   "Search countries": "Länder suchen",
   "Country or code": "Land oder Kürzel",
   "No country matches.": "Kein Land passt.",
-  "Showing the data from the last sync {ago}.": "Gezeigt werden die Daten des letzten Abgleichs {ago}.",
-  "{problem} · synced {ago}": "{problem} · abgeglichen {ago}",
-  "Open settings": "Einstellungen öffnen",
   "Details": "Details",
   "Saved results from {date}.": "Gespeicherte Ergebnisse vom {date}.",
   "Saved results.": "Gespeicherte Ergebnisse.",
@@ -58,5 +55,8 @@
   "Could not reach the app. Check that it is running, then try again.": "Die App ist nicht erreichbar. Prüfe, ob sie läuft, und versuche es dann erneut.",
   "Offline · data from {date}": "Offline · Daten vom {date}",
   "Reconnecting to the scan...": "Verbindung zum Abgleich wird wiederhergestellt…",
-  "The scan could not be cancelled. It may have just finished; reload the page.": "Der Abgleich ließ sich nicht abbrechen. Vielleicht ist er gerade fertig geworden; lade die Seite neu."
+  "The scan could not be cancelled. It may have just finished; reload the page.": "Der Abgleich ließ sich nicht abbrechen. Vielleicht ist er gerade fertig geworden; lade die Seite neu.",
+  "No watchlist to read": "Keine Watchlist zum Lesen",
+  "No Letterboxd name is set and no watchlist export was found.": "Es ist kein Letterboxd-Name eingetragen und kein Watchlist-Export gefunden.",
+  "Add your Letterboxd name in Settings.": "Trag deinen Letterboxd-Namen in den Einstellungen ein."
 }

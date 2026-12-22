@@ -439,8 +439,6 @@ p, .hint, .meta, li { text-wrap: pretty; }
   .app-header .brand-name { display: none; }
   .app-header .header-tools { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; padding: 0; }
   .app-header .profile-name { max-width: 8ch; }
-  .app-header .sync-toggle { min-width: 0; white-space: nowrap; }
-  .app-header #sync-label { overflow: hidden; text-overflow: ellipsis; }
 }
 /* Location hint under the header (country-hint.js): the visitor seems to be in another country. */
 .country-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: var(--fs-body) system-ui, sans-serif; }
@@ -597,14 +595,8 @@ p, .hint, .meta, li { text-wrap: pretty; }
    "Reset genres" keeps its place in the head while hidden (Bootstrap hides [hidden] with !important). */
 #genre-reset[hidden] { display: block !important; visibility: hidden; }
 
-/* Scan status said once (critique F13, F15): the Tonight line drops its "synced ..." while the failure line above
-   says it; phones show the sync pill as the dot and one word (full words in its bubble and name), and leave the
-   page name out of the header where the page shows its own heading. */
-body:has(#state-banner:not([hidden])) .context-synced { display: none; }
-.sync-short { display: none; }
+/* Phones leave the page name out of the header where the page shows its own heading. */
 @media (max-width: 800px) {
-  .app-header #sync-label { display: none; }
-  .app-header .sync-short { display: inline; }
   body:has(h1.page-title) .app-header .header-page { display: none; }
 }
 /* Type: the system face with its own steps. Body 14, sub heads 16 (set apart by weight), section heads 20,
@@ -654,3 +646,52 @@ h3 { font-size: var(--fs-text); font-weight: 650; text-wrap: balance; }
 .stats-list:has(> .empty) .stats-all { display: none; }
 /* Stats: a section's intro line sat flush against the cards, tabs or note under it. */
 .stats-section > h2 + .hint { margin-bottom: 12px; }
+/* Data page: a repeated scan error is one row; its raw message (it can name a server path) stays under Details. */
+.error-group + .error-group { margin-top: 4px; }
+.error-details > summary { width: fit-content; cursor: pointer; color: var(--muted); }
+.error-details > code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .error-details > summary { display: flex; align-items: center; min-height: 44px; } }
+/* F7 phones: the floating buttons share one row bottom right (back-to-top beside the folded Filters / Help me
+   decide); the last content keeps clear of that row. */
+@media (max-width: 800px) {
+  body:is(.view-watchlist, .view-tonight) main { padding-bottom: calc(64px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  body:is(.view-watchlist, .view-tonight):has(.compare-bar:not([hidden])) main { padding-bottom: calc(64px + 56px + 12px + 44px + 16px + env(safe-area-inset-bottom)); }
+  html:has(> body:is(.view-watchlist, .view-tonight)) { scroll-padding-bottom: calc(64px + 12px + 44px + 8px + env(safe-area-inset-bottom)); }
+}
+/* /subscriptions on a phone (critique F12, F13, seg targets): every box of the page opens with the same chevron
+   summary; an empty price field waits for "Enter the prices" (the one prompt, at the top); smaller gaps between
+   sections; the coverage bar's segments a 44px target (the bar and its segments clipped the old ::after). */
+#subscriptions-page details:not(.only-here, .planner-box) > summary { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; list-style: none; color: var(--text-2); }
+#subscriptions-page details:not(.only-here, .planner-box) > summary::-webkit-details-marker { display: none; }
+#subscriptions-page details:not(.only-here, .planner-box) > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+#subscriptions-page details[open]:not(.only-here, .planner-box) > summary::after { transform: rotate(-135deg); }
+#subscriptions-page .planner-box > summary { color: var(--text-2); }
+#subscriptions-page .planner-box > summary h2 { color: var(--ink); }
+#subscriptions-page:not(.prices-open) .price-input.is-empty { display: none; }
+#subscriptions-page:not(.prices-open) td:has(> .price-input.is-empty)::after { content: "–"; color: var(--muted); }
+#subscriptions-page h2, #subscriptions-page .sub-head { margin-top: 24px; }
+#subscriptions-page :is(.worth, .planner, .free-block, .rent-row) { margin-top: 24px; }
+#subscriptions-page :is(.terms, .sub-more) { margin-top: 4px; }
+#subscriptions-page .coverage { margin-bottom: 8px; }
+#subscriptions-table tfoot:has(#totals[hidden]):has(#save-state:empty) { display: none; }  /* no total, nothing saving: no empty row */
+@media (pointer: coarse) {
+  #subscriptions-page .coverage-bar { height: 44px; overflow: visible; border-radius: 0; background: none; }
+  #subscriptions-page .coverage-bar .seg { padding: 12px 0; background-clip: content-box; }
+  #subscriptions-page .coverage-bar .seg::after { content: none; }
+}
+/* The scan lives in Settings -> Data (F1, F2, F6, F10): the header only says, quietly, that one runs
+   ("Scanning 12/459"); idle it shows nothing, old data is a normal state and never red. */
+.scan-progress-text { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--muted); font: var(--fs-small) system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scan-progress-text:not([data-state="running"]) { display: none; }
+.scan-progress-text .sync-dot { width: 10px; height: 10px; border: 2px solid var(--accent); border-top-color: transparent; background: transparent; animation: sync-spin 1s linear infinite; }
+#sync-label { overflow: hidden; text-overflow: ellipsis; }
+/* A failed scan: one quiet line, the cause in plain words and "Details"; no box, nothing pushed around. */
+.state-line { margin: 0 0 12px; color: var(--muted); font: var(--fs-body) system-ui, sans-serif; }
+.state-line[hidden] { display: none; }
+.state-line .ti, .sync-failure .ti { color: var(--muted); }
+.sync-failure { margin: 0 0 12px; color: var(--text-2); }
+.scan-section { margin-bottom: 24px; }
+.scan-section .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
+.scan-section .file-pick { margin: 0; }
+.scan-section .hint { margin: 0 0 8px; }
+#result-synced { white-space: nowrap; }

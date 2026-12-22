@@ -7,7 +7,7 @@ from pathlib import Path
 from flask import abort, g, make_response, render_template, request
 from markupsafe import Markup, escape
 
-from watchlist_app import base, costs, i18n, matches, providers, scheduler, tmdb, validation
+from watchlist_app import base, costs, i18n, matches, providers, results, scheduler, tmdb, validation
 from watchlist_app.scan_service import ScanService
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import Store
@@ -71,28 +71,16 @@ def ago_text(seconds: float, lang: str = "en") -> str:
     return i18n.t("{n} days ago", lang, n=minutes // 1440)
 
 
-def sync_status(
-    store: Store, country: str, profile_id: int, now: float, lang: str = "en"
-) -> tuple[str, str, str]:
-    """The header's sync dot, words and the phone's short word, the same as updateSyncLabel in
-    static/js/scan-flow.js."""
-    created = store.latest_scan_created(country, profile_id=profile_id)
-    finished = [job for job in store.list_jobs(5, profile_id=profile_id) if job["status"] != "running"]
-    last = next((job for job in finished if job["country"] == country), None)
-    if last and last["status"] == "error":
-        text = (
-            i18n.t("Last scan failed · synced {ago}", lang, ago=ago_text(now - created, lang))
-            if created
-            else i18n.t("Last scan failed", lang)
-        )
-        return "error", text, i18n.t("Failed", lang)
-    if created is None:
-        text = i18n.t("Not synced yet", lang)
-        return "stale", text, text
-    ago = ago_text(now - created, lang)
-    if now - created > 24 * 3600:
-        return "stale", i18n.t("Out of date · {ago}", lang, ago=ago), i18n.t("Out of date", lang)
-    return "ok", i18n.t("Synced {ago}", lang, ago=ago), i18n.t("Synced", lang)
+def sync_status(store: Store, country: str, profile_id: int, lang: str = "en") -> dict:
+    """The scan as the pages show it: the running job (the header's progress text follows it) and the
+    last scan's problem if it failed (Settings -> Data and the quiet line under Tonight).
+
+    Old data is a normal state: nothing in the header says how old it is."""
+    jobs = [job for job in store.list_jobs(5, profile_id=profile_id) if job["country"] == country]
+    running = next((job["id"] for job in jobs if job["status"] == "running"), None)
+    last = next((job for job in jobs if job["status"] != "running"), None)
+    failure = scan_problem(last["message"] or "", lang) if last and last["status"] == "error" else None
+    return {"running": running, "failure": failure}
 
 
 def scan_problem(message: str, lang: str = "en") -> dict:
@@ -109,6 +97,13 @@ def scan_problem(message: str, lang: str = "en") -> dict:
             "Check the key in Settings.",
         )
         link = "/settings#tmdb"
+    elif "watchlist*.csv" in text or "add your letterboxd username" in text:
+        words = (
+            "No watchlist to read",
+            "No Letterboxd name is set and no watchlist export was found.",
+            "Add your Letterboxd name in Settings.",
+        )
+        link = "/settings#letterboxd-username"
     elif "letterboxd" in text or "watchlist" in text or "private" in text:
         words = (
             "Couldn't reach Letterboxd",
@@ -126,24 +121,35 @@ def scan_problem(message: str, lang: str = "en") -> dict:
     return {"short": short, "text": long, "action": action, "link": link}
 
 
-def scan_banner(message: str, created: float | None, now: float, lang: str = "en") -> dict:
-    """The failed scan's line above the films, the same words as showStateBanner in static/js/scan-flow.js."""
-    problem = scan_problem(message, lang)
-    ago = ago_text(now - created, lang) if created else ""
-    old = f" {i18n.t('Showing the data from the last sync {ago}.', lang, ago=ago)}" if ago else ""
-    link = problem["link"]
-    link_text = i18n.t("Open settings", lang) if "settings#" in link else i18n.t("Details", lang)
-    return {
-        "long": f"{problem['text']}{old} {problem['action']}",
-        "short": i18n.t("{problem} · synced {ago}", lang, problem=problem["short"], ago=ago)
-        if ago
-        else problem["short"],
-        "link": link,
-        "link_text": link_text if link else "",
-    }
-
-
 ERROR_DAYS = 7
+
+
+def error_groups(jobs: list[dict], now: float, lang: str = "en") -> list[dict]:
+    """The last days' failed scans with the same message folded into one row (jobs newest first).
+
+    The raw message can hold a server path: the page shows the plain words and keeps it under Details."""
+    groups: dict[tuple, dict] = {}
+    for job in jobs:
+        failed_run = job["status"] in ("error", "interrupted")
+        if job["started_at"] <= now - ERROR_DAYS * 86400 or not (failed_run or job["failed"]):
+            continue
+        key = (job["status"], job["message"] if failed_run else "")
+        group = groups.get(key)
+        if group is None:
+            groups[key] = {
+                "count": 1,
+                "ago": ago_text(now - job["started_at"], lang),
+                "first_ago": "",
+                "status": job["status"],
+                "status_text": status_word(job["status"], lang),
+                "message": i18n.t(job["message"], lang) if failed_run else "",
+                "problem": scan_problem(job["message"], lang) if failed_run else None,
+                "failed": job["failed"],
+            }
+        else:
+            group["count"] += 1
+            group["first_ago"] = ago_text(now - job["started_at"], lang)
+    return list(groups.values())
 
 
 def _syncs(
@@ -236,18 +242,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             now,
             lang,
         ),
-        "errors": [
-            {
-                "ago": ago_text(now - job["started_at"], lang),
-                "status": job["status"],
-                "status_text": status_word(job["status"], lang),
-                "message": i18n.t(job["message"], lang),
-                "failed": job["failed"],
-            }
-            for job in all_jobs
-            if job["started_at"] > now - ERROR_DAYS * 86400
-            and (job["status"] in ("error", "interrupted") or job["failed"])
-        ],
+        "errors": error_groups(all_jobs, now, lang),
         "base": base.base_counts(latest, to_check_count(store, latest)),
         "provider_catalog": {
             "count": len(catalog),
@@ -314,6 +309,13 @@ def active_language(settings: AppSettings) -> str:
         chosen = active_settings(settings).language if g.get("profile_id") is not None else ""
         g.language = chosen or i18n.pick_language(request.headers.get("Accept-Language"))
     return g.language
+
+
+def titled(films: list[dict], settings: AppSettings) -> list[dict]:
+    """The films under the titles the profile chose (Settings: "Film titles")."""
+    if active_settings(settings).film_titles != "local":
+        return films
+    return results.with_language_titles(films, active_language(settings))
 
 
 def request_language() -> str:

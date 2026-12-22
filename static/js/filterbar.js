@@ -87,6 +87,9 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
       element.textContent = count;
       element.closest('label').classList.toggle('is-empty', count === 0);
     });
+    // Rent counts only rent offers of ticked services (like every tile); with no rental shop ticked it is 0, which a
+    // title alone does not explain on a phone, so a line under the tiles says it (#rent-hint).
+    const noShops = ![...state.selected].some(name => rentalShops.has(name));
     Object.entries(COST).forEach(([value, [availability, kind]]) => {
       const count = countVisible(films, {...filters, availability, kind}, context);
       const element = document.querySelector(`[data-cost-count="${value}"]`);
@@ -95,7 +98,8 @@ export function createFilterBar({state, config, mySubscriptions, freeServices, r
       const input = label.querySelector('input');
       // An option without films is switched off, except the one that is chosen (it must stay changeable).
       input.disabled = count === 0 && !input.checked;
-      label.title = value === 'rent' && rentalShops.size === 0 ? t('No rental shops selected. Add them in Settings > Services.')
+      if (value === 'rent') document.getElementById('rent-hint').hidden = !(noShops && count === 0);
+      label.title = value === 'rent' && noShops ? t('No rental shops selected. Add them in Settings > Services.')
         : input.disabled ? t('No films with the current filters') : '';
       label.classList.toggle('is-empty', count === 0);
       label.setAttribute('aria-disabled', String(input.disabled));

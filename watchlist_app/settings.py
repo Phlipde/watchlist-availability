@@ -45,7 +45,7 @@ class AppSettings:
             return self._store.get_profile_setting(key, profile_id=self.profile_id)
         return self._store.get_setting(key)
 
-    def _set(self, key: str, value: str) -> None:
+    def _set(self, key: str, value: str | None) -> None:
         if is_profile_setting(key):
             self._store.set_profile_setting(key, value, profile_id=self.profile_id)
         else:
@@ -124,6 +124,11 @@ class AppSettings:
         return stored if i18n.valid_language(stored) else ""
 
     @property
+    def film_titles(self) -> str:
+        """ "original" (the watchlist's titles) or "local" (in the app language where TMDB has one)."""
+        return "local" if self._get("film_titles") == "local" else "original"
+
+    @property
     def notify_events(self) -> dict[str, bool]:
         try:
             stored = json.loads(self._get("notify_events") or "{}")
@@ -200,6 +205,7 @@ class AppSettings:
             "notify_events": self.notify_events,
             "together_visible": self.together_visible,
             "language": self.language,
+            "film_titles": self.film_titles,
             "subscriptions": self.subscriptions(),
             "tmdb_api_key_set": bool(self.tmdb_api_key),
         }
@@ -225,6 +231,7 @@ class AppSettings:
                     "notify_url",
                     "notify_events",
                     "language",
+                    "film_titles",
                 }:
                     self.update({key: value})
                 elif key == "together_visible":  # stored as "1" or ""; anything else means no consent
@@ -327,6 +334,10 @@ class AppSettings:
             if language and not i18n.valid_language(language):
                 raise ValueError(t("Unsupported language."))
             validated["language"] = language
+        if "film_titles" in changes:
+            if changes["film_titles"] not in {"original", "local"}:
+                raise ValueError(t("Film titles must be original or local."))
+            validated["film_titles"] = changes["film_titles"]
         if "weekly_hours" in changes:
             try:
                 hours = float(changes["weekly_hours"])
@@ -356,4 +367,5 @@ class AppSettings:
                 costs.clean_costs(changes["costs"], set(own))
             )
         for key, value in validated.items():
-            self._set(key, value)
+            # an empty name means "none of my own": NULL lets profile 1 fall back to the .env name
+            self._set(key, None if key == "letterboxd_username" and not value else value)

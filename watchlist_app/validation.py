@@ -11,6 +11,7 @@ import re
 import time
 
 from .config import valid_country
+from .i18n import LANGUAGES
 from .models import OFFER_KINDS, Film
 
 MAX_TEXT = 500
@@ -111,6 +112,11 @@ def clean_film(data) -> dict | None:
         director=text(data.get("director"), 200),
         original_title=text(data.get("original_title"), 300),
         local_title=text(data.get("local_title"), 300),
+        titles={
+            code: name[:300] for code, name in titles.items() if code in LANGUAGES and isinstance(name, str)
+        }
+        if isinstance(titles := data.get("titles"), dict)
+        else {},
         imdb_id=_matching(data.get("imdb_id"), _IMDB_RE),
         cast=[person[:200] for person in cast[:MAX_PEOPLE] if isinstance(person, str)]
         if isinstance(cast, list)

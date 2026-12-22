@@ -1,5 +1,5 @@
 // The planner of the subscriptions page: the best services for a budget, what to book month by month, a what-if.
-import {locale, plural, t} from './i18n.js';
+import {formatAmount, formatPercents, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
 import {bestCombinations, coverage, rotation} from './planner.js';
 
@@ -7,18 +7,19 @@ const data = window.PLAN_DATA;
 const section = document.getElementById('planner');
 if (data && section && Object.keys(data.services).length) {
   section.hidden = false;
-  const money = value => value.toLocaleString(locale(), {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const escape = text => String(text).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
   const KEY = 'candidatePrices';
-  const symbol = document.body.dataset.currency ? `${document.body.dataset.currency} ` : '';  // none outside the eurozone
+  const amount = (value, digits) => formatAmount(value, document.body.dataset.currency || '', digits);  // no sign outside the eurozone
   const stored = () => { try { return JSON.parse(local.getItem(KEY) || '{}'); } catch { return {}; } };
-  const prices = () => ({...stored(), ...data.prices});  // a saved price of your own service wins
+  // One place per price: your own services take the table's price (it follows the table as you type), never a
+  // browser-only one; the list below is for the services you do not have.
+  const prices = () => ({...Object.fromEntries(Object.entries(stored()).filter(([name]) => !data.owned.includes(name))), ...data.prices});
   const budget = document.getElementById('budget');
   const result = document.getElementById('budget-result');
   const now = coverage(data.owned, data);
 
   // Prices of every service that has none yet.
-  const unpriced = Object.keys(data.services).filter(name => data.prices[name] === undefined);
+  const unpriced = Object.keys(data.services).filter(name => !data.owned.includes(name));
   document.getElementById('candidate-prices').innerHTML = unpriced.map(name => `<label class="menu-field"><span>${escape(t('{name} per month', {name}))}</span><input class="form-control form-control-sm" data-price="${escape(name)}" inputmode="decimal" placeholder="${escape(document.body.dataset.currency ? t('{currency} / month', {currency: document.body.dataset.currency}) : t('Price / month'))}" value="${stored()[name] ?? ''}"></label>`).join('');
   document.getElementById('candidate-prices').addEventListener('change', event => {
     const name = event.target.dataset.price;
@@ -33,14 +34,14 @@ if (data && section && Object.keys(data.services).length) {
   budget.addEventListener('input', draw);
 
   function draw() {
-    document.getElementById('budget-value').textContent = budget.value;
+    document.getElementById('budget-value').textContent = amount(Number(budget.value), 0);
     const found = bestCombinations(data, prices(), Number(budget.value));
     result.innerHTML = found.length
-      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> ${escape(t('= {cost} → {percent} % of your watchlist', {cost: `${symbol}${money(item.cost)}`, percent: item.percent}))}${index === 0 ? ` ${escape(t('({change} % against now)', {change: `${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent}`}))}` : ''}</li>`).join('') + '</ol>'
-      : `<p class="hint">${escape(t('Nothing fits this budget: enter prices above or raise it. The months below need no prices.'))}</p>`;
+      ? '<ol class="plan-options">' + found.map((item, index) => `<li><strong>${item.names.map(escape).join(' + ')}</strong> ${escape(formatPercents(t('= {cost} → {percent} % of your watchlist', {cost: amount(item.cost), percent: item.percent})))}${index === 0 ? ` ${escape(formatPercents(t('({change} % against now)', {change: `${item.percent - now.percent >= 0 ? '+' : ''}${item.percent - now.percent}`})))}` : ''}</li>`).join('') + '</ol>'
+      : `<p class="hint">${escape(t('Nothing fits this budget: raise it, or add prices of services you do not have below.'))}</p>`;
     const steps = rotation(data, 3, [], data.owned);
     document.getElementById('rotation').innerHTML = steps.length
-      ? steps.map(step => `<li><strong>${escape(t('Month {month}: {name}', {month: step.month, name: step.name}))}</strong> ${escape(plural(step.films, {one: 'adds {n} film (to {percent} %)', other: 'adds {n} films (to {percent} %)'}, {percent: step.percent}))}${prices()[step.name] ? `, ${symbol}${money(prices()[step.name])}` : ''}</li>`).join('')
+      ? steps.map(step => `<li><strong>${escape(t('Month {month}: {name}', {month: step.month, name: step.name}))}</strong> ${escape(formatPercents(plural(step.films, {one: 'adds {n} film (to {percent} %)', other: 'adds {n} films (to {percent} %)'}, {percent: step.percent})))}${prices()[step.name] ? `, ${amount(prices()[step.name])}` : ''}</li>`).join('')
       : `<li class="hint">${escape(t('Nothing more to add: your services cover everything the others have.'))}</li>`;
   }
 
@@ -63,11 +64,11 @@ if (data && section && Object.keys(data.services).length) {
     const cost = chosen.reduce((sum, name) => sum + (prices()[name] || 0), 0);
     const missing = chosen.filter(name => prices()[name] === undefined).length;  // not counted as 0: named instead
     const changed = chosen.length !== data.owned.length || chosen.some(name => !data.owned.includes(name));
-    document.getElementById('whatif-result').textContent = changed
+    document.getElementById('whatif-result').textContent = formatPercents(changed
       ? (missing
-        ? t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered ({missing} without price).', {percent: next.percent, now: now.percent, cost: `${symbol}${money(cost)}`, missing})
-        : t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered.', {percent: next.percent, now: now.percent, cost: `${symbol}${money(cost)}`}))
-      : t('As it is: {percent} % of your watchlist.', {percent: now.percent});
+        ? t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered ({missing} without price).', {percent: next.percent, now: now.percent, cost: amount(cost), missing})
+        : t('What-if, nothing saved: {percent} % of your watchlist (now {now} %), {cost} a month with the prices you entered.', {percent: next.percent, now: now.percent, cost: amount(cost)}))
+      : t('As it is: {percent} % of your watchlist.', {percent: now.percent}));
     section.classList.toggle('is-whatif', changed);
   }
   whatif.addEventListener('change', event => {
@@ -94,6 +95,12 @@ if (data && section && Object.keys(data.services).length) {
   } else {
     document.getElementById('overlap').hidden = true;
   }
+  // A price typed in the table above (subscriptions.js says so after each change): budget and what-if follow.
+  document.addEventListener('own-prices', event => {
+    data.prices = event.detail;
+    draw();
+    drawWhatIf();
+  });
   draw();
   drawWhatIf();
 }

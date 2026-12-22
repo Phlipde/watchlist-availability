@@ -1,6 +1,6 @@
 import {lang, locale, plural, t} from './i18n.js';
 import {local} from './profile-storage.js';
-import {escapeHtml, numberText} from './ui.js';
+import {ago, escapeHtml, numberText} from './ui.js';
 import {createAppState, createScanState} from './state.js';
 import {bestAvailability} from './statistics.js';
 import {serviceGroup} from './catalog.js';
@@ -8,7 +8,7 @@ import {filmHref, renderResults, runtimeText} from './rendering.js';
 import './register-sw.js';
 import './icons.js';
 import './to-top.js';
-import './profile-switch.js';
+import {switchProfile, switchedFrom} from './profile-switch.js';
 import {noteFilters, renderViews, wireViews} from './saved-views.js';
 import {COST, readFilters} from './filters.js';
 import {createFilterBar, initPopovers} from './filterbar.js';
@@ -49,6 +49,8 @@ const state = createAppState();
     const regionCache = new Map();
     const regionLabel = {of: code => (regionCache.has(code) ? regionCache.get(code) : regionCache.set(code, regionNames.of(code)).get(code))};
     const {showToast} = createToast();
+    // Just switched profiles: say so, with the way back (a wrong tap in the header menu is easy on a phone).
+    if (switchedFrom?.id) showToast(t('Switched to {name}', {name: document.querySelector('.profile-button .profile-name')?.textContent || ''}), false, () => switchProfile(switchedFrom.id).catch(error => showToast(error.message, true)), t('Back to {name}', {name: switchedFrom.name}));
     const watchedKeys = () => new Set([
       ...[...state.favorites.values()].filter(film => film.status === 'watched').map(film => film.key),
       ...[...state.flags].filter(([, entry]) => entry.flag === 'watched').map(([key]) => key),
@@ -110,6 +112,8 @@ const state = createAppState();
     function baseLine(coming = comingCount) {
       comingCount = coming;
       document.getElementById('base-extra').innerHTML = baseExtra(coming, toCheck);
+      // How old the data is, said quietly as under Tonight; old data is normal, never a warning.
+      document.getElementById('result-synced').textContent = state.lastScan ? ` · ${t('synced {time}', {time: ago(state.lastScan)})}` : '';
     }
     const WHERE = {all: t('Only here'), both: t('Here and abroad'), abroad: t('Only abroad')};
     const VIEW = window.WATCHLIST_CONFIG.view;  // "tonight" (start page) or "watchlist"
@@ -506,7 +510,7 @@ const state = createAppState();
         results.innerHTML = `<p class="empty"><span>${t('No watchlist yet. Enter your Letterboxd user name under {settings}, add films with the search ({key}), or import a CSV under {data}.', {settings: `<a href="/settings">${escapeHtml(t('Settings'))}</a>`, key: '<kbd>/</kbd>', data: `<a href="/settings/data#add-watchlist">${escapeHtml(t('Settings → Data'))}</a>`})}</span></p>`;
         document.getElementById('tonight-rows')?.replaceChildren();
         updateSyncLabel();
-      } else if ((snapshot && !snapshot.stale) || !autoScan(snapshot)) {
+      } else if ((snapshot && !snapshot.stale) || switchedFrom || !autoScan(snapshot)) {  // a switch alone starts no scan
         showSavedPanel();
         openPendingFilm(true);
       }

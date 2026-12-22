@@ -3,7 +3,6 @@
 import datetime
 import os
 import subprocess
-import time
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, send_file
@@ -23,7 +22,6 @@ from web.common import (
     page,
     provider_logos,
     request_language,
-    scan_banner,
     status_overview,
     t,
     to_check_count,
@@ -83,18 +81,10 @@ def register(app: Flask, store: Store, settings: AppSettings, service: ScanServi
             and not latest
             and not store.list_watchlist_items(profile_id=s.profile_id)
         )
-        # Rejoining a failed scan (?scan=<id> survives a reload): the line above the films comes with the
-        # page, so it does not push the films down once the script has asked for the job.
-        job = store.get_job(request.args.get("scan", ""))
-        failed = job if job and job["profile_id"] == s.profile_id and job["status"] == "error" else None
-        banner = None
-        if failed:
-            created = store.latest_scan_created(s.country, profile_id=s.profile_id)
-            banner = scan_banner(failed["message"] or "", created, time.time(), active_language(settings))
         return page(
             "index.html",
             view=view,
-            scan_banner=banner,
+            has_data=bool(latest),  # without data a failed scan's line says why the page is empty
             cancel_hint=hint,
             tonight_end=s.tonight_end,
             needs_username=needs_username,

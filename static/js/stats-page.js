@@ -9,15 +9,13 @@ const root = document.getElementById('stats-root');
 const languageName = new Intl.DisplayNames([lang()], {type: 'language'});
 const countryName = new Intl.DisplayNames([lang()], {type: 'region'});
 const named = (names, code) => { try { return names.of(code) || code; } catch { return code; } };
-const WEEK = 7 * 24 * 3600;
 
 function render(stats, scan) {
   const day = seconds => new Date(seconds * 1000).toLocaleDateString(locale(), {dateStyle: 'medium'});
+  // The one data-age line; old data is normal, so no note asks for a scan.
   document.getElementById('stats-meta').textContent = t('Watchlist scan of {day} · {country}', {day: day(scan.created), country: config.country});
-  const old = Date.now() / 1000 - scan.created > WEEK
-    ? `<p class="state-note">${t('The data is from {day}. Open the {watchlist} to scan again.', {day: day(scan.created), watchlist: `<a href="/watchlist">${t('Watchlist')}</a>`})}</p>` : '';
   const ageNote = t('Ratings for {country}. A film can have only one.', {country: config.country});
-  root.innerHTML = `${old}
+  root.innerHTML = `
     <section class="stats-section"><h2>${t('What can I watch now?')}</h2>${head(stats)}</section>
     ${subscriptions(stats, config)}
     ${nextUp(stats, config)}

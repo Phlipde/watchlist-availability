@@ -5,6 +5,10 @@ import './profile-switch.js';
 import {initPopovers} from './popovers.js';
 import {initCountryPicker, switchCountryAway} from './country-picker.js';
 import {initCountryHint} from './country-hint.js';
+import {followScan} from './scan-watch.js';
+// A scan runs (the server said so): the header shows its progress until it ends.
+const runningJob = document.getElementById('sync-toggle')?.dataset.job;
+if (runningJob) followScan(runningJob);
 // Pages without the film list (header and the settings page): a new country is saved, its scan starts
 // and the watchlist opens to follow it.
 initPopovers(document);
