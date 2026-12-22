@@ -63,13 +63,12 @@ class FilmStore(StoreBase):
     def touch_ids(self, entries: list[tuple[str, str, int | None]], seen_at: float | None = None) -> None:
         """Mark watchlist entries (key, title, year) as seen in a scan; fills in missing titles."""
         moment = seen_at if seen_at is not None else time.time()
-        with self._lock:
+        with self._lock, self._db:
             self._db.executemany(
                 "UPDATE film_ids SET last_seen = ?, title = coalesce(title, ?), year = coalesce(year, ?) "
                 "WHERE film_key = ?",
                 [(moment, title, year, key) for key, title, year in entries],
             )
-            self._db.commit()
 
     def matches_signature(self) -> tuple:
         """Changes whenever a watchlist entry's match or the stored film data changes (cache key)."""
@@ -144,7 +143,7 @@ class FilmStore(StoreBase):
     def save_bundle(self, tmdb_id: int, bundle: dict, fetched_at=None) -> None:
         """Store details and the offers of every country from one TMDB response."""
         self.offers_version += 1
-        with self._lock:
+        with self._lock, self._db:
             self._db.execute(
                 "INSERT INTO films (tmdb_id, poster_path, details, fetched_at) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(tmdb_id) DO UPDATE SET poster_path = excluded.poster_path, "
@@ -164,24 +163,24 @@ class FilmStore(StoreBase):
                     for country, providers in (bundle.get("providers") or {}).items()
                 ],
             )
-            self._db.commit()
 
     # ----- providers TMDB knows per country -----
 
     def save_provider_catalog(self, country: str, items: list[dict], fetched_at=None) -> None:
         """Replace the providers of a country ({"name", "logo_path", "priority"} each)."""
         moment = fetched_at if fetched_at is not None else time.time()
-        with self._lock:
+        with self._lock, self._db:
             self._db.execute("DELETE FROM provider_catalog WHERE country = ?", (country,))
-            self._db.executemany(
-                "INSERT OR REPLACE INTO provider_catalog "
-                "(country, tmdb_name, logo_path, priority, fetched_at) VALUES (?, ?, ?, ?, ?)",
+            self._db.executemany(  # a name twice in the list: the last one wins
+                "INSERT INTO provider_catalog (country, tmdb_name, logo_path, priority, fetched_at) "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT (country, tmdb_name) DO UPDATE SET "
+                "logo_path = excluded.logo_path, priority = excluded.priority, "
+                "fetched_at = excluded.fetched_at",
                 [
                     (country, item["name"], item.get("logo_path"), item.get("priority"), moment)
                     for item in items
                 ],
             )
-            self._db.commit()
 
     def provider_catalog(self, country: str | None = None) -> list[dict]:
         """Stored providers, by country and TMDB display priority."""
@@ -203,13 +202,12 @@ class FilmStore(StoreBase):
 
         A film still on a watchlist is fetched again by its next scan. Returns the number of films removed.
         """
-        with self._lock:
+        with self._lock, self._db:
             self._db.execute("DELETE FROM scans WHERE created < ?", (before,))
             old = "SELECT tmdb_id FROM films WHERE fetched_at IS NOT NULL AND fetched_at < ?"
             self._db.execute(f"DELETE FROM offers WHERE tmdb_id IN ({old})", (before,))
             removed = self._db.execute(
                 "DELETE FROM films WHERE fetched_at IS NOT NULL AND fetched_at < ?", (before,)
             ).rowcount
-            self._db.commit()
             self.offers_version += 1  # the status page's match check shows film data: rebuild it
         return removed

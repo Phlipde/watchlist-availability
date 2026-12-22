@@ -4,7 +4,7 @@ import json
 import time
 
 from .store_base import StoreBase
-from .store_schema import ADOPT_SEEN_FLAGS_SQL, FAVORITE_FIELDS, SEEN_FIELDS
+from .store_schema import FAVORITE_FIELDS, SEEN_FIELDS
 
 # Imported viewings come without a poster: take it from the film data a scan stored, where there is one.
 _FILL_POSTERS = (
@@ -21,11 +21,10 @@ class MarkStore(StoreBase):
         """Store one viewing (an entry from validation.clean_seen); returns its id."""
         names = SEEN_FIELDS[1:]
         marks = ", ".join("?" * (len(names) + 1))
-        cursor = self._write(
+        return self._insert(
             f"INSERT INTO seen_films (profile_id, {', '.join(names)}) VALUES ({marks})",
             (profile_id, *(entry[name] for name in names)),
         )
-        return int(cursor.lastrowid or 0)
 
     def import_seen(self, entries: list[dict], *, profile_id: int) -> tuple[int, int]:
         """Add imported viewings (from validation.clean_seen); returns (added, dated).
@@ -110,10 +109,40 @@ class MarkStore(StoreBase):
         return cursor.rowcount > 0
 
     def adopt_seen_flags(self) -> None:
-        """Turn old "seen" marks (from a backup made before layout 6) into seen films."""
-        with self._lock:
-            self._db.executescript(ADOPT_SEEN_FLAGS_SQL)
-            self._db.commit()
+        """Turn old "seen" marks (from a backup made before layout 6) into seen films, as migration 6 does
+        (store_schema.ADOPT_SEEN_FLAGS_SQL, SQLite-only); titles and posters from the stored film data."""
+        now = time.time()
+        with self._lock, self._db:
+            marks = self._db.execute("SELECT profile_id, movie_key FROM flags WHERE flag = 'seen'").fetchall()
+            for profile_id, key in marks:
+                # Only a TMDB id can become a seen film; nothing reads "seen" flags any more.
+                if not (key.isascii() and key.isdigit()):
+                    continue
+                tmdb_id = int(key)
+                if self._db.execute(
+                    "SELECT 1 FROM seen_films WHERE profile_id = ? AND tmdb_id = ?", (profile_id, tmdb_id)
+                ).fetchone():
+                    continue
+                known = self._db.execute(
+                    "SELECT title, year FROM film_ids WHERE tmdb_id = ? LIMIT 1", (tmdb_id,)
+                ).fetchone() or (None, None)
+                poster = self._db.execute(
+                    "SELECT poster_path FROM films WHERE tmdb_id = ?", (tmdb_id,)
+                ).fetchone()
+                self._db.execute(
+                    "INSERT INTO seen_films "
+                    "(profile_id, tmdb_id, title, year, poster_path, source, added_at) "
+                    "VALUES (?, ?, ?, ?, ?, 'app', ?)",
+                    (
+                        profile_id,
+                        tmdb_id,
+                        key if known[0] is None else known[0],
+                        known[1],
+                        poster and poster[0],
+                        now,
+                    ),
+                )
+            self._db.execute("DELETE FROM flags WHERE flag = 'seen'")
 
     # ----- the watchlist kept in the app (next to Letterboxd) -----
 
@@ -159,11 +188,11 @@ class MarkStore(StoreBase):
         return [dict(zip(FAVORITE_FIELDS, row, strict=True)) for row in rows]
 
     def add_favorite(self, movie: dict, *, profile_id: int) -> None:
+        columns = ("title", "year", "poster_path", "tmdb_url", "trailer_url", "rating", "status", "notes")
         self._write(
-            "INSERT OR REPLACE INTO favorites "
-            "(profile_id, movie_key, title, year, poster_path, tmdb_url, trailer_url, rating, status, notes, "
-            "added_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))",
+            f"INSERT INTO favorites (profile_id, movie_key, {', '.join(columns)}, added_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (profile_id, movie_key) DO UPDATE SET "
+            + ", ".join(f"{name} = excluded.{name}" for name in (*columns, "added_at")),
             (
                 profile_id,
                 movie["key"],
@@ -175,7 +204,8 @@ class MarkStore(StoreBase):
                 movie.get("rating"),
                 movie.get("status", "plan"),
                 movie.get("notes", ""),
-                movie.get("added_at"),  # kept from a backup
+                # kept from a backup, else now as SQLite's CURRENT_TIMESTAMP writes it (UTC)
+                movie.get("added_at") or time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
             ),
         )
 
@@ -206,7 +236,8 @@ class MarkStore(StoreBase):
 
     def set_flag(self, movie_key: str, flag: str, until: float | None = None, *, profile_id: int) -> None:
         self._write(
-            "INSERT OR REPLACE INTO flags (profile_id, movie_key, flag, until) VALUES (?, ?, ?, ?)",
+            "INSERT INTO flags (profile_id, movie_key, flag, until) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (profile_id, movie_key) DO UPDATE SET flag = excluded.flag, until = excluded.until",
             (profile_id, movie_key, flag, until),
         )
 
@@ -225,7 +256,7 @@ class MarkStore(StoreBase):
 
     def reset_greyed_out(self, *, profile_id: int) -> dict[str, int]:
         """Remove every grey-out; favorites stay, their status goes back to "plan". Returns the counts."""
-        with self._lock:
+        with self._lock, self._db:
             flags = self._db.execute(
                 "DELETE FROM flags WHERE profile_id = ? AND flag = 'watched'", (profile_id,)
             ).rowcount
@@ -233,7 +264,6 @@ class MarkStore(StoreBase):
                 "UPDATE favorites SET status = 'plan' WHERE profile_id = ? AND status = 'watched'",
                 (profile_id,),
             ).rowcount
-            self._db.commit()
         return {"flags": flags, "favorites": favorites}
 
     # ----- settings -----

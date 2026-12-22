@@ -21,6 +21,8 @@ markers = [
     "provider_catalog: uses the real TMDB provider list function (mocked HTTP)",
     "regions_request: uses the real TMDB country list function (mocked HTTP)",
     "letterboxd_rating:uses the real Letterboxd rating function (mocked HTTP)",
+    "own_databases: opens SQLite and PostgreSQL itself; Stores are not moved to TEST_DATABASE_URL",
+    "sqlite_only: reads the SQLite file or its layout history; skipped with TEST_DATABASE_URL",
 ]
 
 [tool.mypy]

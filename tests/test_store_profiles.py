@@ -3,6 +3,7 @@
 import pytest
 
 from watchlist_app import store as store_module
+from watchlist_app.integrity import table_names
 from watchlist_app.store import Store
 
 
@@ -143,8 +144,10 @@ def _fill(store, profile_id: int) -> None:
 
 
 def _owned_tables(store) -> list[str]:
-    tables = [row[0] for row in store._read("SELECT name FROM sqlite_master WHERE type = 'table'")]
-    return [t for t in tables if any(c[1] == "profile_id" for c in store._read(f"PRAGMA table_info({t})"))]
+    def columns(table):  # works on SQLite and PostgreSQL
+        return [column[0] for column in store._db.execute(f"SELECT * FROM {table} LIMIT 0").description]
+
+    return [table for table in sorted(table_names(store._db)) if "profile_id" in columns(table)]
 
 
 class TestProfiles:

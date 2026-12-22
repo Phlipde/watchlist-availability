@@ -231,6 +231,7 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 - `.venv/Scripts/python.exe -m pytest -q -m browser tests/browser` -- Playwright browser tests against a fake TMDB/Letterboxd
 - `node --test tests/js/*.mjs` -- tests for the pure JS modules (`filtering.js`, `filters.js`, `rendering.js`)
 - `.venv/Scripts/python.exe -m ruff check . && .venv/Scripts/python.exe -m ruff format --check . && .venv/Scripts/python.exe -m mypy .` -- lint, format, types
+- `TEST_DATABASE_URL=postgresql://... .venv/Scripts/python.exe -m pytest -q` -- the Python tests with every Store on a fresh PostgreSQL schema (`sqlite_only` tests skip); CI job `postgres`
 - Preview with real data: `.claude/launch.json` config `web-copy` (port 5001, `WATCHLIST_DATA_DIR` = a copy of the data, `WATCHLIST_DISABLE_SCHEDULER=1`)
 
 ### Gotchas
@@ -276,6 +277,7 @@ Flask app (`app.py`, `web/routes.py`, `watchlist_app/`) with SQLite, Tabler/Boot
 - The services are chosen on `/settings/services` (saves on tick, `PUT /api/settings` with `subscriptions`); prices and renewal dates live on `/subscriptions` and save on blur (`costs`); `subscriptions_country` still lets the API edit another country. `costs.overview` returns paid rows sorted by films only there, a free-services block and `book` with Amazon Channels folded into their main service (`catalog_name`)
 - Letterboxd CSV is sorted by its `Date` column newest first, to match the website order (assumed newest first, not verified)
 - 44px touch targets only under `pointer: coarse`, so the desktop stays dense
+- Database: `DATABASE_URL=postgresql://...` runs the Store on PostgreSQL (`watchlist_app/db.py`, layout from `store_schema.postgres_schema()`, version in table `schema_version`); unset it is the SQLite file as before. SQL must run on both (rules in `docs/PLAN-server-freunde.md`, "Datenbank"); move data with `scripts/sqlite_to_postgres.py` (decided 2026-12-22)
 
 ## Session Log
 

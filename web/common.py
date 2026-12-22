@@ -230,7 +230,7 @@ def status_overview(store: Store, settings: AppSettings, service: ScanService) -
             }
         )
     latest = store.latest_scan(settings.country, profile_id=pid)
-    database = Path(store.path) if store.path != ":memory:" else None
+    database = Path(store.path) if store.path != ":memory:" and not store.postgres else None
     catalog = store.provider_catalog(settings.country)
     return {
         "uncertain_matches": len(uncertain),

@@ -1,5 +1,6 @@
 """Store methods for scans, scan jobs, availability changes and the service history."""
 
+import datetime
 import json
 import time
 
@@ -30,7 +31,7 @@ class ScanStore(StoreBase):
     ) -> int:
         from . import store as store_module  # read at call time, so tests can change the limit
 
-        cursor = self._write(
+        scan_id = self._insert(
             "INSERT INTO scans "
             "(profile_id, created, country, source_name, watchlist_key, results, unavailable, stats) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -51,8 +52,7 @@ class ScanStore(StoreBase):
             "(SELECT id FROM scans WHERE profile_id = ? AND country = ? ORDER BY created DESC LIMIT ?)",
             (profile_id, country, profile_id, country, store_module.MAX_SCANS),
         )
-        assert cursor.lastrowid is not None
-        return cursor.lastrowid
+        return scan_id
 
     def _details_of(self, films: list[dict]) -> dict[int, dict]:
         """The stored TMDB details of these films, by tmdb_id."""
@@ -252,7 +252,7 @@ class ScanStore(StoreBase):
     ) -> None:
         """Store changes found by watchlist_app.history.diff_scans."""
         moment = created if created is not None else time.time()
-        with self._lock:
+        with self._lock, self._db:
             self._db.executemany(
                 "INSERT INTO changes (profile_id, created, country, film_key, title, year, provider, change) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -270,7 +270,6 @@ class ScanStore(StoreBase):
                     for change in changes
                 ],
             )
-            self._db.commit()
 
     def recent_changes(self, country: str, since: float, *, profile_id: int) -> list[dict]:
         """Changes for a country after `since`, newest first."""
@@ -300,19 +299,20 @@ class ScanStore(StoreBase):
         self, country: str, day: str, counts: dict[str, tuple[int, int]], *, profile_id: int
     ) -> None:
         """Save {service: (films, only_here)} for a day (a second scan the same day replaces it)."""
-        with self._lock:
+        cutoff = (datetime.date.fromisoformat(day) - datetime.timedelta(days=365)).isoformat()
+        with self._lock, self._db:
             for service, (films, only_here) in counts.items():
                 self._db.execute(
-                    "INSERT OR REPLACE INTO service_history "
-                    "(profile_id, country, day, service, films, only_here) VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO service_history "
+                    "(profile_id, country, day, service, films, only_here) VALUES (?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT (profile_id, country, day, service) DO UPDATE SET "
+                    "films = excluded.films, only_here = excluded.only_here",
                     (profile_id, country, day, service, films, only_here),
                 )
             self._db.execute(
-                "DELETE FROM service_history WHERE profile_id = ? AND country = ? "
-                "AND day < date(?, '-365 days')",
-                (profile_id, country, day),
+                "DELETE FROM service_history WHERE profile_id = ? AND country = ? AND day < ?",
+                (profile_id, country, cutoff),
             )
-            self._db.commit()
 
     def service_history(self, country: str, *, profile_id: int) -> dict[str, list[dict]]:
         """{service: [{day, films, only_here}]} oldest first."""

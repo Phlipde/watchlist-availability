@@ -4,10 +4,15 @@
 import json
 import sqlite3
 
+import pytest
+
 from watchlist_app import store_base
 from watchlist_app.config import Settings
 from watchlist_app.settings import AppSettings
 from watchlist_app.store import INTERNAL_SETTINGS, SCHEMA_VERSION, Store
+
+# SQLite's layout history, files and messages; PostgreSQL starts at the current layout.
+pytestmark = pytest.mark.sqlite_only
 
 # Settings of one person: version 3 moves them to profile_settings of profile 1.
 PERSONAL_SETTINGS = [

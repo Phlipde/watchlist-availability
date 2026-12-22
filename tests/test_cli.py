@@ -150,6 +150,7 @@ class TestMain:
             cli.main()
         return save
 
+    @pytest.mark.sqlite_only
     def test_full_pipeline_uses_the_shared_database(self, monkeypatch, tmp_path, capsys):
         save = self._run_main(monkeypatch, tmp_path, {"return_value": 27205})
         out = capsys.readouterr().out

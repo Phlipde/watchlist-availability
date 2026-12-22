@@ -52,9 +52,10 @@ def data_dir() -> Path:
     return Path(os.getenv("WATCHLIST_DATA_DIR", PROJECT_DIR))
 
 
-def database_path() -> Path:
-    """The shared SQLite database (films, offers, scans, favorites, settings)."""
-    return Path(os.getenv("WATCHLIST_DB", data_dir() / ".watchlist.sqlite3"))
+def database_path() -> Path | str:
+    """The shared database (films, offers, scans, favorites, settings): a PostgreSQL URL from
+    DATABASE_URL, else the SQLite file (WATCHLIST_DB or .watchlist.sqlite3 in the data folder)."""
+    return os.getenv("DATABASE_URL") or Path(os.getenv("WATCHLIST_DB", data_dir() / ".watchlist.sqlite3"))
 
 
 @dataclass

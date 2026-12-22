@@ -341,6 +341,7 @@ def test_service_history_keeps_one_row_a_day_and_drops_a_year_old_one(store):
     assert store.service_history("GB", profile_id=1)["Netflix"][0]["films"] == 5
 
 
+@pytest.mark.sqlite_only
 class TestSchemaVersion:
     def test_a_new_database_is_at_the_current_version(self, tmp_path):
         store = Store(tmp_path / "new.sqlite3")

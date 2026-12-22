@@ -66,7 +66,11 @@ def _personal(store, profile_id):
 
 
 def _add_profile(store, name, email=None):
-    store._write("INSERT INTO profiles (name, email, created) VALUES (?, ?, 0)", (name, email))
+    store._write(  # an id the code gives out (PostgreSQL has no rowid)
+        "INSERT INTO profiles (id, name, email, created) "
+        "VALUES ((SELECT max(id) + 1 FROM profiles), ?, ?, 0)",
+        (name, email),
+    )
     return store.find_profile(name)
 
 
